@@ -19,7 +19,6 @@ export const state = {
   inventory: saved.inventory || ['Téléphone', 'Tenue de départ'],
   outfit: saved.outfit || 'sofian',
   ownedOutfits: saved.ownedOutfits || ['sofian'],
-  look: saved.look || 'Streetwear',
   // Immobilier : un studio gratuit pour tout le monde, d'autres biens à acheter (plusieurs possibles).
   properties: saved.properties || [{ id: 'p-studio', type: 'studio', floor: 'bois', wall: 'creme', furni: [
     { uid: 'a1', type: 'bed', x: 5, y: 0, rot: 0 },
@@ -32,17 +31,40 @@ export const state = {
   equipped: saved.equipped || null,      // arme en main
   permit: !!saved.permit,                // permis de port d'arme (RP)
   cars: saved.cars || [],                // véhicules possédés : {id, model, color, room, x, y, dir}
-  room: saved.room || 'lobby'
+  room: saved.room || 'lobby',
+  pos: saved.pos || null,                 // position dans le monde ouvert
+  created: !!saved.created,              // personnage créé ?
+  look: saved.look && typeof saved.look === 'object' ? saved.look : null,
+  hp: saved.hp ?? 100,
+  zoom: saved.zoom || 1
 };
 
 // Catalogue immobilier (prix en C$, monnaie du jeu). Le studio est gratuit et non revendable.
 export const PROPERTY_TYPES = {
-  studio: { name: 'Studio — Rue des Lilas', w: 8, h: 8, price: 0, kind: 'Appartement', desc: '8×8 · logement de départ gratuit' },
-  appart: { name: 'Appartement — Vue Centre', w: 11, h: 10, price: 2500, kind: 'Appartement', desc: '11×10 · grande baie sur la ville' },
-  loft: { name: 'Loft — Panorama', w: 14, h: 12, price: 8000, kind: 'Appartement', desc: '14×12 · loft d’angle, deux baies' },
-  maison: { name: 'Maison — Les Pins', w: 16, h: 14, price: 20000, kind: 'Maison', desc: '16×14 · maison avec jardin intérieur' },
-  villa: { name: 'Villa — Colline', w: 18, h: 16, price: 60000, kind: 'Maison', desc: '18×16 · villa avec piscine' }
+  studio: { name: 'Studio — Résidence Les Lilas', w: 8, h: 8, price: 0, kind: 'Appartement', desc: '8×8 · logement de départ gratuit' },
+  appart: { name: 'Appartement — Vue Centre', w: 11, h: 9, price: 2500, kind: 'Appartement', desc: '11×9 · près de l’avenue' },
+  loft: { name: 'Loft — Panorama', w: 13, h: 10, price: 8000, kind: 'Appartement', desc: '13×10 · grand volume' },
+  maison: { name: 'Maison — Les Pins', w: 12, h: 10, price: 20000, kind: 'Maison', desc: '12×10 · avec jardin' },
+  villa: { name: 'Villa — Ocean Side', w: 13, h: 10, price: 60000, kind: 'Maison', desc: '13×10 · avec piscine' }
 };
+
+// Les biens sont désormais des parcelles du monde ouvert (une par type) : migration des anciennes sauvegardes.
+(function migrate() {
+  const seen = new Set(); const keep = [];
+  for (const p of state.properties) {
+    if (seen.has(p.type)) { for (const f of p.furni) state.furniInv.push({ uid: f.uid || Math.random().toString(36).slice(2, 9), type: f.type }); continue; }
+    seen.add(p.type);
+    const t = PROPERTY_TYPES[p.type];
+    p.furni = p.furni.filter(f => {
+      const ok = f.x >= 0 && f.y >= 0 && f.x < t.w && f.y < t.h;
+      if (!ok) state.furniInv.push({ uid: f.uid || Math.random().toString(36).slice(2, 9), type: f.type });
+      return ok;
+    });
+    keep.push(p);
+  }
+  state.properties = keep;
+  if (!state.properties.find(p => p.type === 'studio')) state.properties.unshift({ id: 'p-studio', type: 'studio', floor: 'bois', wall: 'creme', furni: [] });
+})();
 
 export function uid() { return Math.random().toString(36).slice(2, 9); }
 

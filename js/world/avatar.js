@@ -1,12 +1,9 @@
-// Avatar : sprite multi-couches piloté par le manifeste.
-// - Une "définition" d'avatar (manifest.avatars[id]) fournit la planche, la taille des frames,
-//   l'index de frame par direction et, optionnellement, des animations (walk_south, idle_east, ...).
-// - Plusieurs couches (corps, cheveux, haut, bas, chaussures...) peuvent être empilées :
-//   elles partagent la même frame, ce qui permet la personnalisation sans redessiner le personnage.
-// - Si aucune animation de marche n'est fournie, une marche procédurale (rebond + balancement) est utilisée.
+// Avatar : personnage recoloré (looks.js), marche animée image par image, orientation automatique,
+// position assise, arme en main, émotes. Les pieds sont ancrés au sol par une ombre de contact.
 import { toScreen, depthOf, facingFromDelta } from '../core/iso.js';
+import { makeLook } from './looks.js';
 
-const SPEED = 2.3; // cases par seconde (rythme proche de Habbo)
+const SPEED = 2.4; // cases par seconde (rythme proche de Habbo)
 
 export class Avatar {
   constructor(scene, opts) {
@@ -17,61 +14,56 @@ export class Avatar {
     this.x = opts.x + 0.5; this.y = opts.y + 0.5;
     this.facing = opts.facing || 'south';
     this.path = [];
-    this.walkClock = 0;
     this.emote = null;
     this.onArrive = null;
+    this.def = scene.humanDef;
 
     this.container = scene.add.container(0, 0);
-    this.shadow = scene.add.ellipse(0, 0, 46, 15, 0x000000, 0.32);
+    // ombre de contact : un halo doux + un cœur plus sombre sous les pieds
+    this.shadow = scene.add.ellipse(0, 1, 64, 20, 0x000000, 0.22);
+    this.shadowCore = scene.add.ellipse(0, 1, 40, 11, 0x000000, 0.34);
     this.body = scene.add.container(0, 0);
-    this.layers = [];
-    this.container.add([this.shadow, this.body]);
-    this.setLayers(opts.layers);
+    this.sprite = scene.add.sprite(0, 0, '__DEFAULT');
+    this.body.add(this.sprite);
+    this.container.add([this.shadow, this.shadowCore, this.body]);
 
-    const crown = this.isPlayer ? '♛ ' : '';
-    this.label = scene.add.text(0, 0, crown + this.name, {
+    this.label = scene.add.text(0, 0, (this.isPlayer ? '♛ ' : '') + this.name, {
       fontFamily: 'Nunito, Inter, system-ui, sans-serif', fontSize: '13px', fontStyle: 'bold',
-      color: this.isPlayer ? '#ffffff' : '#f2ead8',
-      backgroundColor: this.isPlayer ? '#121820ee' : '#12182099',
-      padding: { x: 8, y: 4 }
-    }).setOrigin(0.5, 1).setResolution(2);
+      color: this.isPlayer ? '#ffffff' : '#f2ead8', backgroundColor: this.isPlayer ? '#121820ee' : '#12182099', padding: { x: 7, y: 3 }
+    }).setOrigin(0.5, 1).setResolution(3);
     this.container.add(this.label);
-    this.layout();
+    this.setLook(opts.look);
     this.place();
   }
 
   get tileX() { return Math.floor(this.x); }
   get tileY() { return Math.floor(this.y); }
+  get height() { return this.def.frameHeight * this.def.scale; }
 
-  setLayers(layerIds) {
-    this.layers.forEach(l => l.destroy());
-    this.layers = [];
-    this.defs = layerIds.map(id => this.scene.avatarDefs[id]).filter(Boolean);
-    const base = this.defs[0];
-    this.scale = base ? base.scale : 0.34;
-    this.footY = base ? base.footY : 380;
-    this.frameH = base ? base.frameHeight : 384;
-    for (const id of layerIds) {
-      const def = this.scene.avatarDefs[id];
-      if (!def) continue;
-      const s = this.scene.add.sprite(0, 0, 'avatar:' + id, def.directions[this.facing] ?? 0);
-      s.setOrigin(0.5, def.footY / def.frameHeight).setScale(def.scale);
-      this.layers.push(s);
-      this.body.add(s);
+  setLook(look) {
+    const d = this.def;
+    this.look = look;
+    this.texKey = makeLook(this.scene, look, d.frameWidth, d.frameHeight);
+    for (const [name, a] of Object.entries(d.animations || {})) {
+      const k = this.texKey + ':' + name;
+      if (!this.scene.anims.exists(k)) this.scene.anims.create({ key: k, frames: a.frames.map(f => ({ key: this.texKey, frame: f })), frameRate: a.fps || 10, repeat: -1 });
     }
-    this.layout();
-    this.applyFrame();
+    this.sprite.setTexture(this.texKey, d.directions[this.facing]);
+    this.sprite.setOrigin(0.5, d.footY / d.frameHeight).setScale(d.scale);
+    this.curAnim = null;
+    if (this.seated) this.applyCrop();
+    this.layout(); this.applyFrame();
   }
 
   layout() {
-    const h = this.frameH * this.scale;
-    if (this.label) this.label.setPosition(0, -h * 0.98 - 4 + (this.seated ? 22 : 0));
+    const h = this.height, dy = this.seated ? 22 : 0;
+    this.label.setPosition(0, -h * 0.97 + dy);
     if (this.hit) this.hit.setPosition(0, -h / 2);
   }
 
   makeInteractive(onTap) {
-    const h = this.frameH * this.scale;
-    this.hit = this.scene.add.zone(0, -h / 2, 64, h).setInteractive({ useHandCursor: true });
+    const h = this.height;
+    this.hit = this.scene.add.zone(0, -h / 2, 60, h).setInteractive({ useHandCursor: true });
     this.hit.on('pointerdown', (p, lx, ly, ev) => { ev.stopPropagation(); onTap(this); });
     this.container.add(this.hit);
   }
@@ -80,32 +72,28 @@ export class Avatar {
   faceTowards(x, y) { this.face(facingFromDelta(x - this.x, y - this.y)); }
 
   applyFrame() {
-    this.layers.forEach((s, i) => {
-      const def = this.defs[i];
-      const walking = this.path.length > 0;
-      const animKey = (walking ? 'walk_' : 'idle_') + this.facing;
-      if (def.animations && def.animations[animKey]) {
-        const k = 'avatar:' + def.__id + ':' + animKey;
-        if (s.anims.currentAnim?.key !== k) s.play(k);
-      } else {
-        s.anims.stop();
-        s.setFrame(def.directions[this.facing] ?? 0);
-      }
-    });
+    const walking = (this.path.length > 0 || this.keyboardMoving) && !this.seated;
+    const anim = walking ? 'walk_' + this.facing : null;
+    if (anim && this.def.animations[anim]) {
+      const k = this.texKey + ':' + anim;
+      if (this.curAnim !== k) { this.sprite.play(k); this.curAnim = k; }
+    } else {
+      if (this.curAnim) { this.sprite.anims.stop(); this.curAnim = null; }
+      this.sprite.setFrame(this.def.directions[this.facing]);
+    }
   }
 
-  // ---------- Assis (comme sur les canapés/chaises de Habbo) ----------
+  // ---------- Assis ----------
+  applyCrop() { this.sprite.setCrop(0, 0, this.def.frameWidth, Math.round(this.def.footY * 0.63)); }
   sit(facing, depth) {
-    this.seated = true; this.seatDepth = depth; this.face(facing);
-    for (let i = 0; i < this.layers.length; i++) {
-      const s = this.layers[i], d = this.defs[i];
-      s.setCrop(0, 0, d.frameWidth, Math.round(d.footY * 0.63));
-    }
-    this.layout();
+    this.seated = true; this.seatDepth = depth; this.path = [];
+    this.face(facing); this.applyFrame(); this.applyCrop(); this.layout();
+    this.shadow.setVisible(false); this.shadowCore.setVisible(false);
   }
   stand() {
     if (!this.seated) return;
-    this.seated = false; this.seatDepth = null; this.layers.forEach(s => s.setCrop()); this.layout();
+    this.seated = false; this.seatDepth = null; this.sprite.setCrop(); this.layout();
+    this.shadow.setVisible(true); this.shadowCore.setVisible(true);
   }
 
   // ---------- Arme en main ----------
@@ -120,13 +108,15 @@ export class Avatar {
   placeWeapon() {
     const w = this.weapon; if (!w) return;
     const k = this.weaponKind, f = this.facing, long = k === 'shotgun' || k === 'bat';
+    const hy = -this.height * 0.36;
     w.setVisible(f !== 'north');
-    if (f === 'east') { w.setTexture('weapon:' + k).setPosition(6, -50).setRotation(long ? .35 : .15); }
-    else if (f === 'west') { w.setTexture('weapon:' + k + ':l').setPosition(-6, -50).setRotation(long ? -.35 : -.15); }
-    else { w.setTexture('weapon:' + k + ':l').setPosition(-17, -48).setRotation(long ? -1.1 : -.6); }
+    if (f === 'east') w.setTexture('weapon:' + k).setPosition(7, hy).setRotation(long ? .35 : .15);
+    else if (f === 'west') w.setTexture('weapon:' + k + ':l').setPosition(-7, hy).setRotation(long ? -.35 : -.15);
+    else w.setTexture('weapon:' + k + ':l').setPosition(-19, hy + 2).setRotation(long ? -1.1 : -.6);
     this.body.bringToTop(w);
   }
 
+  // ---------- Déplacement ----------
   setPath(path, onArrive) {
     if (path && path.length) this.stand();
     this.path = path ? path.slice() : [];
@@ -134,56 +124,45 @@ export class Avatar {
     this.applyFrame();
     if (!this.path.length && onArrive) { this.onArrive = null; onArrive(); }
   }
-
   stop() { this.path = []; this.applyFrame(); }
 
-  // Déplacement libre (clavier) : la scène vérifie les collisions avant d'appeler.
-  nudge(dx, dy) { this.x += dx; this.y += dy; this.face(facingFromDelta(dx, dy)); }
-
   update(dt) {
-    let moving = false;
     if (this.path.length) {
       const t = this.path[0], tx = t.x + 0.5, ty = t.y + 0.5;
-      // Avant d'entrer dans une case, la scène peut refuser (case occupée) et recalculer le chemin.
-      if (!t.entered) { t.entered = true; if (this.beforeStep && this.beforeStep(t) === false) { this.place(); return; } }
+      if (!t.entered) { t.entered = true; if (this.beforeStep && this.beforeStep(t) === false) { this.applyFrame(); this.place(); return; } }
       const vx = tx - this.x, vy = ty - this.y, d = Math.hypot(vx, vy), step = SPEED * dt;
       this.face(facingFromDelta(vx, vy));
       if (d <= step) {
         this.x = tx; this.y = ty; this.path.shift();
         if (!this.path.length) { this.applyFrame(); const cb = this.onArrive; this.onArrive = null; cb && cb(); }
       } else { this.x += vx / d * step; this.y += vy / d * step; }
-      moving = true;
     }
-    if (this.keyboardMoving) moving = true;
-    this.animate(dt, moving);
+    this.animate(dt);
     this.place();
   }
 
-  animate(dt, moving) {
-    const hasWalkAnim = this.defs[0]?.animations?.['walk_' + this.facing];
-    if (moving) this.walkClock += dt * 9.5; else this.walkClock = 0;
-    let bob = 0, rot = 0, sy = 1, sx = 1;
-    if (moving && !hasWalkAnim) {
-      const s = Math.sin(this.walkClock);
-      bob = -Math.abs(s) * 5;
-      rot = s * 0.035;
-      sy = 1 + Math.abs(s) * 0.018; sx = 1 - Math.abs(s) * 0.012;
-    } else if (!moving) {
+  animate(dt) {
+    let bob = 0, rot = 0, sy = 1;
+    const moving = this.path.length > 0;
+    if (!moving && !this.seated) { // respiration discrète à l'arrêt
       const t = this.scene.time.now / 1000 + this.id.length;
-      sy = 1 + Math.sin(t * 2.1) * 0.008;
+      sy = 1 + Math.sin(t * 2.1) * 0.006;
     }
     if (this.emote) {
       const e = this.emote; e.t += dt;
-      if (e.kind === 'dance') { bob += -Math.abs(Math.sin(e.t * 9)) * 9; rot += Math.sin(e.t * 4.5) * 0.09; }
-      if (e.kind === 'wave' || e.kind === 'hello') { bob += -Math.abs(Math.sin(e.t * 12)) * 4 * Math.max(0, 1 - e.t / 1.2); }
-      if (e.kind === 'jump') { bob += -Math.max(0, Math.sin(Math.min(e.t, 0.6) / 0.6 * Math.PI)) * 26; }
+      if (e.kind === 'dance') { bob = -Math.abs(Math.sin(e.t * 9)) * 8; rot = Math.sin(e.t * 4.5) * 0.08; }
+      if (e.kind === 'wave' || e.kind === 'hello') bob = -Math.abs(Math.sin(e.t * 12)) * 4 * Math.max(0, 1 - e.t / 1.2);
+      if (e.kind === 'jump') bob = -Math.max(0, Math.sin(Math.min(e.t, 0.6) / 0.6 * Math.PI)) * 26;
       if (e.t > e.duration) this.emote = null;
     }
-    if (this.seated) { bob = 22; rot = 0; sx = 1; sy = 1; }
-    this.body.y = bob; this.body.rotation = rot; this.body.scaleY = sy; this.body.scaleX = sx;
+    if (this.seated) { bob = 22; rot = 0; sy = 1; }
+    this.body.y = bob; this.body.rotation = rot; this.body.scaleY = sy;
+    // l'ombre se resserre quand le personnage décolle du sol (saut, danse)
+    const lift = Math.min(1, -Math.min(0, bob) / 26);
+    this.shadow.setScale(1 - lift * .35); this.shadowCore.setScale(1 - lift * .4).setAlpha(.34 * (1 - lift * .5));
   }
 
-  playEmote(kind, duration = 1.4) { this.emote = { kind, t: 0, duration }; }
+  playEmote(kind, duration = 1.4) { if (!this.seated) this.emote = { kind, t: 0, duration }; }
 
   place() {
     const p = toScreen(this.x, this.y);
@@ -192,18 +171,4 @@ export class Avatar {
   }
 
   destroy() { this.container.destroy(); }
-}
-
-// Enregistre les définitions et crée les animations déclarées dans le manifeste.
-export function registerAvatarDefs(scene, manifest) {
-  scene.avatarDefs = {};
-  for (const [id, def] of Object.entries(manifest.avatars || {})) {
-    def.__id = id;
-    scene.avatarDefs[id] = def;
-    for (const [name, a] of Object.entries(def.animations || {})) {
-      const key = 'avatar:' + id + ':' + name;
-      if (scene.anims.exists(key)) continue;
-      scene.anims.create({ key, frames: scene.anims.generateFrameNumbers('avatar:' + id, { frames: a.frames }), frameRate: a.fps || 10, repeat: a.loop === false ? 0 : -1 });
-    }
-  }
 }

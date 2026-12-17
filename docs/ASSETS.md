@@ -1,5 +1,29 @@
 # Pipeline des ressources CIVORA
 
+## Personnages (format actuel)
+
+Un « corps » = une planche PNG de 9 images × 4 lignes, images de **180 × 270 px**, pieds sur la ligne y = 267 :
+
+- ligne 1 face (sud), ligne 2 profil droit (est), ligne 3 dos (nord), ligne 4 profil gauche (ouest) ;
+- colonne 1 : pose immobile ; colonnes 2 à 9 : les 8 temps du cycle de marche.
+
+Chaque corps a un **masque** de même taille, en niveaux de gris opaques : 60 = peau, 120 = cheveux/barbe, 180 = haut, 240 = bas, 0 = le reste (chaussures, accessoires). Le jeu recolore à la volée (teint, cheveux, haut, bas) : une seule planche donne des centaines de personnages.
+
+`tools/walk.py` fabrique la planche de marche et le masque à partir d'une planche 4 directions (une pose par direction), en animant séparément jambes et buste. C'est le maximum propre qu'on peut tirer d'une seule pose. Pour une marche de qualité AAA, il faut des images de marche dessinées.
+
+### Ce qu'il faut générer pour la qualité finale (femme, coupes, vraie marche)
+
+Pour chaque nouveau corps (par ex. « femme cheveux longs ») : une planche au **même cadrage que la planche de Sofian** (même taille de personnage, même angle de vue 3/4 isométrique, fond transparent, pixel art HD), avec :
+
+1. les 4 directions immobiles (face, profil droit, dos, profil gauche) ;
+2. idéalement 6 à 8 images de marche par direction (cycle complet, pied gauche puis pied droit) ;
+3. des vêtements de couleur neutre foncée (le jeu les recolore).
+
+Exemple de consigne pour un générateur d'images : « Pixel art HD, personnage [femme, cheveux longs ondulés], vue isométrique 3/4 comme un jeu social type hôtel virtuel, planche de sprites sur fond transparent, 4 directions (face, profil droit, dos, profil gauche) alignées sur une ligne, même taille et même position des pieds sur chaque vue, hoodie noir, jogging noir, baskets blanches, contours nets, aucun logo de marque. »
+
+Déposer les PNG dans `assets/avatars/source/` : je les découpe, j'en tire la marche et le masque, et je les branche dans la création de personnage.
+
+
 Toutes les ressources sont déclarées dans `assets/manifest.json`. Le code ne contient aucun chemin d'image en dur : ajouter un avatar, une tenue ou un meuble = déposer un PNG + une entrée dans le manifeste.
 
 ## Avatars

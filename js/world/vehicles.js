@@ -76,7 +76,10 @@ export class Vehicle {
   setPath(path, onArrive) { this.path = path ? path.slice() : []; this.onArrive = onArrive; if (!this.path.length && onArrive) onArrive(); }
   update(dt) {
     if (!this.path.length) return;
-    const t = this.path[0], tx = t.x + .5, ty = t.y + .5, vx = tx - this.x, vy = ty - this.y, d = Math.hypot(vx, vy);
+    const t = this.path[0];
+    // avant d'entrer sur une case : la scène vérifie qu'elle est libre (piéton, autre véhicule) ; sinon on attend
+    if (!t.entered) { if (this.beforeStep && this.beforeStep(t) === false) { this.wait = (this.wait || 0) + dt; return; } t.entered = true; this.wait = 0; }
+    const tx = t.x + .5, ty = t.y + .5, vx = tx - this.x, vy = ty - this.y, d = Math.hypot(vx, vy);
     const step = VEHICLES[this.model].speed * dt;
     if (Math.abs(vx) > Math.abs(vy)) this.setDir(vx > 0 ? 'xp' : 'xn'); else if (vy) this.setDir(vy > 0 ? 'yp' : 'yn');
     if (d <= step) { this.x = tx; this.y = ty; this.path.shift(); if (!this.path.length) { const cb = this.onArrive; this.onArrive = null; cb && cb(); } }

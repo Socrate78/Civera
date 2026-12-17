@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "notes": "Manifeste central des ressources. Voir docs/ASSETS.md pour ajouter des avatars, des animations et des meubles en pixel art.",
+  "notes": "Manifeste central des ressources. Voir docs/ASSETS.md. 'human' = format des planches de corps (9 images par direction : pose + 8 pas de marche).",
   "avatars": {
     "sofian": {
       "label": "Sofian — total noir",
@@ -9,43 +9,182 @@
       "frameHeight": 384,
       "footY": 380,
       "scale": 0.34,
-      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 },
+      "directions": {
+        "south": 0,
+        "east": 1,
+        "north": 2,
+        "west": 3
+      },
       "animations": {}
     },
     "npc-beige": {
       "label": "Survêtement beige",
       "image": "assets/avatars/npc/beige.png",
-      "frameWidth": 256, "frameHeight": 384, "footY": 380, "scale": 0.34,
-      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 }, "animations": {}
+      "frameWidth": 256,
+      "frameHeight": 384,
+      "footY": 380,
+      "scale": 0.34,
+      "directions": {
+        "south": 0,
+        "east": 1,
+        "north": 2,
+        "west": 3
+      },
+      "animations": {}
     },
     "npc-gris-jean": {
       "label": "Sweat gris et jean",
       "image": "assets/avatars/npc/gris-jean.png",
-      "frameWidth": 256, "frameHeight": 384, "footY": 380, "scale": 0.34,
-      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 }, "animations": {}
+      "frameWidth": 256,
+      "frameHeight": 384,
+      "footY": 380,
+      "scale": 0.34,
+      "directions": {
+        "south": 0,
+        "east": 1,
+        "north": 2,
+        "west": 3
+      },
+      "animations": {}
     },
     "npc-groom": {
       "label": "Veste rouge",
       "image": "assets/avatars/npc/groom.png",
-      "frameWidth": 256, "frameHeight": 384, "footY": 380, "scale": 0.34,
-      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 }, "animations": {}
+      "frameWidth": 256,
+      "frameHeight": 384,
+      "footY": 380,
+      "scale": 0.34,
+      "directions": {
+        "south": 0,
+        "east": 1,
+        "north": 2,
+        "west": 3
+      },
+      "animations": {}
     },
     "npc-blanc": {
       "label": "Ensemble clair",
       "image": "assets/avatars/npc/blanc.png",
-      "frameWidth": 256, "frameHeight": 384, "footY": 380, "scale": 0.34,
-      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 }, "animations": {}
+      "frameWidth": 256,
+      "frameHeight": 384,
+      "footY": 380,
+      "scale": 0.34,
+      "directions": {
+        "south": 0,
+        "east": 1,
+        "north": 2,
+        "west": 3
+      },
+      "animations": {}
+    },
+    "human": {
+      "label": "Corps humain (recolorable)",
+      "frameWidth": 180,
+      "frameHeight": 270,
+      "footY": 267,
+      "scale": 0.56,
+      "directions": {
+        "south": 0,
+        "east": 9,
+        "north": 18,
+        "west": 27
+      },
+      "animations": {
+        "walk_south": {
+          "frames": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "fps": 11
+        },
+        "walk_east": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "fps": 11
+        },
+        "walk_north": {
+          "frames": [
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26
+          ],
+          "fps": 11
+        },
+        "walk_west": {
+          "frames": [
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35
+          ],
+          "fps": 11
+        }
+      }
     }
   },
   "outfits": [
-    { "id": "sofian", "avatar": "sofian", "name": "Total noir", "price": 0 },
-    { "id": "npc-beige", "avatar": "npc-beige", "name": "Survêtement beige", "price": 120 },
-    { "id": "npc-gris-jean", "avatar": "npc-gris-jean", "name": "Sweat gris + jean", "price": 90 },
-    { "id": "npc-blanc", "avatar": "npc-blanc", "name": "Ensemble clair", "price": 150 },
-    { "id": "npc-groom", "avatar": "npc-groom", "name": "Veste rouge", "price": 200 }
+    {
+      "id": "sofian",
+      "avatar": "sofian",
+      "name": "Total noir",
+      "price": 0
+    },
+    {
+      "id": "npc-beige",
+      "avatar": "npc-beige",
+      "name": "Survêtement beige",
+      "price": 120
+    },
+    {
+      "id": "npc-gris-jean",
+      "avatar": "npc-gris-jean",
+      "name": "Sweat gris + jean",
+      "price": 90
+    },
+    {
+      "id": "npc-blanc",
+      "avatar": "npc-blanc",
+      "name": "Ensemble clair",
+      "price": 150
+    },
+    {
+      "id": "npc-groom",
+      "avatar": "npc-groom",
+      "name": "Veste rouge",
+      "price": 200
+    }
   ],
   "portraits": {
     "sofian": "assets/avatars/sofian/portrait.png"
   },
-  "furniture": {}
+  "furniture": {},
+  "bodies": {
+    "m-curly": {
+      "image": "assets/avatars/base/m-curly.png",
+      "mask": "assets/avatars/base/m-curly-mask.png"
+    }
+  }
 }

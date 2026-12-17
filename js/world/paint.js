@@ -54,7 +54,10 @@ export function cylinder(ctx, cx, cy, r, h, z0, color, topColor) {
 }
 
 // Plan de mur : 'R' = mur du fond droit (y = 0), 'L' = mur du fond gauche (x = 0).
-export function wallPt(wall, u, v) { return wall === 'R' ? P(u, 0, v) : P(0, u, v); }
+// Origine des murs : (0,0) pour une pièce seule, coin nord-ouest du bâtiment dans le monde ouvert.
+const WO = { x: 0, y: 0 };
+export function setWallOrigin(x, y) { WO.x = x; WO.y = y; }
+export function wallPt(wall, u, v) { return wall === 'R' ? P(WO.x + u, WO.y, v) : P(WO.x, WO.y + u, v); }
 export function wallRect(ctx, wall, u0, u1, v0, v1, fill, stroke, lw) {
   poly(ctx, [wallPt(wall, u0, v0), wallPt(wall, u1, v0), wallPt(wall, u1, v1), wallPt(wall, u0, v1)], fill, stroke, lw);
 }
@@ -69,9 +72,9 @@ export function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 
 
 // Cuisson d'un dessin dans une texture Phaser.
 // bounds = {x, y, w, h} en coordonnées écran du monde ; retourne {key, x, y}.
-export function bake(scene, key, bounds, draw) {
+export function bake(scene, key, bounds, draw, force = false) {
   const w = Math.ceil(bounds.w), h = Math.ceil(bounds.h);
-  if (scene.textures.exists(key)) scene.textures.remove(key);
+  if (scene.textures.exists(key)) { if (!force) return { key, x: bounds.x, y: bounds.y }; scene.textures.remove(key); }
   const tex = scene.textures.createCanvas(key, w, h);
   const ctx = tex.getContext();
   ctx.save(); ctx.translate(-bounds.x, -bounds.y);

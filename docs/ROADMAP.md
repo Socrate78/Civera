@@ -17,12 +17,25 @@ Chaque phase n'est cochée que lorsqu'elle est testée sur PC et iPhone.
 - [ ] Remplacer le mobilier et les murs dessinés en code par du pixel art (même emprise, même ancrage).
 - [ ] Planches propres pour chaque PNJ (aujourd'hui : recolorations de l'avatar de Sofian).
 
+## Monde ouvert (décembre 2026)
+- [x] Ville « Civora Beach » d'un seul tenant (72 × 60 cases) inspirée de Miami : Ocean Drive, plage, océan animé, palmiers, Art déco pastel, parc.
+- [x] Bâtiments à visiter sans chargement : la façade s'efface quand on passe la porte (hôtel, armurerie, concession, logements).
+- [x] Logements = parcelles de la ville (studio offert, appartement, loft, maison, villa) ; porte verrouillée tant qu'on n'est pas propriétaire.
+- [x] Trafic automobile autonome ; voitures du joueur garées dans la ville.
+- [x] Minimap façon GTA (points d'intérêt, direction, vie/armure), carte plein écran, itinéraire GPS.
+- [x] Chat façon Habbo (bulles empilées qui remontent).
+- [x] Création de personnage : teint, cheveux, haut, bas, aperçu animé.
+- [x] Caméra rapprochée, zoom (pincement, molette, boutons), rendu Retina.
+- [ ] Quartiers suivants reliés à celui-ci.
+- [ ] Corps féminin et autres coupes (planches à fournir, voir docs/ASSETS.md).
+
 ## Phase 3 — Déplacement et animations
 - [x] Toucher/cliquer le sol, chemin A* qui contourne les meubles.
 - [x] Clavier (flèches, ZQSD, WASD), collisions avec murs et meubles.
 - [x] Orientation automatique (face, dos, profils).
 - [x] Marche et respiration procédurales, émotes (saluer, danser, sauter…).
-- [ ] Vraies animations de marche dessinées (6 à 8 frames par direction).
+- [x] Marche animée 8 images par direction, pieds au sol, ombre de contact.
+- [ ] Marche dessinée à la main pour la qualité AAA (nécessite les planches).
 - [x] Déplacement case par case façon Habbo (2,3 cases/s), case survolée, clavier pas à pas, recalcul du chemin si quelqu'un bloque.
 - [x] S'asseoir sur canapés, chaises, fauteuils et lits (posture provisoire, en attendant des frames dédiées).
 - [ ] Joystick virtuel optionnel sur mobile.

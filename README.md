@@ -9,22 +9,20 @@ Version en ligne : https://socrate78.github.io/Civera/
 - **Voiture** : touche ta voiture pour monter, puis touche une rue pour rouler ; « Descendre » pour sortir.
 - **Chat** : texte normal, ou `/me`, `/do`, `/ooc` pour le RP. Le bouton 🙂 ouvre les actions RP.
 
-## Ce qui fonctionne (testé sur PC, iPhone portrait et paysage simulés)
-- Avatar du joueur à partir de la planche pixel art 4 directions de Sofian, orientation automatique, marche procédurale, émotes.
-- Lobby « Civora Hotel » : tapis rouge, fontaine animée, ascenseur, réception, café, salons, ville de nuit.
-- Déplacement avec recherche de chemin (A*) et collisions contre les murs, meubles et personnages.
-- Déplacement façon Habbo, case par case ; on s'assoit sur les canapés, chaises et lits.
-- Immobilier : studio gratuit, puis appartement, loft, maison et villa à acheter (autant qu'on veut), chacun décorable : sol, murs, meubles à placer, pivoter, déplacer et ranger.
-- Armurerie Le Calibre : permis de port d'arme, armes et gilet, arme visible en main, rangée d'office en zone sécurisée.
-- Centre-ville en plein air : rues, carrefour, parc, immeubles dont on peut passer la porte (hôtel, armurerie, agence, résidence, concession).
-- Véhicules : 6 modèles en 7 couleurs à la concession ; on monte, on conduit sur les routes, on descend, la voiture reste garée.
-- 7 PNJ, dont un agent de police et deux qui se promènent ; 4 quêtes ; XP, niveaux, monnaie C$ et diamants.
-- Boutique de tenues (monnaie du jeu), inventaire, changement de tenue, pseudo.
-- Interface : profil, monnaies, menu latéral, chat avec bulles, dock, panneaux qui ne masquent pas la pièce.
-- Sauvegarde locale sur l'appareil (la progression des versions précédentes est conservée).
+## Ce qui fonctionne (testé sur PC et iPhone simulé)
+- **Monde ouvert Civora Beach** façon Miami, d'un seul tenant : Ocean Drive, plage, océan, palmiers, immeubles Art déco, parc, trafic.
+- **Bâtiments sans chargement** : on passe la porte, la façade s'efface (hôtel, armurerie, concession, logements).
+- **Création de personnage** : pseudo, teint, cheveux, haut, bas, aperçu animé. Modifiable à tout moment.
+- **Marche animée** (8 images par direction), pieds au sol, déplacement case par case façon Habbo, s'asseoir.
+- **Chat façon Habbo**, commandes /me /do /ooc, émotes.
+- **Minimap façon GTA**, carte plein écran, itinéraire GPS, vie et armure.
+- **Immobilier** : studio offert, appartement, loft, maison, villa à acheter dans la ville ; décoration complète.
+- **Véhicules** : 6 modèles, 7 couleurs, conduite, garage, trafic autonome.
+- **Armurerie** : permis, armes, arme visible en main, zones sécurisées.
+- Zoom (pincement, molette, boutons), rendu net sur Retina, sauvegarde locale.
 
 ## Ce qui n'existe pas encore
-Pas de serveur : pas de vrais autres joueurs, pas de compte, pas de synchronisation entre appareils. Les PNJ sont des PNJ, pas de faux joueurs. Les meubles et murs sont dessinés en code en attendant le pixel art final. Les animations de marche dessinées, l'éditeur par couches (coiffure, barbe, teint…) et les autres lieux sont à venir.
+Pas de serveur : pas de vrais autres joueurs ni de compte. Personnage féminin et autres coupes : en attente de planches dessinées (voir docs/ASSETS.md). Meubles et bâtiments dessinés en code en attendant le pixel art final. Un seul quartier pour l'instant.
 
 ## Documentation
 - [Feuille de route](docs/ROADMAP.md)

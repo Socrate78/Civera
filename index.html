@@ -9,14 +9,14 @@
 <title>CIVORA — Live Another Life</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/civora.css?v=6">
+<link rel="stylesheet" href="css/civora.css?v=7">
 </head>
 <body>
 <div id="game"></div>
 
 <div id="hud">
   <button id="profile" class="glass" data-open="profile">
-    <img class="portrait" src="assets/avatars/sofian/portrait.png" alt="">
+    <img class="portrait" id="portrait" src="assets/avatars/sofian/portrait.png" alt="">
     <div><div id="pname">SofianM</div><div class="lvl"><span id="plevel">Niv. 1</span><div class="xp"><div id="pxp"></div></div></div><div id="prank"></div></div>
   </button>
 
@@ -29,7 +29,7 @@
   </div>
 
   <nav id="sidenav" class="glass">
-    <button class="navbtn" data-open="places"><span>🏠</span>Accueil</button>
+    <button class="navbtn" data-open="map"><span>🗺️</span>Carte</button>
     <button class="navbtn" data-open="quests"><span>📜</span>Quêtes<b class="badge" id="questbadge">!</b></button>
     <button class="navbtn" data-open="shop"><span>🛒</span>Boutique</button>
     <button class="navbtn" data-open="inventory"><span>🎒</span>Inventaire</button>
@@ -37,7 +37,13 @@
     <button class="navbtn" data-open="jobs"><span>💼</span>Métiers</button>
   </nav>
 
-  <div id="chatfeed"></div>
+  <div id="chatlayer"></div>
+
+  <div id="zoombtns"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
+  <button id="minimapwrap" aria-label="Carte">
+    <canvas id="minimap" width="360" height="360"></canvas>
+    <div class="bars"><i class="hp"><b id="hpbar"></b></i><i class="ar"><b id="armorbar"></b></i></div>
+  </button>
 
   <div id="roomname"></div>
   <button id="homebtn" class="glass" data-open="home" hidden>🎨 Décorer</button>
@@ -77,10 +83,10 @@
   </div>
 
   <div id="dock">
-    <button class="dockbtn glass" data-open="avatar" aria-label="Avatar">🧍</button>
+    <button class="dockbtn glass" data-creator="1" aria-label="Mon personnage">🧍</button>
     <button class="dockbtn glass" data-open="garage" aria-label="Garage">🚗</button>
     <button class="dockbtn glass" data-open="furni" aria-label="Mobilier">🛋️</button>
-    <button class="dockbtn glass" data-open="places" aria-label="Lieux">🗺️</button>
+    <button class="dockbtn glass" data-open="emotes" aria-label="Actions RP">🎭</button>
   </div>
 
   <aside id="sheet" class="glass">
@@ -89,10 +95,39 @@
   </aside>
 </div>
 
+<div id="bigmap" hidden>
+  <div class="bmhead"><b>Civora Beach</b><span>Touche un lieu pour lancer l'itinéraire</span><button id="bigmapclose">✕</button></div>
+  <div class="bmwrap"><canvas id="bigmapcv"></canvas><div id="bigmappins"></div></div>
+</div>
+
+<div id="creator" hidden>
+  <div class="crbox">
+    <div class="crhead"><h2 id="crtitle">Crée ton personnage</h2><button id="crclose" aria-label="Fermer">✕</button></div>
+    <div class="crgrid">
+      <div class="crpreview">
+        <img id="crprev" alt="Aperçu">
+        <div class="crrot"><button id="crrotl">⟲</button><label><input type="checkbox" id="crwalk" checked> Marcher</label><button id="crrotr">⟳</button></div>
+      </div>
+      <div class="cropts">
+        <label class="lbl">Pseudo</label><input id="crname" maxlength="16">
+        <label class="lbl">Genre</label>
+        <div class="grid"><button class="chip on">Homme</button><button class="chip" disabled title="Planche en préparation">Femme · bientôt</button></div>
+        <label class="lbl">Coupe</label>
+        <div class="grid"><button class="chip on">Boucles dégradé</button><button class="chip" disabled>Autres coupes · bientôt</button></div>
+        <label class="lbl">Teint</label><div class="swrow" id="crskin"></div>
+        <label class="lbl">Cheveux et barbe</label><div class="swrow" id="crhair"></div>
+        <label class="lbl">Haut</label><div class="swrow" id="crtop"></div>
+        <label class="lbl">Bas</label><div class="swrow" id="crbottom"></div>
+      </div>
+    </div>
+    <button class="btn wide" id="crgo">Entrer dans Civora Beach</button>
+  </div>
+</div>
+
 <div id="toast"></div>
 <div id="loader"><div><div class="logo">CIVORA<small>LIVE ANOTHER LIFE</small></div><div class="loadtrack"><div id="loaderbar"></div></div><div id="loadertext">Ouverture du Civora Hotel…</div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<script type="module" src="js/main.js?v=6"></script>
+<script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>

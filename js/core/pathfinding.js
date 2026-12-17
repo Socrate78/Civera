@@ -6,6 +6,18 @@ export class NavGrid {
     this.dynamic = new Map(); // occupants mobiles (PNJ) : id -> {x,y}
     this.seats = new Map();   // cases assises : "x,y" -> {facing, z}
     this.exits = new Map();   // cases de sortie : "x,y" -> roomId
+    this.triggers = new Map(); // cases qui ouvrent un menu : "x,y" -> 'panel:…' / 'plot:…'
+    this.edges = new Set();   // murs entre deux cases voisines
+  }
+  blockEdge(ax, ay, bx, by) { this.edges.add(ax + ',' + ay + '>' + bx + ',' + by); this.edges.add(bx + ',' + by + '>' + ax + ',' + ay); }
+  edgeBlocked(ax, ay, bx, by) { return this.edges.size > 0 && this.edges.has(ax + ',' + ay + '>' + bx + ',' + by); }
+  // Peut-on passer de (x,y) à (x+dx,y+dy) ? (cases, murs, coins)
+  canStep(x, y, dx, dy, ignoreId, allowGoalSeat) {
+    const nx = x + dx, ny = y + dy;
+    if (this.isBlocked(nx, ny, ignoreId) && !allowGoalSeat) return false;
+    if (!dx || !dy) return !this.edgeBlocked(x, y, nx, ny);
+    if (this.isBlocked(x + dx, y, ignoreId) || this.isBlocked(x, y + dy, ignoreId)) return false;
+    return !this.edgeBlocked(x, y, x + dx, y) && !this.edgeBlocked(x + dx, y, nx, ny) && !this.edgeBlocked(x, y, x, y + dy) && !this.edgeBlocked(x, y + dy, nx, ny);
   }
   clear() { this.blocked.fill(0); this.seats.clear(); }
   seatAt(x, y) { return this.seats.get(x + ',' + y); }
@@ -25,32 +37,32 @@ export class NavGrid {
   findPath(sx, sy, tx, ty, ignoreId, four = false) {
     const seatGoal = this.seatAt(tx, ty) && !this.occupiedBy(tx, ty, ignoreId);
     if (!this.inside(tx, ty) || (!seatGoal && this.isBlocked(tx, ty, ignoreId))) return null;
-    const W = this.w, key = (x, y) => y * W + x;
-    const open = [{ x: sx, y: sy, g: 0, f: 0 }];
-    const came = new Map(), gs = new Map([[key(sx, sy), 0]]);
-    const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+    if (sx === tx && sy === ty) return [];
+    const W = this.w, N = this.w * this.h;
+    const g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+    const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return four ? dx + dy : Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+    // tas binaire (f, index)
+    const hf = [], hi = [];
+    const push = (f, i) => { hf.push(f); hi.push(i); let k = hf.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (hf[p] <= hf[k]) break; [hf[p], hf[k]] = [hf[k], hf[p]]; [hi[p], hi[k]] = [hi[k], hi[p]]; k = p; } };
+    const pop = () => { const i = hi[0], lf = hf.pop(), li = hi.pop(); if (hf.length) { hf[0] = lf; hi[0] = li; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < hf.length && hf[l] < hf[m]) m = l; if (r < hf.length && hf[r] < hf[m]) m = r; if (m === k) break; [hf[m], hf[k]] = [hf[k], hf[m]]; [hi[m], hi[k]] = [hi[k], hi[m]]; k = m; } } return i; };
     const dirs = four ? [[1,0],[-1,0],[0,1],[0,-1]] : [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+    const s0 = sy * W + sx, goal = ty * W + tx;
+    g[s0] = 0; push(h(sx, sy), s0);
     let guard = 0;
-    while (open.length && guard++ < 5000) {
-      let bi = 0; for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
-      const cur = open.splice(bi, 1)[0];
-      if (cur.x === tx && cur.y === ty) {
-        const path = [{ x: tx, y: ty }]; let k = key(tx, ty);
-        while (came.has(k)) { const p = came.get(k); path.unshift(p); k = key(p.x, p.y); }
-        path.shift(); // retire la case de départ
+    while (hf.length && guard++ < 40000) {
+      const cur = pop(); if (closed[cur]) continue; closed[cur] = 1;
+      if (cur === goal) {
+        const path = []; let k = cur;
+        while (k !== s0) { path.unshift({ x: k % W, y: (k / W) | 0 }); k = came[k]; }
         return path;
       }
+      const cx = cur % W, cy = (cur / W) | 0;
       for (const [dx, dy] of dirs) {
-        const nx = cur.x + dx, ny = cur.y + dy;
-        const goal = nx === tx && ny === ty;
-        if (this.isBlocked(nx, ny, ignoreId) && !(goal && seatGoal)) continue;
-        if (dx && dy && (this.isBlocked(cur.x + dx, cur.y, ignoreId) || this.isBlocked(cur.x, cur.y + dy, ignoreId))) continue;
-        const g = cur.g + (dx && dy ? 1.414 : 1), nk = key(nx, ny);
-        if (g < (gs.get(nk) ?? Infinity)) {
-          gs.set(nk, g); came.set(nk, { x: cur.x, y: cur.y });
-          const ex = open.find(o => o.x === nx && o.y === ny);
-          if (ex) { ex.g = g; ex.f = g + h(nx, ny); } else open.push({ x: nx, y: ny, g, f: g + h(nx, ny) });
-        }
+        const nx = cx + dx, ny = cy + dy; if (!this.inside(nx, ny)) continue;
+        const ni = ny * W + nx; if (closed[ni]) continue;
+        if (!this.canStep(cx, cy, dx, dy, ignoreId, ni === goal && seatGoal)) continue;
+        const ng = g[cur] + (dx && dy ? 1.414 : 1);
+        if (ng < g[ni]) { g[ni] = ng; came[ni] = cur; push(ng + h(nx, ny), ni); }
       }
     }
     return null;

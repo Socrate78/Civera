@@ -237,7 +237,7 @@ function paintHomeDecor(ctx, room, pass) {
   sconces(ctx, [['R', .6], ['R', w - .6]]);
 }
 
-function sconces(ctx, list) {
+export function sconces(ctx, list) {
   for (const [wall, u] of list) {
     const p = wallPt(wall, u, 132);
     const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 46); g.addColorStop(0, 'rgba(255,214,140,.55)'); g.addColorStop(1, 'rgba(255,214,140,0)');
@@ -246,7 +246,7 @@ function sconces(ctx, list) {
   }
 }
 
-function paintCityWindow(ctx, wall, u0, u1, v0, v1, room) {
+export function paintCityWindow(ctx, wall, u0, u1, v0, v1, room) {
   // dégradé de ciel crépusculaire, plaqué sur le mur
   const steps = 14;
   const sky = ['#1a1033', '#2a1645', '#42205a', '#62296a', '#8a3570', '#b44a6e', '#d9696a', '#f08f66', '#f6ae6b'];
@@ -273,7 +273,7 @@ function paintCityWindow(ctx, wall, u0, u1, v0, v1, room) {
   wallRect(ctx, wall, u0, u1, (v0 + v1) / 2 - 2, (v0 + v1) / 2 + 2, '#120d14');
 }
 
-function paintElevator(ctx, u0, u1, wallH) {
+export function paintElevator(ctx, u0, u1, wallH) {
   wallRect(ctx, 'R', u0 - .14, u1 + .14, 0, 156, '#b8892f');
   wallRect(ctx, 'R', u0, u1, 0, 146, '#2b2124');
   const mid = (u0 + u1) / 2;
@@ -289,7 +289,7 @@ function paintElevator(ctx, u0, u1, wallH) {
   onWall(ctx, 'R', mid - .2, 174); ctx.fillStyle = '#5dff9a'; ctx.font = '700 9px Inter, sans-serif'; ctx.fillText('▲ ASCENSEUR', 0, 0); resetWall(ctx);
 }
 
-function paintHotelSign(ctx, u, wallH) {
+export function paintHotelSign(ctx, u, wallH) {
   onWall(ctx, 'R', u, 112);
   ctx.shadowColor = '#ffbf47'; ctx.shadowBlur = 20;
   // couronne

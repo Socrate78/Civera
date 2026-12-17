@@ -26,10 +26,18 @@ const STYLES = {
   realty: { col: '#2f5f7a', win: '#bfe6ff', ground: '#e9ecef', trim: '#ffffff', glass: '#7fb6d6' },
   residence: { col: '#d8c7a8', win: '#ffe2a8', ground: '#8a7a62', trim: '#ffffff', glass: '#5a4a3a' },
   dealer: { col: '#e9ecef', win: '#bfe6ff', ground: '#2a2d33', trim: '#1f4f9a', glass: '#9fd0ee' },
-  shop: { col: '#5a6b7a', win: '#ffe2a8', ground: '#3a3b40', trim: '#ffffff', glass: '#6a8aa0' }
+  shop: { col: '#5a6b7a', win: '#ffe2a8', ground: '#3a3b40', trim: '#ffffff', glass: '#6a8aa0' },
+  // Art déco Miami : façades pastel, ailettes verticales, néons
+  rose: { col: '#f3a9c4', win: '#bfe9ff', ground: '#fbe3ec', trim: '#3fe0e8', glass: '#7fd3e6', deco: true, neon: '#3fe0e8' },
+  menthe: { col: '#9fe3c9', win: '#e8fbff', ground: '#e6fbf2', trim: '#ff5fa8', glass: '#7fd3e6', deco: true, neon: '#ff5fa8' },
+  lilas: { col: '#c9b6f2', win: '#fff1c4', ground: '#efe8fd', trim: '#3fe0e8', glass: '#9fc8f0', deco: true, neon: '#3fe0e8' },
+  peche: { col: '#ffc9a3', win: '#d8f3ff', ground: '#fff0e4', trim: '#2fb5c9', glass: '#7fd3e6', deco: true, neon: '#ff7a3c' },
+  blanc: { col: '#f4f1ea', win: '#a9dcf5', ground: '#ffffff', trim: '#2fb5c9', glass: '#8fd0ec', deco: true, neon: '#ff5fa8' },
+  ciel: { col: '#9fd3f2', win: '#fffbe6', ground: '#e8f6ff', trim: '#ffe07a', glass: '#c8ecff', deco: true, neon: '#ffd34a' },
+  corail: { col: '#ff9a8a', win: '#e8fbff', ground: '#ffe9e4', trim: '#ffffff', glass: '#7fd3e6', deco: true, neon: '#7af0ff' }
 };
 
-function building(ctx, f) {
+export function building(ctx, f) {
   const S = STYLES[f.style] || STYLES.shop, { x, y, w, d } = f, h = f.h || 180, front = f.front || 'south';
   // ombre portée
   ctx.save(); ctx.globalAlpha = .3; poly(ctx, [P(x, y + d), P(x + w, y + d), P(x + w + .6, y + d + .5), P(x + .6, y + d + .5)], '#000'); ctx.restore();
@@ -48,6 +56,18 @@ function building(ctx, f) {
     faceRect(ctx, f, face, .1, len - .1, 6, 50, S.ground);
     if (face === front || f.style === 'dealer') for (let u = .2; u < len - .2; u += .6) faceRect(ctx, f, face, u, u + .5, 12, 46, S.glass, shade(S.trim, .8));
   }
+  // détails Art déco : ailettes verticales et bandeau néon en haut de façade
+  if (S.deco) {
+    for (const face of ['south', 'east']) {
+      const len = face === 'south' ? w : d;
+      for (const u of [len * .2, len * .5, len * .8]) faceRect(ctx, f, face, u - .07, u + .07, 60, h - 4, shade(S.col, 1.12), shade(S.col, .8));
+      faceRect(ctx, f, face, .05, len - .05, h - 16, h - 12, S.neon);
+    }
+    ctx.save(); ctx.shadowColor = S.neon; ctx.shadowBlur = 14; ctx.strokeStyle = S.neon; ctx.lineWidth = 2.5;
+    const a = P(x, y + d, h + 8), b = P(x + w, y + d, h + 8), c2 = P(x + w, y, h + 8);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c2.x, c2.y); ctx.stroke(); ctx.restore();
+  }
+  if (f.noDoor) return;
   // porte
   const du = f.doorU ?? (front === 'south' ? w / 2 : d / 2);
   faceRect(ctx, f, front, du - .35, du + .35, 0, 56, '#120d14', S.trim);
@@ -58,7 +78,7 @@ function building(ctx, f) {
   if (f.sign) {
     const len = front === 'south' ? w : d;
     faceRect(ctx, f, front, .15, len - .15, 70, 116, '#0d0b12', S.trim);
-    faceT(ctx, front, front === 'south' ? x + .35 : x + w, front === 'south' ? y + d : y + d - .35, f.sub ? 96 : 102);
+    faceT(ctx, front, front === 'south' ? x + .35 : x + w, front === 'south' ? y + d : y + d - .35, f.sub ? 92 : 84);
     ctx.font = '900 ' + (f.signSize || 26) + 'px ' + (f.style === 'hotel' ? 'Georgia, serif' : 'Impact, "Arial Black", sans-serif');
     ctx.shadowColor = f.glow || S.trim; ctx.shadowBlur = 16; ctx.fillStyle = f.signColor || '#fff4d6';
     ctx.fillText(f.sign, 0, 0);
@@ -107,7 +127,56 @@ function planter(ctx, f) {
   const r = rng(x + y * 7); for (let i = 0; i < 6 * w * d; i++) { const p = P(x + .15 + r() * (w - .3), y + .15 + r() * (d - .3), 14); ctx.fillStyle = ['#e85a7a', '#ffd36b', '#ffffff', '#5fb052'][i % 4]; ctx.beginPath(); ctx.arc(p.x, p.y - 3, 3, 0, 7); ctx.fill(); }
 }
 
+function palm(ctx, f) {
+  const cx = f.x + .5, cy = f.y + .5, b = P(cx, cy, 0), r = rng(f.x * 7 + f.y * 13), H = 120 + (f.x * 13 + f.y * 7) % 40;
+  isoEllipse(ctx, cx + .4, cy + .4, .6, 0, 'rgba(0,0,0,.18)');
+  // tronc courbé et annelé
+  const lean = ((f.x + f.y) % 2 ? 1 : -1) * 16;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const t0 = i / 14, t1 = (i + 1) / 14;
+    const x0 = b.x + lean * t0 * t0, y0 = b.y - H * t0, x1 = b.x + lean * t1 * t1, y1 = b.y - H * t1;
+    ctx.strokeStyle = i % 2 ? '#8a6a45' : '#9e7c52'; ctx.lineWidth = 9 - 3 * t0;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  const tx = b.x + lean, ty = b.y - H;
+  const greens = ['#1f7a3a', '#2a9a48', '#3fb65a', '#2c8a40'];
+  for (let i = 0; i < 11; i++) {
+    const ang = (i / 11) * Math.PI * 2 + r() * .3, len = 44 + r() * 18;
+    const ex = tx + Math.cos(ang) * len, ey = ty + Math.sin(ang) * len * .45 + 14;
+    const mx = tx + Math.cos(ang) * len * .5, my = ty - 14 + Math.sin(ang) * len * .2;
+    ctx.strokeStyle = greens[i % 4]; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+    ctx.strokeStyle = 'rgba(210,255,180,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tx, ty - 1); ctx.quadraticCurveTo(mx, my - 2, ex, ey - 1); ctx.stroke();
+  }
+  ctx.fillStyle = '#5a3a1e'; for (const [dx, dy] of [[-4, 4], [3, 5], [0, 8]]) { ctx.beginPath(); ctx.arc(tx + dx, ty + dy, 3.5, 0, 7); ctx.fill(); }
+}
+
+function umbrella(ctx, f) {
+  const cx = f.x + .5, cy = f.y + .5, b = P(cx, cy, 0), cols = [['#ff5fa8', '#ffffff'], ['#3fe0e8', '#ffffff'], ['#ffd34a', '#ff7a3c']][(f.x + f.y) % 3];
+  isoEllipse(ctx, cx + .3, cy + .3, .7, 0, 'rgba(0,0,0,.16)');
+  ctx.fillStyle = '#ddd'; ctx.fillRect(b.x - 1.5, b.y - 70, 3, 70);
+  for (let i = 0; i < 8; i++) {
+    const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2;
+    ctx.fillStyle = cols[i % 2]; ctx.beginPath(); ctx.moveTo(b.x, b.y - 84);
+    ctx.lineTo(b.x + Math.cos(a0) * 46, b.y - 66 + Math.sin(a0) * 20); ctx.lineTo(b.x + Math.cos(a1) * 46, b.y - 66 + Math.sin(a1) * 20); ctx.closePath(); ctx.fill();
+  }
+}
+
+function lounger(ctx, f) {
+  const { x, y, w, d } = f, c = '#f4f1ea', back = f.back || 'north';
+  const along = back === 'north' || back === 'south';
+  box(ctx, x + .1, y + .2, w - .2, d - .4, 4, 10, c, { top: '#ffffff', edge: '#cfc8c0' });
+  const bk = { north: [x + .1, y + .15, w - .2, .18], south: [x + .1, y + d - .33, w - .2, .18], west: [x + .15, y + .1, .18, d - .2], east: [x + w - .33, y + .1, .18, d - .2] }[back];
+  box(ctx, bk[0], bk[1], bk[2], bk[3], 18, 12, c, { top: '#ffffff', edge: '#cfc8c0' });
+  const towel = along ? [x + .2, y + .3, w - .4, d - .6] : [x + .3, y + .2, w - .6, d - .4];
+  box(ctx, towel[0], towel[1], towel[2], towel[3], 1, 14, (f.x + f.y) % 2 ? '#3fe0e8' : '#ff5fa8');
+}
+
 Object.assign(FURNITURE, {
+  palm: { w: 1, d: 1, height: 190, draw: palm, label: 'Palmier', price: 220, cat: 'Jardin' },
+  umbrella: { w: 1, d: 1, height: 100, draw: umbrella, label: 'Parasol', price: 90, cat: 'Jardin' },
+  lounger: { w: 1, d: 2, height: 40, draw: lounger, seat: true, label: 'Transat', price: 110, cat: 'Jardin' },
   building: { w: 1, d: 1, height: 320, draw: building, big: true, label: 'Bâtiment' },
   tree: { w: 1, d: 1, height: 140, draw: tree, label: 'Arbre', price: 150, cat: 'Jardin' },
   streetlamp: { w: 1, d: 1, height: 160, draw: streetlamp, label: 'Lampadaire de rue' },
