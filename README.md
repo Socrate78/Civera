@@ -5,7 +5,8 @@ Version en ligne : https://socrate78.github.io/Civera/
 
 ## Jouer
 - **Mobile** : touche le sol pour marcher, touche un personnage pour lui parler, touche la fontaine pour faire un vœu, touche l'ascenseur pour voir les lieux.
-- **PC** : clic sur le sol, flèches / ZQSD / WASD, Espace pour parler au personnage le plus proche, Entrée pour écrire dans le chat.
+- **PC** : clic sur le sol, flèches / ZQSD / WASD (case par case), Espace pour parler au personnage le plus proche, Entrée pour écrire dans le chat. En décoration : R pour pivoter, Échap pour annuler.
+- **Voiture** : touche ta voiture pour monter, puis touche une rue pour rouler ; « Descendre » pour sortir.
 - **Chat** : texte normal, ou `/me`, `/do`, `/ooc` pour le RP. Le bouton 🙂 ouvre les actions RP.
 
 ## Ce qui fonctionne (testé sur PC, iPhone portrait et paysage simulés)
@@ -15,7 +16,9 @@ Version en ligne : https://socrate78.github.io/Civera/
 - Déplacement façon Habbo, case par case ; on s'assoit sur les canapés, chaises et lits.
 - Immobilier : studio gratuit, puis appartement, loft, maison et villa à acheter (autant qu'on veut), chacun décorable : sol, murs, meubles à placer, pivoter, déplacer et ranger.
 - Armurerie Le Calibre : permis de port d'arme, armes et gilet, arme visible en main, rangée d'office en zone sécurisée.
-- 5 PNJ, dont un qui se promène ; 4 quêtes ; XP, niveaux, monnaie C$ et diamants.
+- Centre-ville en plein air : rues, carrefour, parc, immeubles dont on peut passer la porte (hôtel, armurerie, agence, résidence, concession).
+- Véhicules : 6 modèles en 7 couleurs à la concession ; on monte, on conduit sur les routes, on descend, la voiture reste garée.
+- 7 PNJ, dont un agent de police et deux qui se promènent ; 4 quêtes ; XP, niveaux, monnaie C$ et diamants.
 - Boutique de tenues (monnaie du jeu), inventaire, changement de tenue, pseudo.
 - Interface : profil, monnaies, menu latéral, chat avec bulles, dock, panneaux qui ne masquent pas la pièce.
 - Sauvegarde locale sur l'appareil (la progression des versions précédentes est conservée).

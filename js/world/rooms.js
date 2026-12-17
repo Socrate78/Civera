@@ -8,6 +8,7 @@ import { drawWeapon } from './weapons.js';
 import { depthOf, toScreen } from '../core/iso.js';
 import { NavGrid } from '../core/pathfinding.js';
 import { state, PROPERTY_TYPES } from '../core/state.js';
+import { CITY } from './city.js';
 
 setWeaponPainter(drawWeapon);
 
@@ -17,7 +18,8 @@ export const FLOORS = {
   noyer: { name: 'Parquet noyer', a: '#6b4429', b: '#5e3b23', grout: '#3e2616', style: 'wood' },
   moquette: { name: 'Moquette grise', a: '#7d7f88', b: '#777983', grout: '#6c6e77', style: 'carpet' },
   carrelage: { name: 'Damier', a: '#efeae4', b: '#2a2a30', grout: '#888', style: 'tiles' },
-  beton: { name: 'Béton ciré', a: '#5d5f66', b: '#575960', grout: '#45474d', style: 'concrete' }
+  beton: { name: 'Béton ciré', a: '#5d5f66', b: '#575960', grout: '#45474d', style: 'concrete' },
+  trottoir: { name: 'Pavés', a: '#8f9198', b: '#868890', grout: '#6a6c73', style: 'tiles', hidden: true }
 };
 export const WALLS = {
   creme: { name: 'Crème', R: '#e6dac6', L: '#d6c9b3', base: '#b9a68a', trim: '#ffffff' },
@@ -54,7 +56,7 @@ export const ROOMS = {
       { type: 'sofa3', x: 12, y: 9, back: 'north' },
       { type: 'coffee_table', x: 12, y: 10, w: 3, d: 1 },
       { type: 'sofa3', x: 12, y: 11, back: 'south' },
-      { type: 'plant', x: 15, y: 8 }, { type: 'plant', x: 0, y: 12 }, { type: 'plant', x: 15, y: 13, size: .9 }
+      { type: 'plant', x: 15, y: 8 }, { type: 'plant', x: 0, y: 10 }, { type: 'plant', x: 15, y: 13, size: .9 }
     ],
     npcs: [
       { id: 'yanis', name: 'Yanis', avatar: 'npc-gris-jean', x: 4, y: 2, facing: 'south', role: 'meet' },
@@ -66,7 +68,9 @@ export const ROOMS = {
       [5.5, 5.5, 125, 1.2, 0xffd889], [9.5, 9.5, 125, 1.2, 0xffd889], [3.5, 8.5, 125, 1.2, 0xffd889],
       [10, 6, 30, 2.2, 0x58d6ff], [13.5, 0, 150, 2.6, 0xffc861], [1.6, 0, 160, 1.6, 0xff9a3c]
     ],
-    lift: { u0: 6.15, u1: 7.85 }
+    lift: { u0: 6.15, u1: 7.85 },
+    exits: [{ x: 0, y: 12, wall: 'L', to: 'city', label: 'RUE' }],
+    entries: { city: { x: 1, y: 12 } }
   },
   gunshop: {
     name: 'Armurerie — Le Calibre', safe: false,
@@ -74,7 +78,7 @@ export const ROOMS = {
     spawn: { x: 1, y: 6 },
     floorKey: 'beton', wallKey: 'brique',
     decor: paintGunshopDecor,
-    exits: [{ x: 0, y: 6, wall: 'L', to: 'lobby', label: 'Sortie' }],
+    exits: [{ x: 0, y: 6, wall: 'L', to: 'city', label: 'RUE' }],
     furniture: [
       { type: 'glass_case', x: 3, y: 2 },
       { type: 'glass_case', x: 8, y: 3, rot: 1, w: 1, d: 3, back: 'east' },
@@ -98,14 +102,14 @@ export function propertyRoom(propId) {
     spawn: { x: 1, y: exitY },
     floorKey: prop.floor, wallKey: prop.wall,
     decor: paintHomeDecor,
-    exits: [{ x: 0, y: exitY, wall: 'L', to: 'lobby', label: 'Sortie' }],
+    exits: [{ x: 0, y: exitY, wall: 'L', to: 'city', label: 'RUE' }],
     furniture: prop.furni,
     npcs: [],
     lights: [[t.w * .3, 0, 150, 2.2, 0xffd9a0], [t.w * .7, 0, 150, 2.2, 0xffd9a0]]
   };
 }
 
-export function getRoom(id) { return id.startsWith('prop:') ? propertyRoom(id.slice(5)) : ROOMS[id]; }
+export function getRoom(id) { if (id === 'city') return CITY; return id.startsWith('prop:') ? propertyRoom(id.slice(5)) : ROOMS[id]; }
 
 // ---------- Sol et murs génériques ----------
 function paintFloor(ctx, room) {
@@ -168,9 +172,10 @@ function paintDoor(ctx, wall, u, label) {
 }
 
 function paintShell(ctx, room) {
+  if (room.outdoor) { room.decor(ctx, room, 'walls'); paintFloor(ctx, room); room.decor(ctx, room, 'floor'); paintFloorEdge(ctx, room); return; }
   paintWalls(ctx, room);
   if (room.decor) room.decor(ctx, room, 'walls');
-  for (const e of room.exits || []) paintDoor(ctx, e.wall, e.wall === 'L' ? e.y : e.x, e.label === 'Sortie' ? 'SORTIE' : e.label);
+  for (const e of room.exits || []) if (e.wall) paintDoor(ctx, e.wall, e.wall === 'L' ? e.y : e.x, e.label || 'SORTIE');
   paintFloor(ctx, room);
   if (room.decor) room.decor(ctx, room, 'floor');
   paintFloorEdge(ctx, room);
@@ -181,7 +186,7 @@ function paintLobbyDecor(ctx, room, pass) {
   const { w, h, wallH } = room;
   if (pass === 'walls') {
     for (const wall of ['R', 'L']) { const len = wall === 'R' ? w : h; wallRect(ctx, wall, 0, len, wallH - 12, wallH - 9, '#b8892f'); }
-    for (const [wall, u0, u1] of [['R', .5, 5.4], ['R', 8.6, 11.6], ['L', 6.2, 13.6]]) paintCityWindow(ctx, wall, u0, u1, 60, wallH - 22, room);
+    for (const [wall, u0, u1] of [['R', .5, 5.4], ['R', 8.6, 11.6], ['L', 6.2, 11.6]]) paintCityWindow(ctx, wall, u0, u1, 60, wallH - 22, room);
     wallRect(ctx, 'L', .2, 5.9, 48, wallH - 14, '#3a2318');
     for (let u = .6; u < 5.9; u += .9) wallRect(ctx, 'L', u, u + .05, 48, wallH - 14, '#2a180f');
     paintElevator(ctx, room.lift.u0, room.lift.u1, wallH);

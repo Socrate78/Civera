@@ -7,6 +7,9 @@ import { FURNITURE, footprint } from '../world/furniture.js';
 import { Avatar, registerAvatarDefs } from '../world/avatar.js';
 import { ensureWeaponTexture, WEAPONS } from '../world/weapons.js';
 import { bake } from '../world/paint.js';
+import { Vehicle, VEHICLES } from '../world/vehicles.js';
+import { isRoad } from '../world/city.js';
+import { NavGrid } from '../core/pathfinding.js';
 
 export class RoomScene extends Phaser.Scene {
   constructor() { super('Room'); }
@@ -14,6 +17,7 @@ export class RoomScene extends Phaser.Scene {
   init(data) {
     this.ui = data.ui;
     this.roomId = data.room && getRoom(data.room) ? data.room : 'lobby';
+    this.from = data.from || null; this.driving = null; this.vehicles = [];
     this.placing = null; this.marker = null; this.hover = null; this.ghost = null; this.ghostTiles = null; this.changing = false;
   }
 
@@ -31,7 +35,9 @@ export class RoomScene extends Phaser.Scene {
 
     // Joueur
     const outfit = (manifest.outfits || []).find(o => o.id === state.outfit) || { avatar: 'sofian' };
-    const sp = this.freeTileNear(this.room.spawn.x, this.room.spawn.y);
+    const fromKey = this.from && this.from.startsWith('prop:') ? 'prop' : this.from;
+    const entry = (this.room.entries && this.room.entries[fromKey]) || this.room.spawn;
+    const sp = this.freeTileNear(entry.x, entry.y);
     this.player = new Avatar(this, { id: 'player', name: state.nickname, isPlayer: true, x: sp.x, y: sp.y, facing: 'east', layers: [outfit.avatar] });
     this.player.beforeStep = t => this.checkStep(this.player, t);
     this.applyWeapon(!!state.equipped);
@@ -45,6 +51,13 @@ export class RoomScene extends Phaser.Scene {
       if (n.role === 'wander') this.scheduleWander(a);
       return a;
     });
+    // Véhicules (quartiers extérieurs) : grille de route pour la conduite
+    if (this.room.outdoor) {
+      this.roadNav = new NavGrid(this.room.w, this.room.h);
+      for (let j = 0; j < this.room.h; j++) for (let i = 0; i < this.room.w; i++) if (!isRoad(i, j) || this.nav.isStaticBlocked(i, j)) this.roadNav.block(i, j);
+      for (const rec of state.cars) if (rec.x != null && rec.room === this.roomId) this.addVehicle(rec);
+    }
+    this.bigs = this.objects.filter(o => o.def.big).map(o => (o.baseDepth = o.img.depth, o));
     this.syncOccupants();
 
     // Mobilier cliquable (clic précis sur le dessin)
@@ -62,6 +75,7 @@ export class RoomScene extends Phaser.Scene {
       if (p.rightButtonDown()) { if (this.placing) this.cancelPlacing(); return; }
       const t = this.pointerTile(p);
       if (this.placing) { this.tryPlace(t); return; }
+      if (this.driving) { this.driveTo(t); return; }
       if (over && over.length) return;
       if (!this.nav.inside(t.x, t.y)) return;
       this.walkTo(t.x, t.y);
@@ -97,6 +111,7 @@ export class RoomScene extends Phaser.Scene {
     const size = Math.max(this.room.w, this.room.h, 12);
     const z = Phaser.Math.Clamp(Math.min(w / (size * 90), h / (size * 56 + 120)), 0.42, 1.1);
     const cam = this.cameras.main; cam.setZoom(z);
+    if (this.driving) return;
     // Pièce entière visible → caméra fixe centrée (comme Habbo) ; sinon la caméra suit le joueur.
     const rw = (this.room.w + this.room.h) * 48, rh = (this.room.w + this.room.h) * 24 + this.room.wallH;
     const c = toScreen(this.room.w / 2, this.room.h / 2);
@@ -111,7 +126,97 @@ export class RoomScene extends Phaser.Scene {
 
   syncOccupants() {
     for (const n of this.npcs || []) this.nav.setOccupant(n.id, n.tileX, n.tileY);
-    if (this.player) this.nav.setOccupant('player', this.player.tileX, this.player.tileY);
+    if (this.player && !this.driving) this.nav.setOccupant('player', this.player.tileX, this.player.tileY);
+    for (const v of this.vehicles) { this.nav.setOccupant('car:' + v.id, v.tileX, v.tileY); this.roadNav && this.roadNav.setOccupant('car:' + v.id, v.tileX, v.tileY); }
+  }
+
+  fixBigDepth(x, y, obj) {
+    if (obj.depth > 800000) return;
+    const sx = (x - y) * 48;
+    for (const o of this.bigs) {
+      if (x < o.x + o.w && y < o.y + o.d) continue; // derrière : déjà correct
+      const left = (o.x - o.y - o.d) * 48 - 40, right = (o.x + o.w - o.y) * 48 + 40;
+      if (sx > left && sx < right && obj.depth <= o.baseDepth) obj.setDepth(o.baseDepth + 1);
+    }
+  }
+
+  // ---------- Véhicules ----------
+  addVehicle(rec) {
+    const v = new Vehicle(this, rec);
+    v.img.setInteractive({ pixelPerfect: true, useHandCursor: true });
+    v.img.on('pointerdown', (p, lx, ly, ev) => { if (this.driving) return; ev.stopPropagation(); this.goEnterCar(v); });
+    this.vehicles.push(v);
+    return v;
+  }
+  goEnterCar(v) {
+    const p = this.player;
+    if (Math.hypot(v.x - p.x, v.y - p.y) <= 1.6) return this.enterCar(v);
+    this.syncOccupants();
+    const res = this.nav.approach(p.tileX, p.tileY, v.tileX, v.tileY, 1.5, 'player');
+    if (!res) return this.ui.toast('Impossible d’atteindre le véhicule.');
+    p.goal = res.tile; p.setPath(res.path, () => this.enterCar(v));
+  }
+  enterCar(v) {
+    const p = this.player;
+    p.stand(); p.path = [];
+    this.driving = v; this.nav.dynamic.delete('player');
+    p.container.setVisible(false);
+    this.cameras.main.startFollow(v.img, true, 0.08, 0.08, 0, 40);
+    this.ui.driveBar(v, VEHICLES[v.model]);
+    this.ui.toast('Au volant : touche une rue pour rouler');
+  }
+  leaveCar() {
+    const v = this.driving; if (!v) return;
+    this.syncOccupants();
+    let spot = null;
+    for (const r of [1, 2]) { for (let j = v.tileY - r; j <= v.tileY + r && !spot; j++) for (let i = v.tileX - r; i <= v.tileX + r && !spot; i++) if (!this.nav.isBlocked(i, j, 'player') && !isRoad(i, j)) spot = { x: i, y: j }; if (spot) break; }
+    if (!spot) for (let j = v.tileY - 1; j <= v.tileY + 1 && !spot; j++) for (let i = v.tileX - 1; i <= v.tileX + 1 && !spot; i++) if (!this.nav.isBlocked(i, j, 'player')) spot = { x: i, y: j };
+    if (!spot) return this.ui.toast('Pas de place pour descendre ici.');
+    v.path = []; v.save(); save();
+    const p = this.player; p.x = spot.x + .5; p.y = spot.y + .5; p.place(); p.container.setVisible(true);
+    this.driving = null; this.syncOccupants();
+    this.fitZoom();
+    this.ui.driveBar(null);
+  }
+  driveTo(t) {
+    const v = this.driving; this.syncOccupants();
+    // case de route la plus proche du point touché
+    let best = null, bd = 1e9;
+    for (let j = t.y - 5; j <= t.y + 5; j++) for (let i = t.x - 5; i <= t.x + 5; i++) {
+      if (this.roadNav.isBlocked(i, j, 'car:' + v.id)) continue;
+      const d = Math.hypot(i - t.x, j - t.y); if (d < bd) { bd = d; best = { x: i, y: j }; }
+    }
+    if (!best) return this.ui.toast('Il faut viser une route.');
+    const path = this.roadNav.findPath(v.tileX, v.tileY, best.x, best.y, 'car:' + v.id, true);
+    if (!path) return this.ui.toast('Route bloquée.');
+    this.showMarker(best.x, best.y);
+    v.setPath(path, () => { v.save(); save(); });
+  }
+  driveStep() {
+    const k = this.keys, v = this.driving; if (!k || this.typing() || v.path.length) return;
+    let dx = 0, dy = 0;
+    if (k.RIGHT.isDown || k.D.isDown) dx = 1; else if (k.LEFT.isDown || k.A.isDown || k.Q.isDown) dx = -1;
+    else if (k.DOWN.isDown || k.S.isDown) dy = 1; else if (k.UP.isDown || k.W.isDown || k.Z.isDown) dy = -1;
+    if (!dx && !dy) return;
+    this.syncOccupants();
+    const nx = v.tileX + dx, ny = v.tileY + dy;
+    if (this.roadNav.isBlocked(nx, ny, 'car:' + v.id)) { v.setDir(dx > 0 ? 'xp' : dx < 0 ? 'xn' : dy > 0 ? 'yp' : 'yn'); return; }
+    v.setPath([{ x: nx, y: ny }], () => { v.save(); save(); });
+  }
+  // Fait venir un de ses véhicules sur la route la plus proche du joueur (garage).
+  summonCar(rec) {
+    if (!this.room.outdoor) return this.ui.toast('Ton véhicule t’attend dehors : sors dans la rue.');
+    const p = this.player; this.syncOccupants();
+    let best = null, bd = 1e9;
+    for (let j = 0; j < this.room.h; j++) for (let i = 0; i < this.room.w; i++) {
+      if (this.roadNav.isBlocked(i, j, 'car:' + rec.id)) continue;
+      const d = Math.hypot(i - p.tileX, j - p.tileY); if (d < bd) { bd = d; best = { x: i, y: j }; }
+    }
+    if (!best) return;
+    rec.x = best.x; rec.y = best.y; rec.room = this.roomId; rec.dir = rec.dir || 'xp';
+    const old = this.vehicles.find(v => v.id === rec.id); if (old) { old.destroy(); this.vehicles.splice(this.vehicles.indexOf(old), 1); }
+    this.addVehicle(rec); save();
+    this.ui.toast(VEHICLES[rec.model].name + ' garé tout près');
   }
 
   // ---------- Déplacement façon Habbo : case par case, recalcul si un personnage bloque ----------
@@ -146,7 +251,10 @@ export class RoomScene extends Phaser.Scene {
     const seat = this.nav.seats.get(key);
     if (seat) a.sit(seat.facing, seat.obj.img.depth);
     const exit = this.nav.exits.get(key);
-    if (exit && a === this.player) { this.changeRoom(exit); return; }
+    if (exit && a === this.player) {
+      if (exit.startsWith('panel:')) { this.ui.openPanel(exit.slice(6)); a.face('south'); }
+      else { this.changeRoom(exit); return; }
+    }
     cb && cb();
   }
 
@@ -197,7 +305,7 @@ export class RoomScene extends Phaser.Scene {
     if (this.placing) this.cancelPlacing(true);
     this.ui.closePanel();
     this.cameras.main.fadeOut(220, 12, 10, 18);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart({ room: to, ui: this.ui }));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart({ room: to, from: this.roomId, ui: this.ui }));
   }
 
   // ---------- PNJ ----------
@@ -436,6 +544,8 @@ export class RoomScene extends Phaser.Scene {
         if (state.parcels === 3) { state.money += 90; addXP(70, t); t('Mission « Le coursier » terminée · +90 C$'); }
         else t('Colis récupéré · +30 C$');
       } else say('Plus de colis pour aujourd’hui. Bonne soirée !');
+    } else if (npc.role === 'police') {
+      say(state.equipped && WEAPONS[state.equipped].permit && !state.permit ? 'Contrôle ! Tu as un permis pour cette arme ?' : state.equipped ? 'Range ton arme en ville, on est pas au far west.' : 'Bonne soirée. Le quartier est calme ce soir.');
     } else if (npc.role === 'gunshop') {
       say(state.permit ? 'Qu’est-ce qu’il te faut aujourd’hui ?' : 'Pour les armes à feu, il faut le permis. Le reste, je peux te le vendre.');
       this.ui.openPanel('gunshop');
@@ -464,9 +574,17 @@ export class RoomScene extends Phaser.Scene {
 
   update(time, delta) {
     const dt = Math.min(delta, 100) / 1000;
-    this.keyboardStep();
+    if (this.driving) this.driveStep(); else this.keyboardStep();
     this.player.update(dt);
     for (const n of this.npcs) n.update(dt);
-    this.ui.setNearby(this.placing ? null : this.nearestNpc());
+    for (const v of this.vehicles) v.update(dt);
+    if (this.driving) { this.player.x = this.driving.x; this.player.y = this.driving.y; }
+    // Grands bâtiments : un personnage ou véhicule à côté d'une façade visible doit passer devant (tri isométrique)
+    if (this.bigs.length) {
+      for (const a of this.npcs) this.fixBigDepth(a.x, a.y, a.container);
+      if (!this.driving) this.fixBigDepth(this.player.x, this.player.y, this.player.container);
+      for (const v of this.vehicles) this.fixBigDepth(v.x, v.y, v.img);
+    }
+    this.ui.setNearby(this.placing || this.driving ? null : this.nearestNpc());
   }
 }

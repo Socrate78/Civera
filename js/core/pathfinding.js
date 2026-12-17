@@ -22,14 +22,14 @@ export class NavGrid {
   setOccupant(id, x, y) { this.dynamic.set(id, { x, y }); }
   occupiedBy(x, y, ignoreId) { for (const [id, p] of this.dynamic) if (id !== ignoreId && p.x === x && p.y === y) return id; return null; }
 
-  findPath(sx, sy, tx, ty, ignoreId) {
+  findPath(sx, sy, tx, ty, ignoreId, four = false) {
     const seatGoal = this.seatAt(tx, ty) && !this.occupiedBy(tx, ty, ignoreId);
     if (!this.inside(tx, ty) || (!seatGoal && this.isBlocked(tx, ty, ignoreId))) return null;
     const W = this.w, key = (x, y) => y * W + x;
     const open = [{ x: sx, y: sy, g: 0, f: 0 }];
     const came = new Map(), gs = new Map([[key(sx, sy), 0]]);
     const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
-    const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+    const dirs = four ? [[1,0],[-1,0],[0,1],[0,-1]] : [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
     let guard = 0;
     while (open.length && guard++ < 5000) {
       let bi = 0; for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;

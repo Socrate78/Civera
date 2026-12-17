@@ -31,6 +31,7 @@ export const state = {
   weapons: saved.weapons || [],          // armes possédées : ['pistol', 'bat', ...]
   equipped: saved.equipped || null,      // arme en main
   permit: !!saved.permit,                // permis de port d'arme (RP)
+  cars: saved.cars || [],                // véhicules possédés : {id, model, color, room, x, y, dir}
   room: saved.room || 'lobby'
 };
 

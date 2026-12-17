@@ -3,6 +3,7 @@ import { state, save, quests, xpForLevel, rankName, PROPERTY_TYPES, uid } from '
 import { FURNITURE } from '../world/furniture.js';
 import { FLOORS, WALLS } from '../world/rooms.js';
 import { WEAPONS, PERMIT_PRICE, weaponIcon } from '../world/weapons.js';
+import { VEHICLES, CAR_COLORS, drawVehicle } from '../world/vehicles.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,7 +33,7 @@ export function createHUD() {
     },
     onSceneReady(s) {
       scene = s; manifest = s.manifest; nearby = null; furniSel = null;
-      $('#furnimenu').hidden = true; $('#placebar').hidden = true; $('#ctxaction').hidden = true;
+      $('#furnimenu').hidden = true; $('#placebar').hidden = true; $('#ctxaction').hidden = true; $('#drivebar').hidden = true;
       $('#roomname').textContent = s.room.name + (s.room.safe ? ' · zone sécurisée' : '');
       $('#homebtn').hidden = !s.room.editable;
       ui.refresh();
@@ -77,6 +78,11 @@ export function createHUD() {
       $('#fmname').textContent = o.def.label;
       $('#fmsit').hidden = !o.def.seat;
       m.hidden = false;
+    },
+    driveBar(v, def) {
+      const bar = $('#drivebar');
+      if (!v) { bar.hidden = true; return; }
+      $('#dbname').textContent = def.name; bar.hidden = false; closePanel();
     },
     placingBar(pl, def) {
       const bar = $('#placebar');
@@ -138,12 +144,17 @@ export function createHUD() {
       const r = scene?.room; if (!r || !r.editable) return ['Mon logement', '<p class="note">Tu n’es pas dans un de tes logements.</p>'];
       const p = r.prop;
       return ['Décorer — ' + (p.name || r.name),
-        '<div class="sub">Sol</div><div class="grid">' + Object.entries(FLOORS).map(([k, f]) => `<button class="chip ${p.floor === k ? 'on' : ''}" data-style="floor:${k}"><i class="sw" style="background:${f.a}"></i>${esc(f.name)}</button>`).join('') + '</div>' +
+        '<div class="sub">Sol</div><div class="grid">' + Object.entries(FLOORS).filter(([, f]) => !f.hidden).map(([k, f]) => `<button class="chip ${p.floor === k ? 'on' : ''}" data-style="floor:${k}"><i class="sw" style="background:${f.a}"></i>${esc(f.name)}</button>`).join('') + '</div>' +
         '<div class="sub">Murs</div><div class="grid">' + Object.entries(WALLS).map(([k, w]) => `<button class="chip ${p.wall === k ? 'on' : ''}" data-style="wall:${k}"><i class="sw" style="background:${w.R}"></i>${esc(w.name)}</button>`).join('') + '</div>' +
         '<div class="sub">Mobilier</div><button class="btn wide" data-open="inventory">Poser un meuble de mon inventaire</button><button class="btn wide ghost" data-open="catalog">Ouvrir le catalogue</button>' +
         '<p class="note">Touche un meuble posé pour le pivoter, le déplacer ou le ranger. Sur ordinateur : R pour pivoter pendant le placement, Échap pour annuler.</p>'];
     },
 
+    cars: () => ['Civora Motors — Concession', '<div class="sub">Couleur</div><div class="grid">' + Object.entries(CAR_COLORS).map(([k, c]) => `<button class="chip ${carColor === k ? 'on' : ''}" data-carcolor="${k}"><i class="sw" style="background:${c}"></i>${k}</button>`).join('') + '</div>' +
+      Object.entries(VEHICLES).map(([k, v]) => `<div class="card row">${carIcon(k, carColor)}<div class="grow"><div class="ct">${esc(v.name)}</div><div class="cd">${esc(v.desc)} · ${v.seats} place${v.seats > 1 ? 's' : ''}</div><div class="cr">🪙 ${fmt(v.price)} C$</div></div><button class="btn" data-buy-car="${k}">Acheter</button></div>`).join('') +
+      '<p class="note">Ton véhicule est livré sur la route la plus proche. Touche-le pour monter, puis touche une rue pour rouler.</p>'],
+    garage: () => ['Mon garage', state.cars.length ? state.cars.map(c => `<div class="card row">${carIcon(c.model, c.color)}<div class="grow"><div class="ct">${esc(VEHICLES[c.model].name)}</div><div class="cd">${c.room === 'city' ? 'Garé au centre-ville' : 'Au garage'}</div></div><button class="btn ghost" data-summon="${c.id}">Faire venir</button></div>`).join('') + '<p class="note">« Faire venir » le gare sur la route la plus proche de toi (uniquement dehors).</p>' : '<p class="note">Aucun véhicule. Passe à la concession Civora Motors, au centre-ville.</p><button class="btn wide" data-goto="city">Aller au centre-ville</button>'],
+    homes: () => ['Résidence — mes logements', ownedProps().map(p => `<div class="card row"><div class="fico">${p.t.kind === 'Maison' ? '🏡' : '🏢'}</div><div class="grow"><div class="ct">${esc(p.t.name)}</div><div class="cd">${p.furni.length} meubles</div></div><button class="btn" data-goto="prop:${p.id}">Entrer</button></div>`).join('') + '<button class="btn wide ghost" data-open="realty">🏠 Acheter un autre bien</button>'],
     avatar: () => ['Mon avatar', `<div class="avatarprev"><div class="spr" id="prevspr"></div><div class="dirs"><button class="btn ghost" data-dir="-1">⟲</button><button class="btn ghost" data-dir="1">⟳</button></div></div>
       <label class="lbl">Pseudo</label><input id="nick" maxlength="16" value="${esc(state.nickname)}">
       <div class="sub">Tenues possédées</div><div class="grid">${state.ownedOutfits.map(id => { const o = (manifest.outfits || []).find(x => x.id === id); return o ? `<button class="chip ${state.outfit === id ? 'on' : ''}" data-wear="${id}">${esc(o.name)}</button>` : ''; }).join('')}</div>
@@ -153,11 +164,11 @@ export function createHUD() {
     relations: () => ['Relations', '<div class="card"><div class="ct">👥 Amis</div><div class="cd">Les amis, invitations et profils publics demandent le serveur en ligne. Il n’y a pas de faux joueurs dans le jeu.</div></div><div class="sub">Personnages ici (PNJ)</div>' + (scene ? scene.npcs.map(n => `<div class="card"><div class="ct">${esc(n.name)}</div></div>`).join('') || '<p class="note">Personne.</p>' : '')],
     jobs: () => ['Métiers', '<div class="card"><div class="ct">📦 Coursier — disponible</div><div class="cd">Va voir Marco à la réception pour livrer des colis.</div></div>' + ['Serveur au café', 'Réceptionniste', 'Agent de sécurité', 'Policier', 'Médecin', 'Agent immobilier', 'Mécanicien', 'Chauffeur de taxi'].map(j => `<div class="card dim"><div class="ct">🔒 ${j}</div><div class="cd">Bientôt</div></div>`).join('')],
     furni: () => panels.catalog(),
-    places: () => ['Lieux', `<div class="card row ${inRoom('lobby') ? 'on' : ''}"><div class="grow"><div class="ct">🏨 Civora Hotel — Lobby</div><div class="cd">Zone sécurisée</div></div>${inRoom('lobby') ? '<span class="tag">Ici</span>' : '<button class="btn ghost" data-goto="lobby">Y aller</button>'}</div>` +
+    places: () => ['Lieux', `<div class="card row ${inRoom('city') ? 'on' : ''}"><div class="grow"><div class="ct">🌃 Centre-ville</div><div class="cd">Rues, véhicules, concession, armurerie, agence</div></div>${inRoom('city') ? '<span class="tag">Ici</span>' : '<button class="btn ghost" data-goto="city">Y aller</button>'}</div><div class="card row ${inRoom('lobby') ? 'on' : ''}"><div class="grow"><div class="ct">🏨 Civora Hotel — Lobby</div><div class="cd">Zone sécurisée</div></div>${inRoom('lobby') ? '<span class="tag">Ici</span>' : '<button class="btn ghost" data-goto="lobby">Y aller</button>'}</div>` +
       `<div class="card row ${inRoom('gunshop') ? 'on' : ''}"><div class="grow"><div class="ct">🔫 Armurerie — Le Calibre</div><div class="cd">Armes, permis</div></div>${inRoom('gunshop') ? '<span class="tag">Ici</span>' : '<button class="btn ghost" data-goto="gunshop">Y aller</button>'}</div>` +
       '<div class="sub">Mes logements</div>' + ownedProps().map(p => `<div class="card row ${inRoom('prop:' + p.id) ? 'on' : ''}"><div class="grow"><div class="ct">${p.t.kind === 'Maison' ? '🏡' : '🏢'} ${esc(p.t.name)}</div><div class="cd">${p.furni.length} meubles</div></div>${inRoom('prop:' + p.id) ? '<span class="tag">Ici</span>' : `<button class="btn ghost" data-goto="prop:${p.id}">Y aller</button>`}</div>`).join('') +
       '<button class="btn wide ghost" data-open="realty">🏠 Agence immobilière</button>' +
-      '<div class="sub">Ville</div>' + ['🌃 Centre-ville et rues (véhicules)', '🎶 Club Velours', '🏦 Banque', '🚓 Commissariat', '🏥 Hôpital'].map(p => `<div class="card dim"><div class="ct">${p}</div><div class="cd">En construction</div></div>`).join('')],
+      '<div class="sub">Bientôt</div>' + ['🏙️ Autres quartiers', '🎶 Club Velours', '🏦 Banque', '🚓 Commissariat', '🏥 Hôpital'].map(p => `<div class="card dim"><div class="ct">${p}</div><div class="cd">En construction</div></div>`).join('')],
     profile: () => ['Profil', `<div class="card row"><img class="portrait lg" src="${manifest.portraits?.sofian || ''}"><div class="grow"><div class="ct">♛ ${esc(state.nickname)}</div><div class="cd">${rankName(state.level)} · Niveau ${state.level}</div><div class="cd">🪙 ${fmt(state.money)} C$ · 💎 ${fmt(state.gems)}</div></div></div><div class="sub">Identité RP</div><div class="card"><div class="cd">🪪 Permis de port d’arme : ${state.permit ? 'oui' : 'non'}<br>🏠 Biens : ${state.properties.length}<br>🔫 Armes : ${state.weapons.length}</div></div><p class="note">Prénom, date de naissance fictive, profession et réputation arrivent avec les comptes joueurs.</p>`],
     mail: () => ['Messages', '<div class="card"><div class="ct">✉️ Direction du Civora Hotel</div><div class="cd">Bienvenue ! Ton studio gratuit t’attend : prends l’ascenseur du lobby.</div></div>'],
     settings: () => ['Paramètres', '<button class="btn wide ghost" id="resetsave">Réinitialiser ma progression locale</button><p class="note">Sauvegarde stockée sur cet appareil. La synchronisation multi-appareils viendra avec les comptes.</p>'],
@@ -181,6 +192,17 @@ export function createHUD() {
     }
     return `<img src="${iconCache[k]}" alt="">`;
   }
+
+  const carIcons = {};
+  function carIcon(model, color) {
+    const k = model + color;
+    if (!carIcons[k]) {
+      const c = document.createElement('canvas'); c.width = 120; c.height = 90; const x = c.getContext('2d');
+      x.translate(60, 52); x.scale(.8, .8); drawVehicle(x, model, CAR_COLORS[color] || color, 'xp'); carIcons[k] = c.toDataURL();
+    }
+    return `<img class="carimg" src="${carIcons[k]}" alt="">`;
+  }
+  let carColor = 'noir';
 
   let prevDir = 0;
   function openPanel(name) {
@@ -211,7 +233,7 @@ export function createHUD() {
 
   // ---------- Liaisons ----------
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-open],[data-buy-outfit],[data-wear],[data-emote],[data-dir],[data-goto],[data-buy-furni],[data-place],[data-buy-weapon],[data-buy-permit],[data-equip],[data-buy-prop],[data-style],[data-fm],[data-pb],#saveid,#resetsave,#sheetclose,#ctxaction');
+    const t = e.target.closest('[data-open],[data-buy-outfit],[data-wear],[data-emote],[data-dir],[data-goto],[data-buy-furni],[data-place],[data-buy-weapon],[data-buy-permit],[data-equip],[data-buy-prop],[data-style],[data-fm],[data-pb],[data-carcolor],[data-buy-car],[data-summon],[data-drive],#saveid,#resetsave,#sheetclose,#ctxaction');
     if (!t) return;
     if (t.disabled) return;
     const d = t.dataset;
@@ -269,6 +291,16 @@ export function createHUD() {
       save(); ui.refresh(); ui.toast(t2.name + ' acheté ! 🔑');
       openPanel('realty'); return;
     }
+    if (d.carcolor) { carColor = d.carcolor; openPanel('cars'); return; }
+    if (d.buyCar) {
+      const v = VEHICLES[d.buyCar]; if (!pay(v.price)) return;
+      const rec = { id: 'c-' + uid(), model: d.buyCar, color: carColor, room: 'city', x: 13, y: 19, dir: 'yn' };
+      state.cars.push(rec); save(); ui.refresh();
+      if (scene && scene.room.outdoor) scene.summonCar(rec);
+      ui.toast(v.name + ' achetée ! 🔑'); closePanel(); return;
+    }
+    if (d.summon) { const rec = state.cars.find(c => c.id === d.summon); if (rec && scene) { closePanel(); scene.summonCar(rec); } return; }
+    if (d.drive && scene) { if (d.drive === 'leave') scene.leaveCar(); return; }
     if (d.style) { const [kind, key] = d.style.split(':'); scene && scene.setRoomStyle(kind, key); return; }
 
     if (d.fm && furniSel && scene) {

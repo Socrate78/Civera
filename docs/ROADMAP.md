@@ -46,7 +46,8 @@ Chaque phase n'est cochée que lorsqu'elle est testée sur PC et iPhone.
 ## Phase 7 — Monde et bâtiments
 - [x] Plusieurs lieux reliés (ascenseur du lobby, portes de sortie) : lobby, armurerie, logements.
 - [ ] Café, club.
-- [ ] Ville : centre-ville, quartiers, commerces, banque, commissariat, hôpital, garage, parc, plage…
+- [x] Premier quartier extérieur « Centre-ville » : routes, carrefour, passages piétons, parc, lampadaires, immeubles avec portes (hôtel, armurerie, agence immobilière, résidence, concession), ligne d'horizon de nuit.
+- [ ] Autres quartiers reliés par les bords de carte : quartier riche, quartier populaire, zone industrielle, plage ; banque, commissariat, hôpital, garage, club.
 
 ## Phase 8 — Immobilier et mobilier
 - [x] Studio gratuit pour chaque joueur ; appartement, loft, maison et villa à acheter (plusieurs possibles).
@@ -64,7 +65,9 @@ Chaque phase n'est cochée que lorsqu'elle est testée sur PC et iPhone.
 - [ ] Combat, santé, police, amendes, prison, enquêtes (validés par le serveur).
 
 ## Phase 11 — Véhicules
-- [ ] Achat, location, garage, personnalisation, trajets entre quartiers.
+- [x] Concession Civora Motors : 6 véhicules (scooter, citadine, berline, SUV, coupé, taxi), 7 couleurs.
+- [x] Monter, conduire (toucher une rue ou flèches), descendre ; véhicule garé et sauvegardé ; « Faire venir » depuis le garage.
+- [ ] Animations d'entrée et de sortie, trajets entre quartiers, location, personnalisation, circulation de PNJ.
 
 ## Phase 12 — Boutique et monétisation
 - [ ] Monnaie gratuite (C$) et premium (diamants), uniquement cosmétique : jamais de pay-to-win.

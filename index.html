@@ -9,7 +9,7 @@
 <title>CIVORA — Live Another Life</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/civora.css?v=5">
+<link rel="stylesheet" href="css/civora.css?v=6">
 </head>
 <body>
 <div id="game"></div>
@@ -55,6 +55,11 @@
     </div>
   </div>
 
+  <div id="drivebar" class="glass" hidden>
+    <div><b id="dbname"></b><small>Touche une rue pour rouler · flèches au clavier</small></div>
+    <div class="fmrow"><button data-drive="leave" class="ok">🚪 Descendre</button></div>
+  </div>
+
   <div id="placebar" class="glass" hidden>
     <div><b id="pbname"></b><small>Touche le sol pour choisir l'emplacement</small></div>
     <div class="fmrow">
@@ -73,7 +78,7 @@
 
   <div id="dock">
     <button class="dockbtn glass" data-open="avatar" aria-label="Avatar">🧍</button>
-    <button class="dockbtn glass" data-open="wardrobe" aria-label="Garde-robe">🧥</button>
+    <button class="dockbtn glass" data-open="garage" aria-label="Garage">🚗</button>
     <button class="dockbtn glass" data-open="furni" aria-label="Mobilier">🛋️</button>
     <button class="dockbtn glass" data-open="places" aria-label="Lieux">🗺️</button>
   </div>
@@ -88,6 +93,6 @@
 <div id="loader"><div><div class="logo">CIVORA<small>LIVE ANOTHER LIFE</small></div><div class="loadtrack"><div id="loaderbar"></div></div><div id="loadertext">Ouverture du Civora Hotel…</div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>
