@@ -1,34 +1,73 @@
-# Roadmap CIVORA
+# Feuille de route CIVORA
 
-## Phase 1 — Prototype jouable web
-- [x] Hébergement GitHub Pages et client mobile.
-- [x] Déplacement tactile / clavier.
-- [x] PNJ et interactions de démonstration.
-- [x] XP, niveaux, monnaie, quêtes et sauvegarde locale.
-- [x] Écrans prototype : identité, sac, boutique fictive et chat local.
-- [ ] Tests complets Safari iPhone et corrections de bugs.
+Vision : un monde social RP persistant, accessible comme Habbo (on ouvre un lien et on est dans une pièce avec d'autres joueurs), avec la profondeur de vie d'un serveur RP (métiers, économie, immobilier, justice). Identité 100 % originale.
 
-## Phase 2 — Vraie direction artistique
-- [ ] Remplacer les avatars dessinés en code par des spritesheets isométriques détaillées.
-- [ ] Ajouter animations directionnelles et emotes.
-- [ ] Ajouter personnalisation réelle par couches (cheveux, visage, haut, bas, chaussures, accessoires).
-- [ ] Remplacer le décor de démonstration par des tilesets, salles et meubles originaux.
-- [ ] Ajouter plusieurs salles visitables et transitions.
+Chaque phase n'est cochée que lorsqu'elle est testée sur PC et iPhone.
 
-## Phase 3 — Gameplay social
-- [ ] Métiers et activités rejouables.
-- [ ] Inventaire avec objets équipables et meubles plaçables.
-- [ ] Appartements personnalisables et sauvegardés.
-- [ ] Économie équilibrée et progression scénarisée.
+## Phase 1 — Architecture et direction artistique
+- [x] Choix technique documenté (docs/ARCHITECTURE.md).
+- [x] Code découpé en modules (scènes, avatar, pièces, mobilier, navigation, état, interface).
+- [x] Manifeste central des ressources + pipeline documenté (docs/ASSETS.md).
+- [x] Design system de l'interface (couleurs, typo, composants) — `css/civora.css`.
+- [ ] Logo final, palette officielle et icônes originales (les icônes actuelles sont des emojis provisoires).
+
+## Phase 2 — Prototype visuel isométrique
+- [x] Avatar du joueur à partir de la planche 4 directions de Sofian.
+- [x] Lobby « Civora Hotel » : marbre, tapis rouge, fontaine animée, ascenseur, réception, café, salons, baies sur la ville de nuit, halos lumineux.
+- [ ] Remplacer le mobilier et les murs dessinés en code par du pixel art (même emprise, même ancrage).
+- [ ] Planches propres pour chaque PNJ (aujourd'hui : recolorations de l'avatar de Sofian).
+
+## Phase 3 — Déplacement et animations
+- [x] Toucher/cliquer le sol, chemin A* qui contourne les meubles.
+- [x] Clavier (flèches, ZQSD, WASD), collisions avec murs et meubles.
+- [x] Orientation automatique (face, dos, profils).
+- [x] Marche et respiration procédurales, émotes (saluer, danser, sauter…).
+- [ ] Vraies animations de marche dessinées (6 à 8 frames par direction).
+- [ ] S'asseoir, s'allonger (frames dédiées nécessaires).
+- [ ] Joystick virtuel optionnel sur mobile.
 
 ## Phase 4 — Multijoueur réel
-- [ ] Authentification et profils.
-- [ ] Serveur temps réel et instances de salles.
-- [ ] Synchronisation des avatars et positions.
-- [ ] Chat réseau et modération.
-- [ ] Sauvegarde serveur des profils, inventaires et monnaies.
+- [ ] Comptes joueurs et connexion.
+- [ ] Serveur Colyseus : présence, déplacements, orientation, émotes synchronisés.
+- [ ] Chat en ligne avec bulles, modération et limites de débit.
+- [ ] Sauvegarde serveur ; reconnexion automatique.
 
-## Phase 5 — Sorties
-- [ ] Tests de charge et sécurité.
-- [ ] PWA installable.
-- [ ] Préparation Android et iOS, puis publication après validation.
+## Phase 5 — Chat et interactions RP
+- [x] Bulles au-dessus des personnages, fil de discussion, commandes /me, /do, /ooc (local).
+- [ ] Messages privés, chat de groupe / métier / faction.
+- [ ] Menu contextuel sur un autre joueur (saluer, serrer la main, donner, échanger, montrer sa carte d'identité…).
+- [ ] Identité RP : prénom, nom, date de naissance fictive, profession, réputation, permis.
+
+## Phase 6 — Inventaire et personnalisation
+- [x] Tenues achetables en monnaie du jeu, équipables, aperçu 4 directions.
+- [ ] Éditeur par couches : teint, coiffure, couleur de cheveux, barbe, hauts, bas, chaussures, accessoires, bijoux, chapeaux, sacs.
+
+## Phase 7 — Monde et bâtiments
+- [ ] Plusieurs pièces reliées (ascenseur, portes) : café, club, appartements.
+- [ ] Ville : centre-ville, quartiers, commerces, banque, commissariat, hôpital, garage, parc, plage…
+
+## Phase 8 — Immobilier et mobilier
+- [ ] Appartement gratuit pour chaque joueur.
+- [ ] Placer, déplacer, faire pivoter les meubles ; verrouiller ; inviter.
+- [ ] Catalogue gratuit + collections cosmétiques premium.
+
+## Phase 9 — Métiers et économie
+- [x] Premier job de démonstration : coursier (réception).
+- [ ] Métiers avec missions, tenues, progression et salaire (serveur, réceptionniste, livreur, taxi, police, médecin…).
+- [ ] Entreprises créées par les joueurs ; économie validée côté serveur.
+
+## Phase 10 — Combat et justice (encadrés par le RP)
+- [ ] Zones sûres / zones PvP, santé, police, amendes, prison, enquêtes.
+
+## Phase 11 — Véhicules
+- [ ] Achat, location, garage, personnalisation, trajets entre quartiers.
+
+## Phase 12 — Boutique et monétisation
+- [ ] Monnaie gratuite (C$) et premium (diamants), uniquement cosmétique : jamais de pay-to-win.
+
+## Phase 13 — Optimisation mobile et PC
+- [ ] PWA installable, tests sur vieux iPhone/Android, budget mémoire des textures.
+
+## Phase 14 — Tests, sécurité, lancement
+- [ ] Tests de charge, anti-triche, outils d'administration, signalements, bannissements.
+- [ ] Publication App Store / Play Store.

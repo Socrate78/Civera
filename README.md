@@ -1,22 +1,29 @@
 # CIVORA — LIVE ANOTHER LIFE
 
-Prototype web mobile d'un jeu social RP isométrique. Le dépôt est publié avec GitHub Pages : https://socrate78.github.io/Civera/
+Jeu social RP en pixel art isométrique, jouable dans le navigateur (iPhone, Android, PC).
+Version en ligne : https://socrate78.github.io/Civera/
 
-## Lancer
-Ouvrir le lien ci-dessus dans Safari, Chrome ou un navigateur de bureau. Sur mobile, toucher le sol pour se déplacer. Sur ordinateur, utiliser ZQSD ou les flèches. Approcher un PNJ puis utiliser **INTERAGIR**.
+## Jouer
+- **Mobile** : touche le sol pour marcher, touche un personnage pour lui parler, touche la fontaine pour faire un vœu, touche l'ascenseur pour voir les lieux.
+- **PC** : clic sur le sol, flèches / ZQSD / WASD, Espace pour parler au personnage le plus proche, Entrée pour écrire dans le chat.
+- **Chat** : texte normal, ou `/me`, `/do`, `/ooc` pour le RP. Le bouton 🙂 ouvre les actions RP.
 
-## Ce qui est présent dans cette version
-- Scène isométrique Atrium, mobilier, décor architectural et PNJ.
-- Déplacement tactile / souris et clavier.
-- Progression XP, niveaux, monnaie et trois missions de démonstration.
-- Identité joueur (nom affiché), inventaire local et boutique avec monnaie fictive.
-- Fenêtre de discussion locale de démonstration.
-- Sauvegarde locale dans le navigateur (localStorage).
+## Ce qui fonctionne (testé sur PC, iPhone portrait et paysage simulés)
+- Avatar du joueur à partir de la planche pixel art 4 directions de Sofian, orientation automatique, marche procédurale, émotes.
+- Lobby « Civora Hotel » : tapis rouge, fontaine animée, ascenseur, réception, café, salons, ville de nuit.
+- Déplacement avec recherche de chemin (A*) et collisions contre les murs, meubles et personnages.
+- 4 PNJ, dont un qui se promène ; 4 quêtes ; XP, niveaux, monnaie C$ et diamants.
+- Boutique de tenues (monnaie du jeu), inventaire, changement de tenue, pseudo.
+- Interface : profil, monnaies, menu latéral, chat avec bulles, dock, panneaux qui ne masquent pas la pièce.
+- Sauvegarde locale sur l'appareil (la progression des versions précédentes est conservée).
 
-## Limites à connaître
-Cette version est un **prototype solo**. Le chat ne transmet aucun message à d'autres joueurs. Les achats sont fictifs. La sauvegarde reste sur le navigateur et l'appareil utilisés. Il n'y a pas encore de comptes, de serveur multijoueur, de synchronisation des personnages, de monde persistant, de paiement réel ni d'application native iOS/Android. La scène et les personnages sont encore dessinés en code : la planche d'avatar de référence n'est pas encore intégrée comme véritable spritesheet animée.
+## Ce qui n'existe pas encore
+Pas de serveur : pas de vrais autres joueurs, pas de compte, pas de synchronisation entre appareils. Les PNJ sont des PNJ, pas de faux joueurs. Les meubles et murs sont dessinés en code en attendant le pixel art final. Les animations de marche dessinées, l'éditeur par couches (coiffure, barbe, teint…) et les autres lieux sont à venir.
 
-Le rendu actuel n'est donc pas encore le niveau artistique final demandé. Pour atteindre ce résultat, il faut créer et intégrer de vrais spritesheets cohérents (personnages, directions, animations, vêtements, objets), des tuiles isométriques, puis valider le rendu sur iPhone.
+## Documentation
+- [Feuille de route](docs/ROADMAP.md)
+- [Architecture et choix technique](docs/ARCHITECTURE.md)
+- [Ajouter des avatars, animations et meubles](docs/ASSETS.md)
 
-## Prochaines étapes de production
-Voir [ROADMAP.md](docs/ROADMAP.md) et [ARCHITECTURE.md](docs/ARCHITECTURE.md). Ordre recommandé : pipeline d'assets et sprites animés, salles/objets interactifs, personnalisation réelle, puis backend multijoueur et publication mobile.
+## Développer en local
+Les modules ES ne fonctionnent pas en ouvrant le fichier directement : lancer un petit serveur, par exemple `python3 -m http.server`, puis ouvrir http://localhost:8000.
