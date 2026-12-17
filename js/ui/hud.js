@@ -6,7 +6,7 @@ import { FLOORS, WALLS } from '../world/rooms.js';
 import { WEAPONS, PERMIT_PRICE, weaponIcon } from '../world/weapons.js';
 import { VEHICLES, CAR_COLORS, drawVehicle } from '../world/vehicles.js';
 import { SKIN, HAIR, CLOTH, DEFAULT_LOOK, lookPreview, headIcon } from '../world/looks.js';
-import { W, H, BUILDINGS, MINI, isRoadTile } from '../world/world.js';
+import { W, H, BUILDINGS, MINI, isRoadTile, DISTRICT_LABELS } from '../world/world.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,7 +28,7 @@ const POI = [
   { id: 'realty', icon: '🏠', label: 'Agence immobilière', color: '#ffd34a' },
   { id: 'club', icon: '🎶', label: 'Club Velours', color: '#ff5fa8' }
 ];
-const STYLE_COL = { hotel: '#3a2a3a', gun: '#7a3b2e', realty: '#7fb6d6', dealer: '#dfe6ee', rose: '#f3a9c4', menthe: '#9fe3c9', lilas: '#c9b6f2', peche: '#ffc9a3', blanc: '#f4f1ea', ciel: '#9fd3f2', corail: '#ff9a8a', residence: '#d8c7a8', shop: '#5a6b7a' };
+const STYLE_COL = { hotel: '#3a2a3a', gun: '#7a3b2e', realty: '#7fb6d6', dealer: '#dfe6ee', rose: '#f3a9c4', menthe: '#9fe3c9', lilas: '#c9b6f2', peche: '#ffc9a3', blanc: '#f4f1ea', ciel: '#9fd3f2', corail: '#ff9a8a', residence: '#d8c7a8', shop: '#5a6b7a', jaune: '#ffe08a', entrepot: '#8a929c', entrepot2: '#4f6f8f', verre: '#3f7fb8', verre2: '#2f9a9a', verre3: '#2a3140', villa: '#f7f5f0' };
 
 export function createHUD() {
   let scene = null, manifest = null, nearby = null, furniSel = null, panelArg = null;
@@ -147,7 +147,10 @@ export function createHUD() {
     const list = [];
     for (const p of POI) { const b = BUILDINGS.find(x => x.id === p.id); if (b) list.push({ ...p, x: b.x + b.w / 2, y: b.y + b.d / 2, target: doorOut(b) }); }
     for (const pr of state.properties) { const b = BUILDINGS.find(x => x.plot === pr.type); if (b) list.push({ id: b.id, icon: '🏡', label: PROPERTY_TYPES[pr.type].name, color: '#4ccb7a', x: b.x + b.w / 2, y: b.y + b.d / 2, target: doorOut(b) }); }
-    list.push({ id: 'beach', icon: '⛱️', label: 'Plage', color: '#3fe0e8', x: 58, y: 30, target: { x: 57, y: 31 } });
+    for (const b of BUILDINGS) if (b.poi === 'bank') list.push({ id: 'bank', icon: '🏦', label: 'Civora Bank (bientôt)', color: '#7fd3ff', x: b.x + b.w / 2, y: b.y + b.d / 2, target: { x: (b.x + b.w / 2) | 0, y: b.y + b.d } });
+    list.push({ id: 'beach', icon: '⛱️', label: 'Plage', color: '#3fe0e8', x: 106, y: 30, target: { x: 105, y: 31 } });
+    list.push({ id: 'port', icon: '⚓', label: 'Port de Civora', color: '#8a929c', x: 14, y: 100, target: { x: 12, y: 100 } });
+    list.push({ id: 'havane', icon: '🎺', label: 'Petite Havane', color: '#ff7a3c', x: 19, y: 33, target: { x: 19, y: 33 } });
     return list;
   }
   function drawMinimap() {
@@ -204,6 +207,7 @@ export function createHUD() {
     const pins = $('#bigmappins'); pins.innerHTML = ''; pins.style.width = cv.style.width; pins.style.height = cv.style.height;
     const add = (x, y, html, cls, cb) => { const p = mapPt(x, y), el = document.createElement('button'); el.className = 'pin ' + (cls || ''); el.style.left = p.x * s + 'px'; el.style.top = p.y * s + 'px'; el.innerHTML = html; if (cb) el.onclick = cb; pins.appendChild(el); };
     for (const p of poiList()) add(p.x, p.y, `<i>${p.icon}</i><span>${esc(p.label)}</span>`, '', () => { setWaypoint(p.target, p.label); ov.hidden = true; });
+    for (const d of DISTRICT_LABELS) { const p = mapPt(d.x, d.y), el = document.createElement('div'); el.className = 'dlabel'; el.style.left = p.x * s + 'px'; el.style.top = p.y * s + 'px'; el.textContent = d.name; pins.appendChild(el); }
     add(scene.player.x, scene.player.y, '<i>📍</i><span>Toi</span>', 'me');
     ov.hidden = false;
   }
@@ -216,7 +220,10 @@ export function createHUD() {
     $('#crtitle').textContent = first ? 'Crée ton personnage' : 'Mon personnage';
     $('#crgo').textContent = first ? 'Entrer dans Civora Beach' : 'Enregistrer';
     $('#crclose').hidden = first;
-    $('#crname').value = state.nickname;
+    $('#crname').value = state.created ? state.nickname : '';
+    $('#crmotto').value = state.motto || '';
+    $('#crfirst').value = state.identity.first || ''; $('#crlast').value = state.identity.last || ''; $('#crbirth').value = state.identity.birth || '';
+    $('#crerr').textContent = '';
     const sw = (group, pal, cur) => Object.entries(pal).map(([k, c]) => `<button class="swb ${cur === k ? 'on' : ''}" data-cr="${group}:${k}" title="${k}" style="background:${c}"></button>`).join('');
     $('#crskin').innerHTML = sw('skin', SKIN, draft.skin);
     $('#crhair').innerHTML = sw('hair', HAIR, draft.hair);
@@ -236,8 +243,16 @@ export function createHUD() {
   function closeCreator(saveIt) {
     clearInterval(prevTimer);
     if (saveIt) {
+      // validation façon Habbo : pseudo 3-16 caractères (lettres, chiffres, . _ -), identité RP complète
+      const nick = $('#crname').value.trim(), first = $('#crfirst').value.trim(), last = $('#crlast').value.trim(), birth = $('#crbirth').value;
+      const err = !/^[A-Za-z0-9._\-]{3,16}$/.test(nick) ? 'Pseudo : 3 à 16 caractères (lettres, chiffres, . _ -), sans espace.'
+        : !/^[\p{L} '\-]{2,20}$/u.test(first) ? 'Prénom RP : 2 à 20 lettres.'
+        : !/^[\p{L} '\-]{2,20}$/u.test(last) ? 'Nom RP : 2 à 20 lettres.'
+        : !birth ? 'Choisis une date de naissance RP.' : '';
+      if (err) { $('#crerr').textContent = err; prevTimer = setInterval(() => { prevFrame = (prevFrame + 1) % 8; if ($('#crwalk').checked) drawCreator(); }, 95); return; }
+      state.identity = { first, last, birth }; state.motto = $('#crmotto').value.trim().slice(0, 40);
       state.look = { ...draft }; state.created = true;
-      state.nickname = ($('#crname').value || 'Habitant').trim().slice(0, 16);
+      state.nickname = nick;
       save(); scene.setLook(state.look); scene.setNickname(state.nickname); ui.refresh();
       ui.toast('Bienvenue à Civora Beach, ' + state.nickname + ' !');
     }
@@ -296,7 +311,7 @@ export function createHUD() {
     relations: () => ['Relations', '<div class="card"><div class="ct">👥 Amis</div><div class="cd">Les amis, invitations et profils publics arriveront avec le serveur en ligne. Il n’y a pas de faux joueurs : les personnes que tu croises sont des PNJ.</div></div>'],
     jobs: () => ['Métiers', '<div class="card"><div class="ct">📦 Coursier — disponible</div><div class="cd">Marco, à la réception du Civora Hotel.</div></div>' + ['Chauffeur de taxi', 'Serveur au café', 'Agent de sécurité', 'Policier', 'Médecin', 'Agent immobilier', 'Mécanicien', 'Sauveteur (plage)'].map(j => `<div class="card dim"><div class="ct">🔒 ${j}</div><div class="cd">Bientôt</div></div>`).join('')],
     furni: () => panels.catalog(),
-    profile: () => ['Profil', `<div class="card row"><img class="portrait lg" src="${$('#portrait').src}"><div class="grow"><div class="ct">♛ ${esc(state.nickname)}</div><div class="cd">${rankName(state.level)} · Niveau ${state.level}</div><div class="cd">🪙 ${fmt(state.money)} C$ · 💎 ${fmt(state.gems)}</div></div></div><div class="card"><div class="cd">🪪 Permis : ${state.permit ? 'oui' : 'non'}<br>🏠 Biens : ${state.properties.length}<br>🚗 Véhicules : ${state.cars.length}<br>🔫 Armes : ${state.weapons.length}</div></div><button class="btn wide" data-creator="1">👕 Modifier mon personnage</button>`],
+    profile: () => ['Profil', `<div class="idcard"><img src="${$('#portrait').src}"><div><span>CARTE D’IDENTITÉ · CIVORA BEACH</span><b>${esc(state.identity.first)} ${esc((state.identity.last || '').toUpperCase())}</b><span>Né(e) le ${state.identity.birth ? new Date(state.identity.birth).toLocaleDateString('fr-FR') : '—'}</span><span>Pseudo : ${esc(state.nickname)}</span></div></div>${state.motto ? `<p class="note">« ${esc(state.motto)} »</p>` : ''}<div class="card row"><div class="grow"><div class="ct">♛ ${esc(state.nickname)}</div><div class="cd">${rankName(state.level)} · Niveau ${state.level}</div><div class="cd">🪙 ${fmt(state.money)} C$ · 💎 ${fmt(state.gems)}</div></div></div><div class="card"><div class="cd">🪪 Permis : ${state.permit ? 'oui' : 'non'}<br>🏠 Biens : ${state.properties.length}<br>🚗 Véhicules : ${state.cars.length}<br>🔫 Armes : ${state.weapons.length}</div></div><button class="btn wide" data-creator="1">👕 Modifier mon personnage</button>`],
     mail: () => ['Messages', '<div class="card"><div class="ct">✉️ Civora Beach</div><div class="cd">Bienvenue ! Ton studio gratuit t’attend à la Résidence Les Lilas (🏡 sur la carte).</div></div>'],
     settings: () => ['Paramètres', '<button class="btn wide ghost" id="resetsave">Réinitialiser ma progression locale</button><p class="note">Sauvegarde stockée sur cet appareil. La synchronisation multi-appareils viendra avec les comptes.</p>'],
     emotes: () => ['Actions RP', '<div class="grid">' + [['wave', '👋 Saluer'], ['dance', '💃 Danser'], ['jump', '⤴️ Sauter'], ['laugh', '😂 Rire'], ['clap', '👏 Applaudir'], ['point', '👉 Pointer']].map(([k, l]) => `<button class="chip" data-emote="${k}">${l}</button>`).join('') + '</div><p class="note">Chat : <b>/me</b> action, <b>/do</b> description, <b>/ooc</b> hors RP. Pour t’asseoir, touche un canapé, une chaise, un banc ou un transat.</p>'],

@@ -8,11 +8,11 @@ import { toScreen } from '../core/iso.js';
 
 // ---------- Dessin sur une façade ----------
 function faceT(ctx, face, x, y, z) {
-  const p = P(x, y, z), o = ctx.__origin || { x: 0, y: 0 };
-  if (face === 'south') ctx.setTransform(0.894, 0.447, 0, 1, p.x - o.x, p.y - o.y);
-  else ctx.setTransform(0.894, -0.447, 0, 1, p.x - o.x, p.y - o.y);
+  const p = P(x, y, z), o = ctx.__origin || { x: 0, y: 0 }, k = ctx.__scale || 1;
+  if (face === 'south') ctx.setTransform(0.894 * k, 0.447 * k, 0, k, (p.x - o.x) * k, (p.y - o.y) * k);
+  else ctx.setTransform(0.894 * k, -0.447 * k, 0, k, (p.x - o.x) * k, (p.y - o.y) * k);
 }
-function faceReset(ctx) { const o = ctx.__origin || { x: 0, y: 0 }; ctx.setTransform(1, 0, 0, 1, -o.x, -o.y); }
+function faceReset(ctx) { const o = ctx.__origin || { x: 0, y: 0 }, k = ctx.__scale || 1; ctx.setTransform(k, 0, 0, k, -o.x * k, -o.y * k); }
 // Rectangle sur une façade : u0..u1 en cases le long de la façade (de gauche à droite à l'écran), z0..z1 en px.
 function faceRect(ctx, f, face, u0, u1, z0, z1, fill, stroke) {
   const { x, y, w, d } = f;
@@ -34,6 +34,13 @@ const STYLES = {
   peche: { col: '#ffc9a3', win: '#d8f3ff', ground: '#fff0e4', trim: '#2fb5c9', glass: '#7fd3e6', deco: true, neon: '#ff7a3c' },
   blanc: { col: '#f4f1ea', win: '#a9dcf5', ground: '#ffffff', trim: '#2fb5c9', glass: '#8fd0ec', deco: true, neon: '#ff5fa8' },
   ciel: { col: '#9fd3f2', win: '#fffbe6', ground: '#e8f6ff', trim: '#ffe07a', glass: '#c8ecff', deco: true, neon: '#ffd34a' },
+  jaune: { col: '#ffe08a', win: '#e8fbff', ground: '#fff6d8', trim: '#ff5fa8', glass: '#7fd3e6', deco: true, neon: '#ff5fa8' },
+  entrepot: { col: '#8a929c', win: '#4a525c', ground: '#5a626c', trim: '#f2c230', glass: '#3a424c' },
+  entrepot2: { col: '#4f6f8f', win: '#2f4f6f', ground: '#3f5f7f', trim: '#ffffff', glass: '#2a3a4a' },
+  verre: { col: '#3f7fb8', win: '#cfeaff', ground: '#dfe6ee', trim: '#ffffff', glass: '#9fd0ee', tower: true },
+  verre2: { col: '#2f9a9a', win: '#d8fff8', ground: '#e6f4f2', trim: '#ffffff', glass: '#9fe8e0', tower: true },
+  verre3: { col: '#2a3140', win: '#9fc8ff', ground: '#3a4150', trim: '#7fd3ff', glass: '#5a7aa0', tower: true },
+  villa: { col: '#f7f5f0', win: '#8fd0ec', ground: '#ffffff', trim: '#c9a36a', glass: '#8fd0ec', villa: true },
   corail: { col: '#ff9a8a', win: '#e8fbff', ground: '#ffe9e4', trim: '#ffffff', glass: '#7fd3e6', deco: true, neon: '#7af0ff' }
 };
 
@@ -48,7 +55,11 @@ export function building(ctx, f) {
   for (const face of ['south', 'east']) {
     const len = face === 'south' ? w : d;
     const z0 = f.sign && face === front ? 124 : 66;
-    for (let z = z0; z < h - 18; z += 26) for (let u = .25; u < len - .2; u += .5) {
+    if (S.tower) { // mur-rideau vitré
+      for (let z = z0; z < h - 14; z += 18) faceRect(ctx, f, face, .08, len - .08, z, z + 13, (z / 18 | 0) % 3 ? S.win : shade(S.win, .85));
+      for (let u = .5; u < len; u += 1) faceRect(ctx, f, face, u - .02, u + .02, z0, h - 10, shade(S.col, .7));
+    } else if (S.villa) faceRect(ctx, f, face, .3, len - .3, 56, h - 12, S.glass, shade(S.trim, .8));
+    else for (let z = z0; z < h - 18; z += 26) for (let u = .25; u < len - .2; u += .5) {
       const lit = r() > .35;
       faceRect(ctx, f, face, u, u + .28, z, z + 15, lit ? S.win : '#1a1f29', shade(S.col, .5));
     }
@@ -173,7 +184,19 @@ function lounger(ctx, f) {
   box(ctx, towel[0], towel[1], towel[2], towel[3], 1, 14, (f.x + f.y) % 2 ? '#3fe0e8' : '#ff5fa8');
 }
 
+function container(ctx, f) {
+  const { x, y, w, d } = f, c = f.color || '#c0392b', st = f.stack || 1;
+  for (let k = 0; k < st; k++) {
+    const col = k ? shade(c, 1.15) : c;
+    box(ctx, x + .04, y + .08, w - .08, d - .16, 34, k * 34, col, { top: shade(col, 1.2), right: shade(col, .7), edge: shade(col, .45) });
+    for (let u = .12; u < w - .1; u += .14) { const a = P(x + u, y + d - .08, k * 34 + 3), b = P(x + u, y + d - .08, k * 34 + 31); ctx.strokeStyle = shade(col, .75); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  }
+}
+function bollard(ctx, f) { const cx = f.x + .5, cy = f.y + .5; isoEllipse(ctx, cx, cy, .16, 0, 'rgba(0,0,0,.3)'); cylinder(ctx, cx, cy, .12, 16, 0, '#2a2b30', '#3a3b42'); }
+
 Object.assign(FURNITURE, {
+  container: { w: 2, d: 1, height: 90, draw: container, label: 'Conteneur' },
+  bollard: { w: 1, d: 1, height: 30, draw: bollard, label: 'Bitte d’amarrage' },
   palm: { w: 1, d: 1, height: 190, draw: palm, label: 'Palmier', price: 220, cat: 'Jardin' },
   umbrella: { w: 1, d: 1, height: 100, draw: umbrella, label: 'Parasol', price: 90, cat: 'Jardin' },
   lounger: { w: 1, d: 2, height: 40, draw: lounger, seat: true, label: 'Transat', price: 110, cat: 'Jardin' },

@@ -63,30 +63,31 @@ export function wallRect(ctx, wall, u0, u1, v0, v1, fill, stroke, lw) {
 }
 // Applique une transformation qui "plaque" le dessin 2D sur un mur (texte, enseignes).
 export function onWall(ctx, wall, u, v) {
-  const p = wallPt(wall, u, v), o = ctx.__origin || { x: 0, y: 0 };
-  if (wall === 'R') ctx.setTransform(0.894, 0.447, 0, 1, p.x - o.x, p.y - o.y);
-  else ctx.setTransform(0.894, -0.447, 0, 1, p.x - o.x, p.y - o.y);
+  const p = wallPt(wall, u, v), o = ctx.__origin || { x: 0, y: 0 }, k = ctx.__scale || 1;
+  if (wall === 'R') ctx.setTransform(0.894 * k, 0.447 * k, 0, k, (p.x - o.x) * k, (p.y - o.y) * k);
+  else ctx.setTransform(0.894 * k, -0.447 * k, 0, k, (p.x - o.x) * k, (p.y - o.y) * k);
 }
 
 export function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 // Cuisson d'un dessin dans une texture Phaser.
 // bounds = {x, y, w, h} en coordonnées écran du monde ; retourne {key, x, y}.
-export function bake(scene, key, bounds, draw, force = false) {
-  const w = Math.ceil(bounds.w), h = Math.ceil(bounds.h);
-  if (scene.textures.exists(key)) { if (!force) return { key, x: bounds.x, y: bounds.y }; scene.textures.remove(key); }
+// scale < 1 : texture cuite en plus basse définition (décors lointains, économie de mémoire sur mobile).
+export function bake(scene, key, bounds, draw, force = false, scale = 1) {
+  const w = Math.ceil(bounds.w * scale), h = Math.ceil(bounds.h * scale);
+  if (scene.textures.exists(key)) { if (!force) return { key, x: bounds.x, y: bounds.y, scale }; scene.textures.remove(key); }
   const tex = scene.textures.createCanvas(key, w, h);
   const ctx = tex.getContext();
-  ctx.save(); ctx.translate(-bounds.x, -bounds.y);
-  ctx.__origin = { x: bounds.x, y: bounds.y };
+  ctx.save(); ctx.scale(scale, scale); ctx.translate(-bounds.x, -bounds.y);
+  ctx.__origin = { x: bounds.x, y: bounds.y }; ctx.__scale = scale;
   draw(ctx);
   ctx.restore();
   tex.refresh();
-  return { key, x: bounds.x, y: bounds.y };
+  return { key, x: bounds.x, y: bounds.y, scale };
 }
 
 // Réinitialise la transformation "murale" en conservant la translation de cuisson.
 export function resetWall(ctx) {
-  const o = ctx.__origin || { x: 0, y: 0 };
-  ctx.setTransform(1, 0, 0, 1, -o.x, -o.y);
+  const o = ctx.__origin || { x: 0, y: 0 }, k = ctx.__scale || 1;
+  ctx.setTransform(k, 0, 0, k, -o.x * k, -o.y * k);
 }

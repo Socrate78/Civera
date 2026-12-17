@@ -52,15 +52,15 @@ def frame(f, m, view, t):
     out = np.zeros_like(f); om = np.zeros_like(m)
     if side:
         fwd = 1 if view == 'east' else -1
-        amp = 19
-        bob = round(2.2 * abs(s)) - 1        # plus bas quand les jambes sont écartées
+        amp = 31
+        bob = round(3.2 * abs(s)) - 2        # plus bas quand les jambes sont écartées
         legs = []
         for leg, lm, ph in ((legA, mA, s), (legB, mB, -s)):
             # cisaillement autour de la hanche : le pied avance / recule
             k = fwd * amp * ph / L
             # la jambe en phase de balancier (qui avance) se soulève un peu
             swing = max(0.0, fwd * (c if leg is legA else -c))
-            sq = 1 - .07 * swing
+            sq = 1 - .09 * swing
             M = np.float32([[1, k, -k * hip], [0, sq, hip * (1 - sq) + bob]])
             legs.append((swing, warp(leg, M), warp(lm, M)))
         # la jambe d'appui (au sol) est dessinée devant
@@ -68,12 +68,12 @@ def frame(f, m, view, t):
         for _, li, lmk in legs: over(out, li); over_mask(om, lmk, li[:, :, 3])
         Mu = np.float32([[1, 0, fwd * 1.0 * s], [0, 1, bob]])
     else:
-        bob = round(2.4 * abs(s)) - 1
+        bob = round(3.4 * abs(s)) - 2
         for leg, lm, ph in ((legA, mA, s), (legB, mB, -s)):
             lift = max(0.0, ph)
-            sq = 1 - .085 * lift
+            sq = 1 - .13 * lift
             sh = (1 if view == 'south' else -1) * 0  # pas de glissement latéral
-            M = np.float32([[1, 0, sh], [0, sq, hip * (1 - sq) + bob * (1 - lift) - 1.5 * lift]])
+            M = np.float32([[1, 0, sh], [0, sq, hip * (1 - sq) + bob * (1 - lift) - 3 * lift]])
             li, lmk = warp(leg, M), warp(lm, M)
             over(out, li); over_mask(om, lmk, li[:, :, 3])
         Mu = np.float32([[1, 0, 0], [0, 1, bob - 1]])
@@ -84,7 +84,7 @@ def frame(f, m, view, t):
         for x0, x1, ph in ((0, cx - 38, -s), (cx + 38, FW, s)):
             band = out[150:hip + 18, x0:x1].copy(); bm = om[150:hip + 18, x0:x1].copy()
             if band[:, :, 3].any():
-                d = int(round(2.5 * ph))
+                d = int(round(4 * ph))
                 # on superpose la bande décalée sans effacer l'original : pas de fente
                 y0 = 150 + d
                 tgt = out[y0:y0 + band.shape[0], x0:x1]; src = band[:tgt.shape[0]]
@@ -109,5 +109,5 @@ cv2.imwrite(out + '/sofian-mask.png', msheet)
 anims = {}
 for i, v in enumerate(VIEWS):
     base = i * COLS
-    anims['walk_' + v] = {'frames': [base + 1 + k for k in range(N)], 'fps': 11}
+    anims['walk_' + v] = {'frames': [base + 1 + k for k in range(N)], 'fps': 15}
 print(json.dumps({'directions': {v: i * COLS for i, v in enumerate(VIEWS)}, 'animations': anims}))

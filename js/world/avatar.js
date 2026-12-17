@@ -3,7 +3,10 @@
 import { toScreen, depthOf, facingFromDelta } from '../core/iso.js';
 import { makeLook } from './looks.js';
 
-const SPEED = 2.4; // cases par seconde (rythme proche de Habbo)
+const SPEED = 1.9;      // cases par seconde (rythme proche de Habbo)
+// Longueur d'un cycle complet de marche (2 pas) en cases : calée sur l'amplitude des jambes de la planche,
+// pour que le pied d'appui reste planté au sol pendant que le corps avance (pas de glissade).
+const STRIDE = 1.0;
 
 export class Avatar {
   constructor(scene, opts) {
@@ -72,15 +75,13 @@ export class Avatar {
   faceTowards(x, y) { this.face(facingFromDelta(x - this.x, y - this.y)); }
 
   applyFrame() {
-    const walking = (this.path.length > 0 || this.keyboardMoving) && !this.seated;
-    const anim = walking ? 'walk_' + this.facing : null;
-    if (anim && this.def.animations[anim]) {
-      const k = this.texKey + ':' + anim;
-      if (this.curAnim !== k) { this.sprite.play(k); this.curAnim = k; }
-    } else {
-      if (this.curAnim) { this.sprite.anims.stop(); this.curAnim = null; }
-      this.sprite.setFrame(this.def.directions[this.facing]);
-    }
+    const walking = this.path.length > 0 && !this.seated;
+    const a = walking && this.def.animations['walk_' + this.facing];
+    if (a) {
+      // image du cycle choisie selon la distance parcourue (pieds verrouillés au sol)
+      const k = Math.floor(((this.dist || 0) % STRIDE) / STRIDE * a.frames.length) % a.frames.length;
+      this.sprite.setFrame(a.frames[k]);
+    } else this.sprite.setFrame(this.def.directions[this.facing]);
   }
 
   // ---------- Assis ----------
@@ -136,7 +137,10 @@ export class Avatar {
         this.x = tx; this.y = ty; this.path.shift();
         if (!this.path.length) { this.applyFrame(); const cb = this.onArrive; this.onArrive = null; cb && cb(); }
       } else { this.x += vx / d * step; this.y += vy / d * step; }
-    }
+      this.dist = (this.dist || 0) + Math.min(step, d);
+      this.applyFrame();
+      this.idleT = 0;
+    } else if (this.dist && (this.idleT = (this.idleT || 0) + dt) > .25) this.dist = 0; // cycle repris d'une case à l'autre
     this.animate(dt);
     this.place();
   }
@@ -144,6 +148,12 @@ export class Avatar {
   animate(dt) {
     let bob = 0, rot = 0, sy = 1;
     const moving = this.path.length > 0;
+    if (moving && !this.seated) {
+      // balancement du buste synchronisé avec les pas, et poids du corps à chaque appui
+      const ph = (this.dist || 0) / STRIDE * Math.PI * 2;
+      rot = Math.sin(ph) * (this.facing === 'east' || this.facing === 'west' ? 0.012 : 0.022);
+      this.contact = Math.abs(Math.cos(ph));
+    } else this.contact = 0;
     if (!moving && !this.seated) { // respiration discrète à l'arrêt
       const t = this.scene.time.now / 1000 + this.id.length;
       sy = 1 + Math.sin(t * 2.1) * 0.006;
@@ -159,7 +169,7 @@ export class Avatar {
     this.body.y = bob; this.body.rotation = rot; this.body.scaleY = sy;
     // l'ombre se resserre quand le personnage décolle du sol (saut, danse)
     const lift = Math.min(1, -Math.min(0, bob) / 26);
-    this.shadow.setScale(1 - lift * .35); this.shadowCore.setScale(1 - lift * .4).setAlpha(.34 * (1 - lift * .5));
+    this.shadow.setScale(1 - lift * .35); this.shadowCore.setScale((1 - lift * .4) * (1 + (this.contact || 0) * .1), 1 - lift * .4).setAlpha(.34 * (1 - lift * .5));
   }
 
   playEmote(kind, duration = 1.4) { if (!this.seated) this.emote = { kind, t: 0, duration }; }

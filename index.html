@@ -9,7 +9,7 @@
 <title>CIVORA — Live Another Life</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/civora.css?v=7">
+<link rel="stylesheet" href="css/civora.css?v=9">
 </head>
 <body>
 <div id="game"></div>
@@ -109,7 +109,14 @@
         <div class="crrot"><button id="crrotl">⟲</button><label><input type="checkbox" id="crwalk" checked> Marcher</label><button id="crrotr">⟳</button></div>
       </div>
       <div class="cropts">
-        <label class="lbl">Pseudo</label><input id="crname" maxlength="16">
+        <div class="idgrid">
+          <div><label class="lbl">Pseudo <small>(3 à 16 caractères)</small></label><input id="crname" maxlength="16" autocomplete="off" placeholder="ex. SofianM"></div>
+          <div><label class="lbl">Devise</label><input id="crmotto" maxlength="40" placeholder="ex. Toujours au top 🌴"></div>
+          <div><label class="lbl">Prénom RP</label><input id="crfirst" maxlength="20" placeholder="ex. Sofian"></div>
+          <div><label class="lbl">Nom RP</label><input id="crlast" maxlength="20" placeholder="ex. Marchetti"></div>
+          <div><label class="lbl">Date de naissance RP</label><input id="crbirth" type="date" min="1940-01-01" max="2008-12-31"></div>
+        </div>
+        <div id="crerr" class="crerr"></div>
         <label class="lbl">Genre</label>
         <div class="grid"><button class="chip on">Homme</button><button class="chip" disabled title="Planche en préparation">Femme · bientôt</button></div>
         <label class="lbl">Coupe</label>
@@ -128,6 +135,6 @@
 <div id="loader"><div><div class="logo">CIVORA<small>LIVE ANOTHER LIFE</small></div><div class="loadtrack"><div id="loaderbar"></div></div><div id="loadertext">Ouverture du Civora Hotel…</div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<script type="module" src="js/main.js?v=7"></script>
+<script type="module" src="js/main.js?v=9"></script>
 </body>
 </html>

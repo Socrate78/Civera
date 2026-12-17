@@ -36,7 +36,10 @@ export const state = {
   created: !!saved.created,              // personnage créé ?
   look: saved.look && typeof saved.look === 'object' ? saved.look : null,
   hp: saved.hp ?? 100,
-  zoom: saved.zoom || 1
+  zoom: saved.zoom || 1,
+  motto: saved.motto || '',
+  identity: saved.identity || { first: '', last: '', birth: '' },
+  worldV: saved.worldV || (saved.pos ? 1 : 2)
 };
 
 // Catalogue immobilier (prix en C$, monnaie du jeu). Le studio est gratuit et non revendable.

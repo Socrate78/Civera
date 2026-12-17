@@ -2,7 +2,7 @@
 // sans chargement : la façade s'efface et l'intérieur apparaît, comme une maquette (façon Habbo / Sims).
 import { toWorld, toScreen, depthOf, facingFromDelta } from '../core/iso.js';
 import { state, save, addXP, uid, PROPERTY_TYPES } from '../core/state.js';
-import { buildWorld, spawnWorldFurniture, removeWorldFurniture, rebuildWorldNav, buildingAt, isRoadTile, BUILDINGS, INTERIORS, STREET_NPCS, W, H, G, FLOOR_TO_G, frameOf } from '../world/world.js';
+import { buildWorld, spawnWorldFurniture, removeWorldFurniture, rebuildWorldNav, buildingAt, isRoadTile, districtAt, BUILDINGS, INTERIORS, STREET_NPCS, W, H, OX, G, FLOOR_TO_G, frameOf } from '../world/world.js';
 import { FURNITURE, footprint } from '../world/furniture.js';
 import { Avatar } from '../world/avatar.js';
 import { ensureWeaponTexture, WEAPONS } from '../world/weapons.js';
@@ -10,7 +10,7 @@ import { Vehicle, VEHICLES, CAR_COLORS } from '../world/vehicles.js';
 import { DEFAULT_LOOK } from '../world/looks.js';
 import { bake } from '../world/paint.js';
 
-const TRAFFIC = 9;
+const TRAFFIC = 22;
 
 export class WorldScene extends Phaser.Scene {
   constructor() { super('World'); }
@@ -33,8 +33,14 @@ export class WorldScene extends Phaser.Scene {
     this.nav = this.world.nav; this.roadNav = this.world.roadNav; this.objects = this.world.objects;
     this.bigs = this.world.buildings;
 
+    // Agrandissement de la carte : les positions des anciennes sauvegardes sont décalées vers le nouveau Centre
+    if (state.worldV !== 2) {
+      if (state.pos) state.pos.x += OX;
+      for (const c of state.cars) if (c.x != null) c.x += OX;
+      state.worldV = 2; save();
+    }
     // Joueur (position sauvegardée, sinon dans le hall de l'hôtel)
-    const start = state.pos && this.nav.inside(state.pos.x, state.pos.y) ? state.pos : { x: 24, y: 19 };
+    const start = state.pos && this.nav.inside(state.pos.x, state.pos.y) ? state.pos : { x: 24 + OX, y: 19 };
     const sp = this.freeTileNear(start.x, start.y);
     this.player = new Avatar(this, { id: 'player', name: state.nickname, isPlayer: true, x: sp.x, y: sp.y, facing: 'south', look: state.look || DEFAULT_LOOK });
     this.player.beforeStep = t => this.checkStep(this.player, t);
@@ -56,6 +62,7 @@ export class WorldScene extends Phaser.Scene {
     for (const o of this.objects) this.bindFurniture(o);
     // Ascenseur du hall
     const hotel = BUILDINGS.find(b => b.id === 'hotel');
+    this.cameras.main.roundPixels = false;
     const e0 = toScreen(hotel.x + 6.15, hotel.y), e1 = toScreen(hotel.x + 7.85, hotel.y);
     this.lift = this.add.zone((e0.x + e1.x) / 2, (e0.y + e1.y) / 2 - 60, e1.x - e0.x, 120).setInteractive({ useHandCursor: true }).setDepth(depthOf(hotel.x, hotel.y, -50));
     this.lift.on('pointerdown', (p, lx, ly, ev) => { if (this.inside?.id !== 'hotel') return; ev.stopPropagation(); this.ui.toast('Les suites et le rooftop de l’hôtel ouvrent bientôt.'); });
@@ -104,7 +111,7 @@ export class WorldScene extends Phaser.Scene {
   get dpr() { return this.game.registry.get('dpr') || 1; }
   fitZoom() {
     const cssW = this.scale.width / this.dpr;
-    const z = cssW < 700 ? 0.78 : cssW < 1100 ? 0.92 : 1.05;
+    const z = cssW < 700 ? 1.0 : cssW < 1100 ? 1.15 : 1.3;
     this.cameras.main.setZoom(z * this.userZoom * this.dpr);
   }
   // Zoom joueur : molette, pincement à deux doigts, boutons + / −
@@ -227,7 +234,9 @@ export class WorldScene extends Phaser.Scene {
   // ---------- Bâtiments : entrer sans chargement ----------
   updateInside(force) {
     const b = this.driving ? null : buildingAt(this.world, this.player.tileX, this.player.tileY);
-    if (b === this.inside && !force) return;
+    const dist = districtAt(this.player.tileX, this.player.tileY);
+    if (b === this.inside && !force) { if (!b && dist !== this.lastDistrict) { this.lastDistrict = dist; this.ui.locationChanged(this.locationInfo()); } return; }
+    this.lastDistrict = dist;
     const prev = this.inside; this.inside = b;
     if (prev && prev !== b) {
       this.tweens.add({ targets: prev.ext, alpha: 1, duration: 260 });
@@ -254,8 +263,7 @@ export class WorldScene extends Phaser.Scene {
   locationInfo() {
     const b = this.inside;
     if (!b) {
-      const t = this.player.tileX;
-      return { name: t >= 55 ? 'Plage de Civora Beach' : t >= 50 ? 'Ocean Drive' : 'Civora Beach — Centre', safe: false, editable: false };
+      return { name: districtAt(this.player.tileX, this.player.tileY), safe: false, editable: false };
     }
     if (b.plot) return { name: PROPERTY_TYPES[b.plot].name, safe: false, editable: !!b.plotRec, plot: b.plot };
     const def = INTERIORS[b.enter];
@@ -311,7 +319,7 @@ export class WorldScene extends Phaser.Scene {
     const models = ['citadine', 'berline', 'suv', 'taxi', 'coupe', 'scooter'], colors = Object.keys(CAR_COLORS);
     let n = 0, guard = 0;
     while (n < TRAFFIC && guard++ < 500) {
-      const x = Phaser.Math.Between(0, 51), y = Phaser.Math.Between(0, H - 1);
+      const x = Phaser.Math.Between(0, 99), y = Phaser.Math.Between(0, H - 1);
       if (!isRoadTile(x, y) || this.roadNav.isBlocked(x, y) || Math.hypot(x - this.player.tileX, y - this.player.tileY) < 4) continue;
       this.syncOccupants();
       if (this.nav.occupiedBy(x, y)) continue;

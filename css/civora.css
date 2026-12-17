@@ -150,6 +150,7 @@ input{font-family:inherit;-webkit-user-select:text;user-select:text}
 .pin i{font-style:normal;font-size:18px;width:32px;height:32px;border-radius:50%;background:rgba(10,12,18,.85);border:2px solid #fff;display:grid;place-items:center}
 .pin span{font-size:10px;font-weight:900;color:#fff;background:rgba(10,12,18,.8);padding:2px 6px;border-radius:6px;white-space:nowrap}
 .pin.me i{border-color:#b04cff}
+.dlabel{position:absolute;transform:translate(-50%,-50%);font-family:Georgia,serif;font-weight:800;font-size:13px;letter-spacing:3px;color:rgba(255,255,255,.9);text-shadow:0 2px 6px #000;pointer-events:none;white-space:nowrap}
 /* Création de personnage */
 #creator{position:fixed;inset:0;z-index:28;background:radial-gradient(circle at 30% 20%,#ff9ec7 0,#7a4fd0 40%,#1b2a5a 100%);display:grid;place-items:center;padding:calc(var(--sat) + 10px) 10px calc(var(--sab) + 10px);overflow:auto}
 #creator[hidden]{display:none}
@@ -166,6 +167,14 @@ input{font-family:inherit;-webkit-user-select:text;user-select:text}
 .crrot button{width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.35);font-size:18px}
 .crrot label{font-size:12px;font-weight:800;display:flex;gap:5px;align-items:center}
 .cropts input#crname{width:100%;height:44px;border-radius:12px;border:1.5px solid rgba(255,255,255,.15);background:#120e16;color:var(--text);padding:0 12px;font-size:16px}
+.idgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.idgrid input{width:100%;height:42px;border-radius:12px;border:1.5px solid rgba(255,255,255,.15);background:#120e16;color:var(--text);padding:0 12px;font-size:16px;font-family:inherit}
+.idgrid small{color:var(--muted);font-weight:600}
+.crerr{color:#ff8a7a;font-weight:800;font-size:13px;min-height:18px;margin-top:6px}
+.idcard{background:linear-gradient(135deg,#f6f2e8,#e3d9c3);color:#2a2230;border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center;margin:8px 0;box-shadow:inset 0 0 0 2px #c9b48a}
+.idcard img{width:64px;height:64px;border-radius:10px;background:#d8cdb6}
+.idcard b{display:block;font-size:16px}
+.idcard span{font-size:12px;display:block}
 .swrow{display:flex;flex-wrap:wrap;gap:7px}
 .swb{width:32px;height:32px;border-radius:10px;border:2px solid rgba(255,255,255,.2);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
 .swb.on{border-color:#fff;transform:scale(1.12);box-shadow:0 0 0 2px var(--gold)}
@@ -212,6 +221,7 @@ input{font-family:inherit;-webkit-user-select:text;user-select:text}
   #minimapwrap{width:118px;bottom:calc(var(--sab) + 64px);left:calc(var(--sal) + 8px)}
   #minimap{width:118px;height:118px;border-radius:16px}
   .crgrid{grid-template-columns:1fr}
+  .idgrid{grid-template-columns:1fr}
   #zoombtns{left:calc(var(--sal) + 134px);bottom:calc(var(--sab) + 70px)}
   #zoombtns button{width:34px;height:34px;font-size:18px}
   .crpreview{min-height:300px}

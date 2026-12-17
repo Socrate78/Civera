@@ -11,58 +11,140 @@ import { toScreen, depthOf, TW, TH } from '../core/iso.js';
 import { NavGrid } from '../core/pathfinding.js';
 import { state, PROPERTY_TYPES } from '../core/state.js';
 
-export const W = 72, H = 60;
+export const W = 120, H = 130;
+export const OX = 48; // le quartier Centre (première version de la ville) est décalé de 48 cases vers l'est
 
 // ---------- Types de sol ----------
 export const G = { PLAZA: 0, ASPH: 1, SAND: 2, WATER: 3, GRASS: 4, BOARD: 5, PATH: 6, SURF: 7,
   DASHX: 20, DASHY: 21, CROSSX: 22, CROSSY: 23,
   MARBLE: 10, WOOD: 11, WALNUT: 12, CARPET: 13, CHECKER: 14, CONCRETE: 15, SHOWROOM: 16 };
 export const FLOOR_TO_G = { marbre: G.MARBLE, bois: G.WOOD, noyer: G.WALNUT, moquette: G.CARPET, carrelage: G.CHECKER, beton: G.CONCRETE };
-const ROAD_ROWS = [[8, 9], [24, 25], [40, 41], [54, 55]];   // rues le long de x
-const ROAD_COLS = [[14, 15], [32, 33], [50, 51]];          // avenues le long de y (50-51 = Ocean Drive)
+const ROAD_ROWS = [[8, 9], [24, 25], [40, 41], [54, 55], [72, 73], [90, 91], [108, 109], [124, 125]]; // rues (le long de x)
+const ROAD_COLS = [[10, 11], [27, 28], [44, 45], [62, 63], [80, 81], [98, 99]];                       // avenues (98-99 = Ocean Drive)
+const HARBOR = (x, y) => x <= 7 && y >= 94;                                   // bassin du port
+const LAKE = (x, y) => x >= 66 && x <= 75 && y >= 113 && y <= 120;            // lac du parc
 export function isRoadTile(x, y) {
-  if (x < 0 || y < 0 || x >= W || y >= H) return false;
+  if (x < 0 || y < 0 || x >= W || y >= H || HARBOR(x, y)) return false;
   for (const [a, b] of ROAD_COLS) if (x === a || x === b) return true;
-  if (x <= 51) for (const [a, b] of ROAD_ROWS) if (y === a || y === b) return true;
+  if (x <= 99) for (const [a, b] of ROAD_ROWS) if (y === a || y === b) return true;
   return false;
 }
+export function districtAt(x, y) {
+  if (x >= 101) return 'Plage de Civora Beach';
+  if (x >= 98) return 'Ocean Drive';
+  if (x >= 46 && y < 56) return 'Centre';
+  if (x < 46 && y < 56) return 'Petite Havane';
+  if (x < 46) return 'Port de Civora';
+  if (x < 80 && y < 110) return 'Brickell';
+  if (x >= 80) return 'Les Palmiers';
+  return 'Parc du Lac';
+}
+export const DISTRICT_LABELS = [
+  { name: 'CENTRE', x: 72, y: 30 }, { name: 'PETITE HAVANE', x: 22, y: 28 }, { name: 'PORT DE CIVORA', x: 22, y: 92 },
+  { name: 'BRICKELL', x: 63, y: 82 }, { name: 'LES PALMIERS', x: 90, y: 92 }, { name: 'PARC DU LAC', x: 63, y: 118 }, { name: 'PLAGE', x: 107, y: 64 }
+];
 
-// ---------- Bâtiments et parcelles ----------
-// enter: bâtiment visitable (murs intérieurs + façade qui s'efface) ; door: {side, at} en coordonnées du monde.
-export const BUILDINGS = [
-  // Rangée nord (décor Art déco)
-  { id: 'deco1', x: 1, y: 1, w: 11, d: 5, h: 150, style: 'rose', sign: 'FLAMANT ROSE', signColor: '#ffffff', glow: '#3fe0e8', noDoor: false, doorU: 5.5 },
+// ---------- Quartier Centre (coordonnées d'origine, décalées de OX) ----------
+const CENTER = [
+  { id: 'deco1', x: 1, y: 1, w: 11, d: 5, h: 150, style: 'rose', sign: 'FLAMANT ROSE', signColor: '#ffffff', glow: '#3fe0e8', doorU: 5.5 },
   { id: 'deco2', x: 17, y: 1, w: 13, d: 5, h: 190, style: 'menthe', sign: 'HOTEL CORAIL', signColor: '#ffffff', glow: '#ff5fa8', doorU: 6.5 },
   { id: 'deco3', x: 35, y: 1, w: 14, d: 5, h: 170, style: 'lilas', sign: 'OCÉANE', signColor: '#ffffff', glow: '#3fe0e8', doorU: 7 },
-  // Hôtel Civora (à visiter)
   { id: 'hotel', x: 17, y: 11, w: 14, d: 12, h: 230, style: 'hotel', sign: 'CIVORA HOTEL', signSize: 30, glow: '#ffbf47', signColor: '#ffe39a', enter: 'hotel', door: { side: 'south', at: 24 } },
-  // Armurerie (à visiter), agence (menu), club (décor)
   { id: 'gunshop', x: 35, y: 11, w: 9, d: 7, h: 140, style: 'gun', sign: 'LE CALIBRE', glow: '#ff2a3a', signColor: '#ff9aa2', sub: 'ARMES · PERMIS', enter: 'gunshop', door: { side: 'south', at: 39 } },
   { id: 'realty', x: 45, y: 11, w: 4, d: 6, h: 170, style: 'ciel', sign: 'IMMO', signSize: 22, glow: '#ffd34a', signColor: '#2a3a5a', doorU: 2, panel: 'realty', trigger: { x: 46, y: 17 } },
   { id: 'club', x: 36, y: 19, w: 13, d: 3, h: 110, style: 'corail', sign: 'CLUB VELOURS', signSize: 24, glow: '#7af0ff', signColor: '#ffffff', doorU: 6.5 },
-  // Concession (à visiter)
-  { id: 'dealer', x: 36, y: 28, w: 12, d: 9, h: 120, style: 'dealer', sign: 'CIVORA MOTORS', signSize: 24, glow: '#4a8aff', signColor: '#cfe2ff', enter: 'dealer', door: { side: 'south', at: 42 } },
-  // Décor rangée sud
-  { id: 'deco4', x: 17, y: 57, w: 13, d: 3, h: 90, style: 'peche', sign: 'PALMERA', signColor: '#ffffff', glow: '#ff7a3c', doorU: 6.5 },
-  { id: 'deco5', x: 35, y: 57, w: 14, d: 3, h: 100, style: 'blanc', sign: 'SOL Y MAR', signColor: '#2a3a5a', glow: '#ff5fa8', doorU: 7 },
-  { id: 'deco6', x: 1, y: 57, w: 11, d: 3, h: 80, style: 'menthe', noDoor: true },
-  // Postes de secours sur la plage
-  { id: 'guard1', x: 58, y: 18, w: 2, d: 2, h: 70, style: 'ciel', noDoor: true },
-  { id: 'guard2', x: 58, y: 44, w: 2, d: 2, h: 70, style: 'rose', noDoor: true }
+  { id: 'dealer', x: 36, y: 28, w: 12, d: 9, h: 120, style: 'dealer', sign: 'CIVORA MOTORS', signSize: 24, glow: '#4a8aff', signColor: '#cfe2ff', enter: 'dealer', door: { side: 'south', at: 42 } }
 ];
-
-// Parcelles : logements à acheter dans la ville (style de façade + porte)
-export const PLOTS = {
+const CENTER_PLOTS = {
   studio: { x: 1, y: 12, style: 'lilas', h: 160, door: { side: 'east', at: 16 }, sign: 'LES LILAS' },
   appart: { x: 1, y: 28, style: 'peche', h: 180, door: { side: 'east', at: 32 }, sign: 'VUE CENTRE' },
   loft: { x: 17, y: 43, style: 'blanc', h: 150, door: { side: 'south', at: 23 }, sign: 'PANORAMA' },
   maison: { x: 36, y: 43, style: 'corail', h: 110, door: { side: 'south', at: 42 }, sign: 'LES PINS' },
   villa: { x: 0, y: 43, style: 'blanc', h: 120, door: { side: 'east', at: 48 }, sign: 'OCEAN SIDE' }
 };
-for (const [type, p] of Object.entries(PLOTS)) {
+const shiftB = b => {
+  const o = { ...b, x: b.x + OX };
+  if (o.door && o.door.side === 'south') o.door = { ...o.door, at: o.door.at + OX };
+  if (o.trigger) o.trigger = { x: o.trigger.x + OX, y: o.trigger.y };
+  return o;
+};
+export const BUILDINGS = CENTER.map(shiftB);
+export const PLOTS = {};
+for (const [type, p] of Object.entries(CENTER_PLOTS)) {
   const t = PROPERTY_TYPES[type];
-  BUILDINGS.push({ id: 'plot-' + type, plot: type, x: p.x, y: p.y, w: t.w, d: t.h, h: p.h, style: p.style, sign: p.sign, signSize: 18, signColor: '#ffffff', glow: '#3fe0e8', enter: 'plot', door: p.door });
+  const b = shiftB({ id: 'plot-' + type, plot: type, x: p.x, y: p.y, w: t.w, d: t.h, h: p.h, style: p.style, sign: p.sign, signSize: 18, signColor: '#ffffff', glow: '#3fe0e8', enter: 'plot', door: p.door });
+  PLOTS[type] = b; BUILDINGS.push(b);
 }
+
+// ---------- Nouveaux quartiers (générés, avec une graine fixe : la ville est identique pour tout le monde) ----------
+const EXTRA_DECOR = [];
+const EXTRA_NPCS = [];
+(function generateDistricts() {
+  const R = rng(1987);
+  const pick = a => a[Math.floor(R() * a.length)];
+  let n = 0;
+  const add = (b) => BUILDINGS.push({ id: 'g' + (n++), decor: true, ...b });
+  const xBlocks = { west: [[0, 8], [13, 25], [30, 42]], south: [[47, 60], [65, 78], [83, 96]] };
+  const yBlocks = [[0, 6], [11, 22], [27, 38], [43, 52], [57, 70], [75, 88], [93, 106], [111, 122], [127, 129]];
+  // Petite Havane : maisons colorées et commerces
+  const shops = ['BODEGA', 'BARBIER', 'LAVERIE', 'PIZZA', 'TACOS', 'CAFÉ CUBANO', 'GARAGE', 'TATOO', 'SALSA'];
+  const pastel = ['rose', 'menthe', 'peche', 'ciel', 'corail', 'lilas', 'jaune'];
+  for (const [y0, y1] of yBlocks.slice(0, 4)) for (const [x0, x1] of xBlocks.west) {
+    if (x0 === 13 && y0 === 27) { // place centrale du quartier
+      EXTRA_DECOR.push({ type: 'fountain', x: 18, y: 31 });
+      for (const [x, y] of [[14, 28], [24, 28], [14, 37], [24, 37], [16, 33], [22, 30]]) EXTRA_DECOR.push({ type: 'palm', x, y });
+      EXTRA_DECOR.push({ type: 'bench', x: 15, y: 31, back: 'west', w: 1, d: 2 }, { type: 'bench', x: 22, y: 33, back: 'east', w: 1, d: 2 });
+      continue;
+    }
+    const d = Math.min(5, y1 - y0 - 1);
+    let x = x0;
+    while (x + 4 <= x1 + 1) {
+      const w = Math.min(x1 + 1 - x, pick([4, 5]));
+      if (w < 4) break;
+      const shop = R() > .55;
+      add({ x, y: y1 - d + 1, w, d, h: pick([70, 85, 100]), style: pick(pastel), sign: shop ? pick(shops) : undefined, signSize: 16, signColor: '#ffffff', glow: '#ff5fa8', doorU: w / 2, scale: .9 });
+      if (y1 - d - y0 >= 3) EXTRA_DECOR.push({ type: R() > .5 ? 'palm' : 'planter', x: x + 1, y: y1 - d - 1 });
+      x += w + 1;
+    }
+  }
+  // Port de Civora : entrepôts, conteneurs, bassin
+  const cols = ['#c0392b', '#2f6fd0', '#2f9a5a', '#e0762a', '#8a929c', '#f2c230'];
+  for (const [y0, y1] of yBlocks.slice(4)) for (const [x0, x1] of xBlocks.west) {
+    if (x0 === 0 && y0 >= 93) continue;      // bassin
+    if (R() > .35 && x1 - x0 >= 10) add({ x: x0 + 1, y: y0 + 1, w: Math.min(11, x1 - x0 - 1), d: Math.min(9, y1 - y0 - 2), h: pick([80, 95]), style: pick(['entrepot', 'entrepot2']), sign: pick(['DOCK 3', 'CIVORA FRET', 'IMPORT', 'ENTREPÔT 12']), signSize: 18, signColor: '#ffffff', glow: '#f2c230', doorU: 3, scale: .75 });
+    else for (let yy = y0 + 1; yy < y1; yy += 3) for (let xx = x0 + 1; xx + 1 <= x1; xx += 3) if (R() > .25) EXTRA_DECOR.push({ type: 'container', x: xx, y: yy, color: pick(cols), stack: R() > .5 ? 2 : 1 });
+  }
+  for (let y = 95; y < H; y += 6) EXTRA_DECOR.push({ type: 'bollard', x: 8, y });
+  // Brickell : tours de bureaux
+  const towers = ['CIVORA BANK', 'SKYLINE', 'NOVA TOWER', 'BRICKELL ONE', 'OCEAN TRADE', 'VEGA', 'ATLAS'];
+  for (const [y0, y1] of yBlocks.slice(4, 7)) for (const [x0, x1] of xBlocks.south.slice(0, 2)) {
+    const w = Math.min(10, x1 - x0 - 2), d = Math.min(9, y1 - y0 - 3);
+    const sign = towers[n % towers.length];
+    add({ x: x0 + 1, y: y0 + 1, w, d, h: pick([280, 320, 360]), style: pick(['verre', 'verre2', 'verre3']), sign, signSize: 20, signColor: '#ffffff', glow: '#7fd3ff', doorU: w / 2, scale: .7, poi: sign === 'CIVORA BANK' ? 'bank' : undefined });
+    for (const [px, py] of [[x1 - 1, y0 + 1], [x1 - 1, y1 - 1], [x0 + 1, y1 - 1]]) EXTRA_DECOR.push({ type: 'palm', x: px, y: py });
+  }
+  // Les Palmiers : villas avec jardins
+  for (const [y0, y1] of yBlocks.slice(4)) {
+    const [x0, x1] = xBlocks.south[2];
+    if (y1 - y0 < 6) continue;
+    add({ x: x0 + 1, y: y0 + 1, w: 8, d: Math.min(6, y1 - y0 - 4), h: pick([60, 75]), style: 'villa', noDoor: false, doorU: 4, scale: .9 });
+    EXTRA_DECOR.push({ type: 'pool', x: x0 + 10, y: y0 + 1 }, { type: 'palm', x: x1, y: y0 }, { type: 'palm', x: x0 + 1, y: y1 - 1 }, { type: 'lounger', x: x0 + 10, y: y0 + 5, back: 'north', w: 1, d: 2 });
+  }
+  // Parc du Lac
+  for (const [x, y] of [[48, 112], [52, 116], [56, 121], [60, 113], [64, 122], [77, 112], [78, 121], [50, 127], [58, 127], [70, 127]]) EXTRA_DECOR.push({ type: 'palm', x, y });
+  EXTRA_DECOR.push({ type: 'bench', x: 64, y: 116, back: 'west', w: 1, d: 2 }, { type: 'bench', x: 77, y: 116, back: 'east', w: 1, d: 2 }, { type: 'fountain', x: 54, y: 118 });
+  // habitants des nouveaux quartiers
+  const L = (skin, hair, top, bottom) => ({ skin, hair, top, bottom });
+  EXTRA_NPCS.push(
+    { id: 'rosa', name: 'Rosa', look: L('cuivre', 'noir', 'jaune', 'jean'), x: 18, y: 34, facing: 'south', role: 'wander' },
+    { id: 'diego', name: 'Diego', look: L('mat', 'noir', 'rouge', 'noir'), x: 6, y: 20, facing: 'east', role: 'wander' },
+    { id: 'sam', name: 'Sam · Docker', look: L('clair', 'roux', 'orange', 'jean'), x: 20, y: 80, facing: 'south', role: 'wander' },
+    { id: 'clara', name: 'Clara', look: L('porcelaine', 'blond', 'marine', 'marine'), x: 63, y: 64, facing: 'west', role: 'wander' },
+    { id: 'hugo', name: 'Hugo', look: L('brun', 'noir', 'blanc', 'beige'), x: 90, y: 70, facing: 'south', role: 'wander' },
+    { id: 'lea', name: 'Léa', look: L('clair', 'chatain', 'menthe', 'blanc'), x: 58, y: 118, facing: 'east', role: 'wander' },
+    { id: 'agent2', name: 'Agente Moreau · Police', look: L('mat', 'brun', 'marine', 'marine'), x: 46, y: 74, facing: 'south', role: 'police' }
+  );
+})();
 
 // ---------- Intérieurs publics (coordonnées relatives au coin du bâtiment) ----------
 export const INTERIORS = {
@@ -112,38 +194,40 @@ export const INTERIORS = {
 
 // ---------- Décor extérieur ----------
 function outdoorDecor() {
-  const list = [];
-  const r = rng(2026);
-  // palmiers le long d'Ocean Drive et du ponton
-  for (let y = 1; y < H - 1; y += 4) { if (!isRoadTile(53, y)) list.push({ type: 'palm', x: 53, y }); if (!isRoadTile(49, y + 2) && y + 2 < H - 1) list.push({ type: 'palm', x: 49, y: y + 2 }); }
-  // plage : parasols et transats
+  const list = [...EXTRA_DECOR];
+  // palmiers le long d'Ocean Drive et du ponton, toute la côte
+  for (let y = 1; y < H - 1; y += 4) { if (!isRoadTile(101, y)) list.push({ type: 'palm', x: 101, y }); if (!isRoadTile(97, y + 2) && y + 2 < H - 1) list.push({ type: 'palm', x: 97, y: y + 2 }); }
+  // plage : parasols, transats, postes de secours
   for (let y = 3; y < H - 3; y += 5) {
-    if (y >= 17 && y <= 20 || y >= 43 && y <= 46) continue;
-    list.push({ type: 'umbrella', x: 56 + (y % 3), y });
-    list.push({ type: 'lounger', x: 57 + (y % 3), y: y + 1, back: 'west', w: 2, d: 1 });
+    if ((y + 2) % 26 < 5) continue;
+    list.push({ type: 'umbrella', x: 104 + (y % 3), y });
+    list.push({ type: 'lounger', x: 105 + (y % 3), y: y + 1, back: 'west', w: 2, d: 1 });
   }
   // lampadaires le long des rues
-  for (const [a] of ROAD_ROWS) for (let x = 2; x <= 48; x += 8) { if (!isRoadTile(x, a - 1)) list.push({ type: 'streetlamp', x, y: a - 1 }); }
-  for (const [a, b] of ROAD_COLS) for (let y = 3; y < H; y += 9) { if (!isRoadTile(b + 1, y) && b + 1 < W) list.push({ type: 'streetlamp', x: b + 1, y }); }
-  // parc central (bloc 17-30 × 27-38)
-  list.push({ type: 'fountain', x: 23, y: 32 });
-  for (const [x, y] of [[18, 28], [29, 28], [18, 37], [29, 37], [21, 30], [27, 35], [20, 34], [28, 31]]) list.push({ type: 'palm', x, y });
-  list.push({ type: 'bench', x: 20, y: 31, back: 'west', w: 1, d: 2 }, { type: 'bench', x: 27, y: 31, back: 'east', w: 1, d: 2 });
-  list.push({ type: 'bench', x: 22, y: 28, back: 'north' }, { type: 'bench', x: 24, y: 36, back: 'south' });
-  // jardinières et palmiers sur les trottoirs
-  for (const [x, y] of [[3, 7], [7, 7], [20, 7], [26, 7], [38, 7], [44, 7], [5, 26], [9, 39], [37, 26], [45, 26]]) list.push({ type: (x + y) % 3 ? 'palm' : 'planter', x, y });
-  // voitures garées (décor)
-  list.push({ type: 'parked_car', x: 4, y: 9, model: 'berline', color: 'blanc', dir: 'xp' });
-  list.push({ type: 'parked_car', x: 44, y: 25, model: 'coupe', color: 'orange', dir: 'xn' });
-  list.push({ type: 'parked_car', x: 33, y: 47, model: 'taxi', dir: 'yp' });
-  return list;
+  for (const [a] of ROAD_ROWS) for (let x = 2; x <= 96; x += 8) if (!isRoadTile(x, a - 1) && !HARBOR(x, a - 1)) list.push({ type: 'streetlamp', x, y: a - 1 });
+  for (const [, b] of ROAD_COLS) for (let y = 3; y < H; y += 9) if (!isRoadTile(b + 1, y) && b + 1 < W) list.push({ type: 'streetlamp', x: b + 1, y });
+  // parc du Centre
+  const C = (x, y) => [x + OX, y];
+  list.push({ type: 'fountain', x: 23 + OX, y: 32 });
+  for (const [x, y] of [[18, 28], [29, 28], [18, 37], [29, 37], [21, 30], [27, 35], [20, 34], [28, 31]]) list.push({ type: 'palm', x: x + OX, y });
+  list.push({ type: 'bench', x: 20 + OX, y: 31, back: 'west', w: 1, d: 2 }, { type: 'bench', x: 27 + OX, y: 31, back: 'east', w: 1, d: 2 });
+  list.push({ type: 'bench', x: 22 + OX, y: 28, back: 'north' }, { type: 'bench', x: 24 + OX, y: 36, back: 'south' });
+  for (const [x, y] of [[3, 7], [7, 7], [20, 7], [26, 7], [38, 7], [44, 7], [5, 26], [9, 39], [37, 26], [45, 26]]) list.push({ type: (x + y) % 3 ? 'palm' : 'planter', x: x + OX, y });
+  list.push({ type: 'parked_car', x: 4 + OX, y: 9, model: 'berline', color: 'blanc', dir: 'xp' });
+  list.push({ type: 'parked_car', x: 44 + OX, y: 25, model: 'coupe', color: 'orange', dir: 'xn' });
+  // ne garder que le décor posé sur un sol praticable et hors des bâtiments
+  return list.filter(f => !BUILDINGS.some(b => f.x >= b.x && f.x < b.x + b.w && f.y >= b.y && f.y < b.y + b.d) && !HARBOR(f.x, f.y) && !LAKE(f.x, f.y));
 }
-export const POLICE = { id: 'agent', name: 'Agent Durand · Police', look: { skin: 'ebene', hair: 'noir', top: 'marine', bottom: 'marine' }, x: 31, y: 26, facing: 'west', role: 'police' };
+// lifeguards (postes de secours) sur toute la plage
+for (let y = 18, k = 0; y < H - 4; y += 26, k++) BUILDINGS.push({ id: 'guard' + k, x: 106, y, w: 2, d: 2, h: 70, style: k % 2 ? 'rose' : 'ciel', noDoor: true, decor: true, scale: 1 });
+
+export const POLICE = { id: 'agent', name: 'Agent Durand · Police', look: { skin: 'ebene', hair: 'noir', top: 'marine', bottom: 'marine' }, x: 31 + OX, y: 26, facing: 'west', role: 'police' };
 export const STREET_NPCS = [
   POLICE,
-  { id: 'ines', name: 'Inès', look: { skin: 'clair', hair: 'roux', top: 'rose', bottom: 'blanc' }, x: 24, y: 30, facing: 'south', role: 'wander' },
-  { id: 'malik', name: 'Malik', look: { skin: 'brun', hair: 'noir', top: 'jaune', bottom: 'jean' }, x: 56, y: 30, facing: 'west', role: 'wander' },
-  { id: 'jade', name: 'Jade', look: { skin: 'mat', hair: 'blond', top: 'menthe', bottom: 'blanc' }, x: 53, y: 14, facing: 'south', role: 'wander' }
+  { id: 'ines', name: 'Inès', look: { skin: 'clair', hair: 'roux', top: 'rose', bottom: 'blanc' }, x: 24 + OX, y: 30, facing: 'south', role: 'wander' },
+  { id: 'malik', name: 'Malik', look: { skin: 'brun', hair: 'noir', top: 'jaune', bottom: 'jean' }, x: 104, y: 30, facing: 'west', role: 'wander' },
+  { id: 'jade', name: 'Jade', look: { skin: 'mat', hair: 'blond', top: 'menthe', bottom: 'blanc' }, x: 101, y: 14, facing: 'south', role: 'wander' },
+  ...EXTRA_NPCS
 ];
 
 // ---------- Génération du sol ----------
@@ -151,20 +235,30 @@ export function generateGround() {
   const g = new Uint8Array(W * H).fill(G.PLAZA);
   const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H) g[y * W + x] = v; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (x >= 64) set(x, y, G.WATER);
-    else if (x === 63) set(x, y, G.SURF);
-    else if (x >= 55) set(x, y, G.SAND);
-    else if (x >= 53) set(x, y, G.BOARD);
+    if (x >= 112) set(x, y, G.WATER);
+    else if (x === 111) set(x, y, G.SURF);
+    else if (x >= 103) set(x, y, G.SAND);
+    else if (x >= 101) set(x, y, G.BOARD);
   }
-  // parc
-  for (let y = 27; y <= 38; y++) for (let x = 17; x <= 30; x++) set(x, y, (x === 23 || x === 24 || y === 32 || y === 33) ? G.PATH : G.GRASS);
+  // parcs
+  for (let y = 27; y <= 38; y++) for (let x = 17 + OX; x <= 30 + OX; x++) set(x, y, (x === 23 + OX || x === 24 + OX || y === 32 || y === 33) ? G.PATH : G.GRASS);
+  for (let y = 27; y <= 38; y++) for (let x = 13; x <= 25; x++) set(x, y, (x === 19 || y === 32) ? G.PATH : G.GRASS);
+  for (let y = 110; y <= 123; y++) for (let x = 46; x <= 79; x++) set(x, y, (y === 116 || x === 62) ? G.PATH : G.GRASS);
+  for (let y = 126; y < H; y++) for (let x = 46; x <= 79; x++) set(x, y, G.GRASS);
+  for (let y = 57; y < H; y++) for (let x = 83; x <= 96; x++) if (g[y * W + x] === G.PLAZA) set(x, y, G.GRASS);
   // routes + marquages
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isRoadTile(x, y)) set(x, y, G.ASPH);
-  for (const [a, b] of ROAD_ROWS) for (let x = 0; x <= 51; x++) if (!ROAD_COLS.some(([c, d]) => x >= c - 1 && x <= d + 1)) { if (x % 2 === 0) set(x, b, G.DASHX); }
-  for (const [a, b] of ROAD_COLS) for (let y = 0; y < H; y++) if (!ROAD_ROWS.some(([c, d]) => y >= c - 1 && y <= d + 1) && y % 2 === 0) set(b, y, G.DASHY);
+  for (const [, b] of ROAD_ROWS) for (let x = 0; x <= 99; x++) if (isRoadTile(x, b) && !ROAD_COLS.some(([c, d]) => x >= c - 1 && x <= d + 1) && x % 2 === 0) set(x, b, G.DASHX);
+  for (const [, b] of ROAD_COLS) for (let y = 0; y < H; y++) if (!ROAD_ROWS.some(([c, d]) => y >= c - 1 && y <= d + 1) && y % 2 === 0 && isRoadTile(b, y)) set(b, y, G.DASHY);
   for (const [ra, rb] of ROAD_ROWS) for (const [ca, cb] of ROAD_COLS) {
-    for (const y of [ra, rb]) { set(ca - 1, y, G.CROSSX); if (cb + 1 <= 51) set(cb + 1, y, G.CROSSX); }
-    for (const x of [ca, cb]) { set(x, ra - 1, G.CROSSY); set(x, rb + 1, G.CROSSY); }
+    for (const y of [ra, rb]) { if (isRoadTile(ca - 1, y)) set(ca - 1, y, G.CROSSX); if (cb + 1 <= 99 && isRoadTile(cb + 1, y)) set(cb + 1, y, G.CROSSX); }
+    for (const x of [ca, cb]) { if (isRoadTile(x, ra - 1)) set(x, ra - 1, G.CROSSY); if (isRoadTile(x, rb + 1)) set(x, rb + 1, G.CROSSY); }
+  }
+  // bassin du port et lac
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (HARBOR(x, y)) set(x, y, G.WATER);
+    else if (x <= 9 && y >= 94) set(x, y, G.BOARD);
+    if (LAKE(x, y)) set(x, y, G.WATER);
   }
   return g;
 }
@@ -337,10 +431,18 @@ export function buildWorld(scene, manifest) {
     const sy0 = toScreen(b.x, b.y).y - b.h - pad - 30, sy1 = toScreen(b.x + b.w, b.y + b.d).y + pad;
     const front = b.door ? b.door.side : 'south';
     const doorU = b.door ? (b.door.side === 'south' ? b.door.at - b.x + .5 : b.y + b.d - b.door.at - .5) : b.doorU;
-    const ext = bake(scene, 'bld:' + b.id + ':ext:' + (b.plot ? (plotRec ? 1 : 0) : ''), { x: sx0, y: sy0, w: sx1 - sx0, h: sy1 - sy0 }, ctx => building(ctx, { ...b, front, doorU, sign: b.plot ? (plotRec ? b.sign : b.sign + ' · À VENDRE') : b.sign }));
+    // les bâtiments de décor identiques partagent la même texture (cuite une fois, dessinée à l'origine)
+    let ext, ox = 0, oy = 0;
+    const sc = b.scale || 1;
+    if (b.decor) {
+      const key = 'bldt:' + [b.style, b.w, b.d, b.h, b.sign || '', b.doorU, b.noDoor ? 1 : 0, sc].join(':');
+      const o = toScreen(b.x, b.y), z = toScreen(0, 0);
+      ext = bake(scene, key, { x: sx0 - o.x + z.x, y: sy0 - o.y + z.y, w: sx1 - sx0, h: sy1 - sy0 }, ctx => building(ctx, { ...b, x: 0, y: 0, front, doorU }), false, sc);
+      ox = o.x - z.x; oy = o.y - z.y;
+    } else ext = bake(scene, 'bld:' + b.id + ':ext:' + (b.plot ? (plotRec ? 1 : 0) : ''), { x: sx0, y: sy0, w: sx1 - sx0, h: sy1 - sy0 }, ctx => building(ctx, { ...b, front, doorU, sign: b.plot ? (plotRec ? b.sign : b.sign + ' · À VENDRE') : b.sign }));
     const base = depthOf(b.x + b.w - .5, b.y + b.d - .5, 5);
     const B = { ...b, front, plotRec, base, inside: false, sx0, sx1, sy0, sy1 };
-    B.ext = scene.add.image(ext.x, ext.y, ext.key).setOrigin(0).setDepth(base);
+    B.ext = scene.add.image(ext.x + ox, ext.y + oy, ext.key).setOrigin(0).setDepth(base).setScale(1 / sc);
     if (b.enter) {
       const def = b.plot ? { wallH: 130 } : INTERIORS[b.enter];
       const wh = (def.wallH || 130) + 20;
