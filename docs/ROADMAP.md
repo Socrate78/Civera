@@ -23,7 +23,8 @@ Chaque phase n'est cochée que lorsqu'elle est testée sur PC et iPhone.
 - [x] Orientation automatique (face, dos, profils).
 - [x] Marche et respiration procédurales, émotes (saluer, danser, sauter…).
 - [ ] Vraies animations de marche dessinées (6 à 8 frames par direction).
-- [ ] S'asseoir, s'allonger (frames dédiées nécessaires).
+- [x] Déplacement case par case façon Habbo (2,3 cases/s), case survolée, clavier pas à pas, recalcul du chemin si quelqu'un bloque.
+- [x] S'asseoir sur canapés, chaises, fauteuils et lits (posture provisoire, en attendant des frames dédiées).
 - [ ] Joystick virtuel optionnel sur mobile.
 
 ## Phase 4 — Multijoueur réel
@@ -43,13 +44,15 @@ Chaque phase n'est cochée que lorsqu'elle est testée sur PC et iPhone.
 - [ ] Éditeur par couches : teint, coiffure, couleur de cheveux, barbe, hauts, bas, chaussures, accessoires, bijoux, chapeaux, sacs.
 
 ## Phase 7 — Monde et bâtiments
-- [ ] Plusieurs pièces reliées (ascenseur, portes) : café, club, appartements.
+- [x] Plusieurs lieux reliés (ascenseur du lobby, portes de sortie) : lobby, armurerie, logements.
+- [ ] Café, club.
 - [ ] Ville : centre-ville, quartiers, commerces, banque, commissariat, hôpital, garage, parc, plage…
 
 ## Phase 8 — Immobilier et mobilier
-- [ ] Appartement gratuit pour chaque joueur.
-- [ ] Placer, déplacer, faire pivoter les meubles ; verrouiller ; inviter.
-- [ ] Catalogue gratuit + collections cosmétiques premium.
+- [x] Studio gratuit pour chaque joueur ; appartement, loft, maison et villa à acheter (plusieurs possibles).
+- [x] Placer, déplacer, faire pivoter (4 orientations), ranger les meubles ; choix du sol et des murs.
+- [x] Catalogue : meubles gratuits, payants en C$ et premium en diamants (cosmétique).
+- [ ] Verrouiller, inviter (nécessite le multijoueur).
 
 ## Phase 9 — Métiers et économie
 - [x] Premier job de démonstration : coursier (réception).
@@ -57,7 +60,8 @@ Chaque phase n'est cochée que lorsqu'elle est testée sur PC et iPhone.
 - [ ] Entreprises créées par les joueurs ; économie validée côté serveur.
 
 ## Phase 10 — Combat et justice (encadrés par le RP)
-- [ ] Zones sûres / zones PvP, santé, police, amendes, prison, enquêtes.
+- [x] Armurerie : permis de port d'arme, armes de mêlée, de poing, longues, gilet ; arme visible en main ; zones sécurisées (arme rangée automatiquement).
+- [ ] Combat, santé, police, amendes, prison, enquêtes (validés par le serveur).
 
 ## Phase 11 — Véhicules
 - [ ] Achat, location, garage, personnalisation, trajets entre quartiers.

@@ -1,5 +1,6 @@
 // Chargement : lit le manifeste, puis charge toutes les ressources qu'il déclare (PNG / atlas).
 import { registerAvatarDefs } from '../world/avatar.js';
+import { state } from '../core/state.js';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -19,7 +20,7 @@ export class BootScene extends Phaser.Scene {
     this.load.once('complete', () => {
       registerAvatarDefs(this, m);
       this.ui.loading(1);
-      this.scene.start('Room', { room: 'lobby', ui: this.ui });
+      this.scene.start('Room', { room: state.room || 'lobby', ui: this.ui });
     });
     this.load.start();
   }

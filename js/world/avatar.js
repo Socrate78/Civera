@@ -6,7 +6,7 @@
 // - Si aucune animation de marche n'est fournie, une marche procédurale (rebond + balancement) est utilisée.
 import { toScreen, depthOf, facingFromDelta } from '../core/iso.js';
 
-const SPEED = 3.1; // tuiles par seconde
+const SPEED = 2.3; // cases par seconde (rythme proche de Habbo)
 
 export class Avatar {
   constructor(scene, opts) {
@@ -65,7 +65,7 @@ export class Avatar {
 
   layout() {
     const h = this.frameH * this.scale;
-    if (this.label) this.label.setPosition(0, -h * 0.98 - 4);
+    if (this.label) this.label.setPosition(0, -h * 0.98 - 4 + (this.seated ? 22 : 0));
     if (this.hit) this.hit.setPosition(0, -h / 2);
   }
 
@@ -76,7 +76,7 @@ export class Avatar {
     this.container.add(this.hit);
   }
 
-  face(dir) { if (dir && dir !== this.facing) { this.facing = dir; this.applyFrame(); } }
+  face(dir) { if (dir && dir !== this.facing) { this.facing = dir; this.applyFrame(); this.placeWeapon(); } }
   faceTowards(x, y) { this.face(facingFromDelta(x - this.x, y - this.y)); }
 
   applyFrame() {
@@ -94,7 +94,41 @@ export class Avatar {
     });
   }
 
+  // ---------- Assis (comme sur les canapés/chaises de Habbo) ----------
+  sit(facing, depth) {
+    this.seated = true; this.seatDepth = depth; this.face(facing);
+    for (let i = 0; i < this.layers.length; i++) {
+      const s = this.layers[i], d = this.defs[i];
+      s.setCrop(0, 0, d.frameWidth, Math.round(d.footY * 0.63));
+    }
+    this.layout();
+  }
+  stand() {
+    if (!this.seated) return;
+    this.seated = false; this.seatDepth = null; this.layers.forEach(s => s.setCrop()); this.layout();
+  }
+
+  // ---------- Arme en main ----------
+  setWeapon(kind) {
+    if (this.weapon) { this.weapon.destroy(); this.weapon = null; }
+    this.weaponKind = kind || null;
+    if (!kind) return;
+    this.weapon = this.scene.add.image(0, 0, 'weapon:' + kind).setScale(.62);
+    this.body.add(this.weapon);
+    this.placeWeapon();
+  }
+  placeWeapon() {
+    const w = this.weapon; if (!w) return;
+    const k = this.weaponKind, f = this.facing, long = k === 'shotgun' || k === 'bat';
+    w.setVisible(f !== 'north');
+    if (f === 'east') { w.setTexture('weapon:' + k).setPosition(6, -50).setRotation(long ? .35 : .15); }
+    else if (f === 'west') { w.setTexture('weapon:' + k + ':l').setPosition(-6, -50).setRotation(long ? -.35 : -.15); }
+    else { w.setTexture('weapon:' + k + ':l').setPosition(-17, -48).setRotation(long ? -1.1 : -.6); }
+    this.body.bringToTop(w);
+  }
+
   setPath(path, onArrive) {
+    if (path && path.length) this.stand();
     this.path = path ? path.slice() : [];
     this.onArrive = onArrive || null;
     this.applyFrame();
@@ -110,6 +144,8 @@ export class Avatar {
     let moving = false;
     if (this.path.length) {
       const t = this.path[0], tx = t.x + 0.5, ty = t.y + 0.5;
+      // Avant d'entrer dans une case, la scène peut refuser (case occupée) et recalculer le chemin.
+      if (!t.entered) { t.entered = true; if (this.beforeStep && this.beforeStep(t) === false) { this.place(); return; } }
       const vx = tx - this.x, vy = ty - this.y, d = Math.hypot(vx, vy), step = SPEED * dt;
       this.face(facingFromDelta(vx, vy));
       if (d <= step) {
@@ -143,6 +179,7 @@ export class Avatar {
       if (e.kind === 'jump') { bob += -Math.max(0, Math.sin(Math.min(e.t, 0.6) / 0.6 * Math.PI)) * 26; }
       if (e.t > e.duration) this.emote = null;
     }
+    if (this.seated) { bob = 22; rot = 0; sx = 1; sy = 1; }
     this.body.y = bob; this.body.rotation = rot; this.body.scaleY = sy; this.body.scaleX = sx;
   }
 
@@ -151,7 +188,7 @@ export class Avatar {
   place() {
     const p = toScreen(this.x, this.y);
     this.container.setPosition(p.x, p.y);
-    this.container.setDepth(depthOf(this.x, this.y, 10));
+    this.container.setDepth(this.seated && this.seatDepth != null ? this.seatDepth + 1 : depthOf(this.x, this.y, 10));
   }
 
   destroy() { this.container.destroy(); }

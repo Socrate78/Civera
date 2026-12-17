@@ -19,8 +19,31 @@ export const state = {
   inventory: saved.inventory || ['Téléphone', 'Tenue de départ'],
   outfit: saved.outfit || 'sofian',
   ownedOutfits: saved.ownedOutfits || ['sofian'],
-  look: saved.look || 'Streetwear'
+  look: saved.look || 'Streetwear',
+  // Immobilier : un studio gratuit pour tout le monde, d'autres biens à acheter (plusieurs possibles).
+  properties: saved.properties || [{ id: 'p-studio', type: 'studio', floor: 'bois', wall: 'creme', furni: [
+    { uid: 'a1', type: 'bed', x: 5, y: 0, rot: 0 },
+    { uid: 'a2', type: 'chair', x: 1, y: 4, rot: 3 },
+    { uid: 'a3', type: 'dining_table', x: 2, y: 4, rot: 0 },
+    { uid: 'a4', type: 'plant', x: 7, y: 7, rot: 0 }
+  ] }],
+  furniInv: saved.furniInv || [],        // meubles achetés pas encore posés : [{uid,type}]
+  weapons: saved.weapons || [],          // armes possédées : ['pistol', 'bat', ...]
+  equipped: saved.equipped || null,      // arme en main
+  permit: !!saved.permit,                // permis de port d'arme (RP)
+  room: saved.room || 'lobby'
 };
+
+// Catalogue immobilier (prix en C$, monnaie du jeu). Le studio est gratuit et non revendable.
+export const PROPERTY_TYPES = {
+  studio: { name: 'Studio — Rue des Lilas', w: 8, h: 8, price: 0, kind: 'Appartement', desc: '8×8 · logement de départ gratuit' },
+  appart: { name: 'Appartement — Vue Centre', w: 11, h: 10, price: 2500, kind: 'Appartement', desc: '11×10 · grande baie sur la ville' },
+  loft: { name: 'Loft — Panorama', w: 14, h: 12, price: 8000, kind: 'Appartement', desc: '14×12 · loft d’angle, deux baies' },
+  maison: { name: 'Maison — Les Pins', w: 16, h: 14, price: 20000, kind: 'Maison', desc: '16×14 · maison avec jardin intérieur' },
+  villa: { name: 'Villa — Colline', w: 18, h: 16, price: 60000, kind: 'Maison', desc: '18×16 · villa avec piscine' }
+};
+
+export function uid() { return Math.random().toString(36).slice(2, 9); }
 
 const listeners = new Set();
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }

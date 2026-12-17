@@ -12,7 +12,10 @@ Version en ligne : https://socrate78.github.io/Civera/
 - Avatar du joueur à partir de la planche pixel art 4 directions de Sofian, orientation automatique, marche procédurale, émotes.
 - Lobby « Civora Hotel » : tapis rouge, fontaine animée, ascenseur, réception, café, salons, ville de nuit.
 - Déplacement avec recherche de chemin (A*) et collisions contre les murs, meubles et personnages.
-- 4 PNJ, dont un qui se promène ; 4 quêtes ; XP, niveaux, monnaie C$ et diamants.
+- Déplacement façon Habbo, case par case ; on s'assoit sur les canapés, chaises et lits.
+- Immobilier : studio gratuit, puis appartement, loft, maison et villa à acheter (autant qu'on veut), chacun décorable : sol, murs, meubles à placer, pivoter, déplacer et ranger.
+- Armurerie Le Calibre : permis de port d'arme, armes et gilet, arme visible en main, rangée d'office en zone sécurisée.
+- 5 PNJ, dont un qui se promène ; 4 quêtes ; XP, niveaux, monnaie C$ et diamants.
 - Boutique de tenues (monnaie du jeu), inventaire, changement de tenue, pseudo.
 - Interface : profil, monnaies, menu latéral, chat avec bulles, dock, panneaux qui ne masquent pas la pièce.
 - Sauvegarde locale sur l'appareil (la progression des versions précédentes est conservée).

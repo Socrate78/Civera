@@ -4,7 +4,11 @@ export class NavGrid {
     this.w = w; this.h = h;
     this.blocked = new Uint8Array(w * h);
     this.dynamic = new Map(); // occupants mobiles (PNJ) : id -> {x,y}
+    this.seats = new Map();   // cases assises : "x,y" -> {facing, z}
+    this.exits = new Map();   // cases de sortie : "x,y" -> roomId
   }
+  clear() { this.blocked.fill(0); this.seats.clear(); }
+  seatAt(x, y) { return this.seats.get(x + ',' + y); }
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   block(x, y, w = 1, d = 1) {
     for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) if (this.inside(i, j)) this.blocked[j * this.w + i] = 1;
@@ -16,9 +20,11 @@ export class NavGrid {
     return false;
   }
   setOccupant(id, x, y) { this.dynamic.set(id, { x, y }); }
+  occupiedBy(x, y, ignoreId) { for (const [id, p] of this.dynamic) if (id !== ignoreId && p.x === x && p.y === y) return id; return null; }
 
   findPath(sx, sy, tx, ty, ignoreId) {
-    if (!this.inside(tx, ty) || this.isBlocked(tx, ty, ignoreId)) return null;
+    const seatGoal = this.seatAt(tx, ty) && !this.occupiedBy(tx, ty, ignoreId);
+    if (!this.inside(tx, ty) || (!seatGoal && this.isBlocked(tx, ty, ignoreId))) return null;
     const W = this.w, key = (x, y) => y * W + x;
     const open = [{ x: sx, y: sy, g: 0, f: 0 }];
     const came = new Map(), gs = new Map([[key(sx, sy), 0]]);
@@ -36,7 +42,8 @@ export class NavGrid {
       }
       for (const [dx, dy] of dirs) {
         const nx = cur.x + dx, ny = cur.y + dy;
-        if (this.isBlocked(nx, ny, ignoreId)) continue;
+        const goal = nx === tx && ny === ty;
+        if (this.isBlocked(nx, ny, ignoreId) && !(goal && seatGoal)) continue;
         if (dx && dy && (this.isBlocked(cur.x + dx, cur.y, ignoreId) || this.isBlocked(cur.x, cur.y + dy, ignoreId))) continue;
         const g = cur.g + (dx && dy ? 1.414 : 1), nk = key(nx, ny);
         if (g < (gs.get(nk) ?? Infinity)) {

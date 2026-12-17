@@ -9,7 +9,7 @@
 <title>CIVORA — Live Another Life</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/civora.css?v=4">
+<link rel="stylesheet" href="css/civora.css?v=5">
 </head>
 <body>
 <div id="game"></div>
@@ -39,7 +39,30 @@
 
   <div id="chatfeed"></div>
 
+  <div id="roomname"></div>
+  <button id="homebtn" class="glass" data-open="home" hidden>🎨 Décorer</button>
+
   <button id="ctxaction" hidden>💬 Parler</button>
+
+  <div id="furnimenu" class="glass" hidden>
+    <div id="fmname"></div>
+    <div class="fmrow">
+      <button data-fm="sit" id="fmsit">🪑 S'asseoir</button>
+      <button data-fm="rotate">↻ Pivoter</button>
+      <button data-fm="move">✥ Déplacer</button>
+      <button data-fm="pickup">📦 Ranger</button>
+      <button data-fm="close" aria-label="Fermer">✕</button>
+    </div>
+  </div>
+
+  <div id="placebar" class="glass" hidden>
+    <div><b id="pbname"></b><small>Touche le sol pour choisir l'emplacement</small></div>
+    <div class="fmrow">
+      <button data-pb="rotate">↻ Pivoter</button>
+      <button data-pb="ok" id="pbok" class="ok">✓ Poser</button>
+      <button data-pb="cancel">✕</button>
+    </div>
+  </div>
 
   <div id="chatbar" class="glass">
     <span class="bub">💬</span>
@@ -65,6 +88,6 @@
 <div id="loader"><div><div class="logo">CIVORA<small>LIVE ANOTHER LIFE</small></div><div class="loadtrack"><div id="loaderbar"></div></div><div id="loadertext">Ouverture du Civora Hotel…</div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>
