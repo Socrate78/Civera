@@ -5,7 +5,7 @@ import { FURNITURE } from '../world/furniture.js';
 import { FLOORS, WALLS } from '../world/rooms.js';
 import { WEAPONS, PERMIT_PRICE, weaponIcon } from '../world/weapons.js';
 import { VEHICLES, CAR_COLORS, drawVehicle } from '../world/vehicles.js';
-import { SKIN, HAIR, CLOTH, DEFAULT_LOOK, lookPreview, headIcon } from '../world/looks.js';
+import { SKIN, HAIR, CLOTH, DEFAULT_LOOK, lookPreview, headIcon, lookKey } from '../world/looks.js';
 import { W, H, BUILDINGS, MINI, isRoadTile, DISTRICT_LABELS } from '../world/world.js';
 
 const $ = s => document.querySelector(s);
@@ -85,7 +85,7 @@ export function createHUD() {
       const layer = $('#chatlayer');
       const el = document.createElement('div');
       el.className = 'hb ' + kind + (actor === scene.player ? ' mine' : '');
-      const head = headIcon(scene, actor.look, scene.humanDef.frameWidth, scene.humanDef.frameHeight);
+      const head = headIcon(scene, actor.look, scene.humanDef.frameWidth, scene.humanDef.frameHeight, actor.res || 1);
       const name = actor.name.replace(/ ·.*/, '');
       el.innerHTML = `<img src="${head}" alt=""><span>${kind === 'say' || kind === 'emote' ? '<b>' + esc(name) + ' :</b> ' : ''}${esc(text)}</span>`;
       layer.appendChild(el);
@@ -239,7 +239,12 @@ export function createHUD() {
     const anim = def.animations['walk_' + dirs[prevDir]];
     const frame = $('#crwalk').checked && anim ? anim.frames[prevFrame] : def.directions[dirs[prevDir]];
     $('#crprev').src = lookPreview(scene, draft, frame, def.frameWidth, def.frameHeight, 1);
+    // une seule texture d'essai à la fois (sinon chaque couleur testée restait en mémoire)
+    const k = lookKey({ ...DEFAULT_LOOK, ...draft });
+    if (lastDraft && lastDraft !== k && lastDraft !== scene.player.texKey && scene.textures.exists(lastDraft)) scene.textures.remove(lastDraft);
+    lastDraft = k;
   }
+  let lastDraft = null;
   function closeCreator(saveIt) {
     clearInterval(prevTimer);
     if (saveIt) {

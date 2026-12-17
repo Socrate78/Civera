@@ -19,7 +19,10 @@ export class Avatar {
     this.path = [];
     this.emote = null;
     this.onArrive = null;
-    this.def = scene.humanDef;
+    // PNJ en demi-définition : même taille à l'écran, quatre fois moins de mémoire
+    this.res = opts.isPlayer ? 1 : 0.5;
+    const d0 = scene.humanDef;
+    this.def = this.res === 1 ? d0 : { ...d0, frameWidth: d0.frameWidth * this.res, frameHeight: d0.frameHeight * this.res, footY: d0.footY * this.res, scale: d0.scale / this.res };
 
     this.container = scene.add.container(0, 0);
     // ombre de contact : un halo doux + un cœur plus sombre sous les pieds
@@ -46,7 +49,8 @@ export class Avatar {
   setLook(look) {
     const d = this.def;
     this.look = look;
-    this.texKey = makeLook(this.scene, look, d.frameWidth, d.frameHeight);
+    const d0 = this.scene.humanDef;
+    this.texKey = makeLook(this.scene, look, d0.frameWidth, d0.frameHeight, this.res);
     for (const [name, a] of Object.entries(d.animations || {})) {
       const k = this.texKey + ':' + name;
       if (!this.scene.anims.exists(k)) this.scene.anims.create({ key: k, frames: a.frames.map(f => ({ key: this.texKey, frame: f })), frameRate: a.fps || 10, repeat: -1 });

@@ -102,7 +102,7 @@ const EXTRA_NPCS = [];
       const w = Math.min(x1 + 1 - x, pick([4, 5]));
       if (w < 4) break;
       const shop = R() > .55;
-      add({ x, y: y1 - d + 1, w, d, h: pick([70, 85, 100]), style: pick(pastel), sign: shop ? pick(shops) : undefined, signSize: 16, signColor: '#ffffff', glow: '#ff5fa8', doorU: w / 2, scale: .9 });
+      add({ x, y: y1 - d + 1, w, d, h: pick([70, 85, 100]), style: pick(pastel), sign: shop ? pick(shops) : undefined, signSize: 16, signColor: '#ffffff', glow: '#ff5fa8', doorU: w / 2, scale: .65 });
       if (y1 - d - y0 >= 3) EXTRA_DECOR.push({ type: R() > .5 ? 'palm' : 'planter', x: x + 1, y: y1 - d - 1 });
       x += w + 1;
     }
@@ -111,7 +111,7 @@ const EXTRA_NPCS = [];
   const cols = ['#c0392b', '#2f6fd0', '#2f9a5a', '#e0762a', '#8a929c', '#f2c230'];
   for (const [y0, y1] of yBlocks.slice(4)) for (const [x0, x1] of xBlocks.west) {
     if (x0 === 0 && y0 >= 93) continue;      // bassin
-    if (R() > .35 && x1 - x0 >= 10) add({ x: x0 + 1, y: y0 + 1, w: Math.min(11, x1 - x0 - 1), d: Math.min(9, y1 - y0 - 2), h: pick([80, 95]), style: pick(['entrepot', 'entrepot2']), sign: pick(['DOCK 3', 'CIVORA FRET', 'IMPORT', 'ENTREPÔT 12']), signSize: 18, signColor: '#ffffff', glow: '#f2c230', doorU: 3, scale: .75 });
+    if (R() > .35 && x1 - x0 >= 10) add({ x: x0 + 1, y: y0 + 1, w: Math.min(11, x1 - x0 - 1), d: Math.min(9, y1 - y0 - 2), h: pick([80, 95]), style: pick(['entrepot', 'entrepot2']), sign: pick(['DOCK 3', 'CIVORA FRET', 'IMPORT', 'ENTREPÔT 12']), signSize: 18, signColor: '#ffffff', glow: '#f2c230', doorU: 3, scale: .55 });
     else for (let yy = y0 + 1; yy < y1; yy += 3) for (let xx = x0 + 1; xx + 1 <= x1; xx += 3) if (R() > .25) EXTRA_DECOR.push({ type: 'container', x: xx, y: yy, color: pick(cols), stack: R() > .5 ? 2 : 1 });
   }
   for (let y = 95; y < H; y += 6) EXTRA_DECOR.push({ type: 'bollard', x: 8, y });
@@ -120,14 +120,14 @@ const EXTRA_NPCS = [];
   for (const [y0, y1] of yBlocks.slice(4, 7)) for (const [x0, x1] of xBlocks.south.slice(0, 2)) {
     const w = Math.min(10, x1 - x0 - 2), d = Math.min(9, y1 - y0 - 3);
     const sign = towers[n % towers.length];
-    add({ x: x0 + 1, y: y0 + 1, w, d, h: pick([280, 320, 360]), style: pick(['verre', 'verre2', 'verre3']), sign, signSize: 20, signColor: '#ffffff', glow: '#7fd3ff', doorU: w / 2, scale: .7, poi: sign === 'CIVORA BANK' ? 'bank' : undefined });
+    add({ x: x0 + 1, y: y0 + 1, w, d, h: pick([280, 320, 360]), style: pick(['verre', 'verre2', 'verre3']), sign, signSize: 20, signColor: '#ffffff', glow: '#7fd3ff', doorU: w / 2, scale: .45, poi: sign === 'CIVORA BANK' ? 'bank' : undefined });
     for (const [px, py] of [[x1 - 1, y0 + 1], [x1 - 1, y1 - 1], [x0 + 1, y1 - 1]]) EXTRA_DECOR.push({ type: 'palm', x: px, y: py });
   }
   // Les Palmiers : villas avec jardins
   for (const [y0, y1] of yBlocks.slice(4)) {
     const [x0, x1] = xBlocks.south[2];
     if (y1 - y0 < 6) continue;
-    add({ x: x0 + 1, y: y0 + 1, w: 8, d: Math.min(6, y1 - y0 - 4), h: pick([60, 75]), style: 'villa', noDoor: false, doorU: 4, scale: .9 });
+    add({ x: x0 + 1, y: y0 + 1, w: 8, d: Math.min(6, y1 - y0 - 4), h: pick([60, 75]), style: 'villa', noDoor: false, doorU: 4, scale: .7 });
     EXTRA_DECOR.push({ type: 'pool', x: x0 + 10, y: y0 + 1 }, { type: 'palm', x: x1, y: y0 }, { type: 'palm', x: x0 + 1, y: y1 - 1 }, { type: 'lounger', x: x0 + 10, y: y0 + 5, back: 'north', w: 1, d: 2 });
   }
   // Parc du Lac
@@ -433,33 +433,37 @@ export function buildWorld(scene, manifest) {
     const doorU = b.door ? (b.door.side === 'south' ? b.door.at - b.x + .5 : b.y + b.d - b.door.at - .5) : b.doorU;
     // les bâtiments de décor identiques partagent la même texture (cuite une fois, dessinée à l'origine)
     let ext, ox = 0, oy = 0;
-    const sc = b.scale || 1;
+    const sc = b.scale || (b.decor ? 1 : .8);
     if (b.decor) {
       const key = 'bldt:' + [b.style, b.w, b.d, b.h, b.sign || '', b.doorU, b.noDoor ? 1 : 0, sc].join(':');
       const o = toScreen(b.x, b.y), z = toScreen(0, 0);
       ext = bake(scene, key, { x: sx0 - o.x + z.x, y: sy0 - o.y + z.y, w: sx1 - sx0, h: sy1 - sy0 }, ctx => building(ctx, { ...b, x: 0, y: 0, front, doorU }), false, sc);
       ox = o.x - z.x; oy = o.y - z.y;
-    } else ext = bake(scene, 'bld:' + b.id + ':ext:' + (b.plot ? (plotRec ? 1 : 0) : ''), { x: sx0, y: sy0, w: sx1 - sx0, h: sy1 - sy0 }, ctx => building(ctx, { ...b, front, doorU, sign: b.plot ? (plotRec ? b.sign : b.sign + ' · À VENDRE') : b.sign }));
+    } else ext = bake(scene, 'bld:' + b.id + ':ext:' + (b.plot ? (plotRec ? 1 : 0) : ''), { x: sx0, y: sy0, w: sx1 - sx0, h: sy1 - sy0 }, ctx => building(ctx, { ...b, front, doorU, sign: b.plot ? (plotRec ? b.sign : b.sign + ' · À VENDRE') : b.sign }), false, b.scale || .8);
     const base = depthOf(b.x + b.w - .5, b.y + b.d - .5, 5);
     const B = { ...b, front, plotRec, base, inside: false, sx0, sx1, sy0, sy1 };
     B.ext = scene.add.image(ext.x + ox, ext.y + oy, ext.key).setOrigin(0).setDepth(base).setScale(1 / sc);
     if (b.enter) {
       const def = b.plot ? { wallH: 130 } : INTERIORS[b.enter];
       const wh = (def.wallH || 130) + 20;
-      const iw = bake(scene, 'bld:' + b.id + ':walls:' + (plotRec ? plotRec.wall : ''), { x: sx0, y: toScreen(b.x, b.y).y - wh - 20, w: sx1 - sx0, h: (b.w + b.d) * 24 + wh + 40 }, ctx => paintInterior(ctx, b, def, plotRec));
-      B.walls = scene.add.image(iw.x, iw.y, iw.key).setOrigin(0).setDepth(depthOf(b.x, b.y, -60)).setVisible(false);
-      const st = bake(scene, 'bld:' + b.id + ':stub', { x: sx0, y: toScreen(b.x + b.w, b.y).y - 30, w: sx1 - sx0, h: (b.w + b.d) * 24 + 60 }, ctx => paintStub(ctx, b));
-      B.stub = scene.add.image(st.x, st.y, st.key).setOrigin(0).setDepth(base).setVisible(false);
-      // fond sombre derrière les murs du fond quand on est à l'intérieur (pièce « en maquette » façon Habbo)
-      const bk = bake(scene, 'bld:' + b.id + ':backdrop', { x: sx0 - 400, y: toScreen(b.x, b.y).y - wh - 900, w: sx1 - sx0 + 800, h: 900 + wh + (b.w + b.d) * 24 }, ctx => {
-        const g = ctx.createLinearGradient(0, toScreen(b.x, b.y).y - wh - 900, 0, toScreen(b.x, b.y).y - wh);
-        g.addColorStop(0, 'rgba(12,10,18,0)'); g.addColorStop(.35, 'rgba(12,10,18,.9)'); g.addColorStop(1, 'rgba(12,10,18,1)');
-        ctx.fillStyle = g;
+      // Murs intérieurs, murets avant et fond sombre : créés seulement quand on entre, libérés à la sortie
+      // (garder ces grandes images en mémoire pour tous les bâtiments faisait planter les iPhone).
+      B.open = () => {
+        if (B.walls) return;
+        const iw = bake(scene, 'bld:' + b.id + ':walls', { x: sx0, y: toScreen(b.x, b.y).y - wh - 20, w: sx1 - sx0, h: (b.w + b.d) * 24 + wh + 40 }, ctx => paintInterior(ctx, b, def, B.plotRec), true);
+        B.walls = scene.add.image(iw.x, iw.y, iw.key).setOrigin(0).setDepth(depthOf(b.x, b.y, -60));
+        const st = bake(scene, 'bld:' + b.id + ':stub', { x: sx0, y: toScreen(b.x + b.w, b.y).y - 30, w: sx1 - sx0, h: (b.w + b.d) * 24 + 60 }, ctx => paintStub(ctx, b), true);
+        B.stub = scene.add.image(st.x, st.y, st.key).setOrigin(0).setDepth(base);
+        const g = scene.add.graphics().setDepth(depthOf(b.x, b.y, -61));
         const L = P(b.x, b.y + b.d, wh - 2), C = P(b.x, b.y, wh - 2), R = P(b.x + b.w, b.y, wh - 2);
-        ctx.beginPath(); ctx.moveTo(L.x - 400, L.y + 60); ctx.lineTo(L.x, L.y); ctx.lineTo(C.x, C.y); ctx.lineTo(R.x, R.y); ctx.lineTo(R.x + 400, R.y + 60);
-        ctx.lineTo(R.x + 400, C.y - 900); ctx.lineTo(L.x - 400, C.y - 900); ctx.closePath(); ctx.fill();
-      });
-      B.backdrop = scene.add.image(bk.x, bk.y, bk.key).setOrigin(0).setDepth(depthOf(b.x, b.y, -61)).setVisible(false);
+        g.fillStyle(0x0c0a12, 1).fillPoints([{ x: L.x - 600, y: L.y + 200 }, L, C, R, { x: R.x + 600, y: R.y + 200 }, { x: R.x + 600, y: C.y - 1400 }, { x: L.x - 600, y: C.y - 1400 }], true);
+        B.backdrop = g;
+      };
+      B.close = () => {
+        if (!B.walls) return;
+        for (const k of ['walls', 'stub']) { const key = B[k].texture.key; B[k].destroy(); B[k] = null; if (scene.textures.exists(key)) scene.textures.remove(key); }
+        B.backdrop.destroy(); B.backdrop = null;
+      };
       B.sx0 = sx0; B.sx1 = sx1; B.sy0 = sy0; B.sy1 = sy1;
       // murs : bords bloqués sauf la porte (verrouillée si parcelle non possédée)
       for (let i = b.x; i < b.x + b.w; i++) { nav.blockEdge(i, b.y - 1, i, b.y); if (!(b.door.side === 'south' && b.door.at === i && (!b.plot || plotRec))) nav.blockEdge(i, b.y + b.d - 1, i, b.y + b.d); }

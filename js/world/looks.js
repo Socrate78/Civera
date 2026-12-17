@@ -33,12 +33,13 @@ function prepare(scene, body) {
   return (base[body] = { img, mask, skinL: n ? sum / n : 150, w: img.width, h: img.height });
 }
 
-export function lookKey(look) { return 'look:' + [look.body, look.skin, look.hair, look.top, look.bottom].join('-'); }
+export function lookKey(look, res = 1) { return 'look:' + [look.body, look.skin, look.hair, look.top, look.bottom].join('-') + (res < 1 ? ':' + res : ''); }
 
 // Crée (une fois) la texture recolorée et ses images, et renvoie sa clé.
-export function makeLook(scene, look, frameW, frameH) {
+// res < 1 : texture réduite (PNJ), pour économiser la mémoire sur mobile.
+export function makeLook(scene, look, frameW, frameH, res = 1) {
   look = { ...DEFAULT_LOOK, ...look };
-  const key = lookKey(look);
+  const key = lookKey(look, res);
   if (scene.textures.exists(key)) return key;
   const B = prepare(scene, look.body);
   const out = new ImageData(new Uint8ClampedArray(B.img.data), B.w, B.h), d = out.data, m = B.mask.data;
@@ -59,11 +60,15 @@ export function makeLook(scene, look, frameW, frameH) {
       d[i] = Math.min(255, col[0] * f); d[i + 1] = Math.min(255, col[1] * f); d[i + 2] = Math.min(255, col[2] * f);
     }
   }
-  const tex = scene.textures.createCanvas(key, B.w, B.h);
-  tex.getContext().putImageData(out, 0, 0);
+  const tw = Math.round(B.w * res), th = Math.round(B.h * res), fw = frameW * res, fh = frameH * res;
+  const tex = scene.textures.createCanvas(key, tw, th);
+  if (res < 1) {
+    const tmp = document.createElement('canvas'); tmp.width = B.w; tmp.height = B.h; tmp.getContext('2d').putImageData(out, 0, 0);
+    const c = tex.getContext(); c.imageSmoothingQuality = 'high'; c.drawImage(tmp, 0, 0, tw, th);
+  } else tex.getContext().putImageData(out, 0, 0);
   // découpe en images numérotées (comme une spritesheet)
   const cols = Math.floor(B.w / frameW), rows = Math.floor(B.h / frameH);
-  for (let r = 0, k = 0; r < rows; r++) for (let c = 0; c < cols; c++, k++) tex.add(k, 0, c * frameW, r * frameH, frameW, frameH);
+  for (let r = 0, k = 0; r < rows; r++) for (let c = 0; c < cols; c++, k++) tex.add(k, 0, c * fw, r * fh, fw, fh);
   tex.refresh();
   return key;
 }
@@ -81,14 +86,14 @@ export function lookPreview(scene, look, frame, frameW, frameH, scale = .6) {
 
 // Visage (pour les bulles de chat et le profil)
 const heads = {};
-export function headIcon(scene, look, frameW, frameH) {
-  const key = makeLook(scene, look, frameW, frameH);
+export function headIcon(scene, look, frameW, frameH, res = 1) {
+  const key = makeLook(scene, look, frameW, frameH, res);
   if (heads[key]) return heads[key];
   const src = scene.textures.get(key).getSourceImage();
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
   // tête : haut de l'image de face (cadre 180×270)
-  const s = frameW / 180;
+  const s = frameW / 180 * res;
   x.drawImage(src, 40 * s, 4 * s, 100 * s, 100 * s, 0, 0, 64, 64);
   return (heads[key] = c.toDataURL());
 }

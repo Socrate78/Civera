@@ -111,7 +111,7 @@ export class WorldScene extends Phaser.Scene {
   get dpr() { return this.game.registry.get('dpr') || 1; }
   fitZoom() {
     const cssW = this.scale.width / this.dpr;
-    const z = cssW < 700 ? 1.0 : cssW < 1100 ? 1.15 : 1.3;
+    const z = cssW < 700 ? 0.86 : cssW < 1100 ? 1.1 : 1.3;
     this.cameras.main.setZoom(z * this.userZoom * this.dpr);
   }
   // Zoom joueur : molette, pincement à deux doigts, boutons + / −
@@ -240,14 +240,14 @@ export class WorldScene extends Phaser.Scene {
     const prev = this.inside; this.inside = b;
     if (prev && prev !== b) {
       this.tweens.add({ targets: prev.ext, alpha: 1, duration: 260 });
-      prev.walls.setVisible(false); prev.stub.setVisible(false); prev.backdrop.setVisible(false);
+      prev.close();
       for (const o of this.hiddenStatic || []) o.setVisible(true);
       for (const c of this.fadedStatic || []) this.tweens.add({ targets: c, alpha: 1, duration: 260 });
       this.hiddenStatic = []; this.fadedStatic = [];
     }
     if (b) {
       this.tweens.add({ targets: b.ext, alpha: 0, duration: 260 });
-      b.walls.setVisible(true); b.stub.setVisible(true); b.backdrop.setVisible(true);
+      b.open();
       // ce qui est derrière les murs du fond est masqué, ce qui est devant et chevauche la pièce est estompé
       this.hiddenStatic = []; this.fadedStatic = [];
       for (const c of this.bigs) {
