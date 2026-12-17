@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>CIVORA 3D — Miami (prototype)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#141a33;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+  #view{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+  .glass{background:rgba(18,16,28,.78);border:1px solid rgba(255,255,255,.12);border-radius:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;padding:8px 14px;display:flex;flex-direction:column;gap:2px}
+  #top b{font-size:15px;letter-spacing:.5px}#top span{font-size:12px;color:#ffcf7a;font-weight:700}
+  #mmwrap{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);width:150px;height:150px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 6px 20px rgba(0,0,0,.4);background:#286ea0}
+  #mm{width:100%;height:100%;image-rendering:pixelated}
+  #zoom{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;gap:8px}
+  #zoom button{width:46px;height:46px;border-radius:12px;font-size:22px;font-weight:900;color:#fff;border:1px solid rgba(255,255,255,.15);background:rgba(18,16,28,.8)}
+  #back{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;padding:9px 13px;font-size:13px;font-weight:800;color:#fff;text-decoration:none}
+  #loader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;background:#141a33}
+  #loader[hidden]{display:none}
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="district">…</span></div>
+<a id="back" class="glass" href="./">← Version actuelle</a>
+<div id="mmwrap"><canvas id="mm" width="300" height="300"></canvas></div>
+<div id="zoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
+<div id="loader">Construction de Miami…</div>
+<script type="module" src="js3d/game3d.js?v=1"></script>
+</body>
+</html>
