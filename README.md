@@ -1,28 +1,22 @@
-# CIVORA — Live Another Life
+# CIVORA — LIVE ANOTHER LIFE
 
-Prototype navigateur jouable de CIVORA, jeu social RP isométrique en pixel art HD.
+Prototype web mobile d'un jeu social RP isométrique. Le dépôt est publié avec GitHub Pages : https://socrate78.github.io/Civera/
 
-## Lancer le prototype
-Ouvre `index.html` dans un navigateur moderne. Aucun moteur ni installation n'est nécessaire.
-Sur iPhone, le joystick tactile est intégré. Sur ordinateur : ZQSD ou flèches. Le bouton INTERAGIR déclenche les interactions.
+## Lancer
+Ouvrir le lien ci-dessus dans Safari, Chrome ou un navigateur de bureau. Sur mobile, toucher le sol pour se déplacer. Sur ordinateur, utiliser ZQSD ou les flèches. Approcher un PNJ puis utiliser **INTERAGIR**.
 
-## Fonctionnalités du prototype
-- Ville isométrique colorée avec quartiers, bâtiments et végétation.
-- Déplacement tactile et clavier.
-- Personnages et lieux interactifs.
-- XP, niveaux, monnaie virtuelle et sauvegarde locale via localStorage.
-- Journal de quêtes : rencontre, collecte de colis, visite du café.
-- Interface responsive mobile / ordinateur.
+## Ce qui est présent dans cette version
+- Scène isométrique Atrium, mobilier, décor architectural et PNJ.
+- Déplacement tactile / souris et clavier.
+- Progression XP, niveaux, monnaie et trois missions de démonstration.
+- Identité joueur (nom affiché), inventaire local et boutique avec monnaie fictive.
+- Fenêtre de discussion locale de démonstration.
+- Sauvegarde locale dans le navigateur (localStorage).
 
-## Limites honnêtes
-Cette première démo est solo et sauvegarde uniquement sur l'appareil/navigateur utilisé. Elle ne contient pas encore de serveur multijoueur, de comptes, de chat réseau, d'achats, ni de publication iOS/Android. Ces systèmes nécessitent une architecture serveur et des étapes de déploiement/test distinctes.
+## Limites à connaître
+Cette version est un **prototype solo**. Le chat ne transmet aucun message à d'autres joueurs. Les achats sont fictifs. La sauvegarde reste sur le navigateur et l'appareil utilisés. Il n'y a pas encore de comptes, de serveur multijoueur, de synchronisation des personnages, de monde persistant, de paiement réel ni d'application native iOS/Android. La scène et les personnages sont encore dessinés en code : la planche d'avatar de référence n'est pas encore intégrée comme véritable spritesheet animée.
 
-## Direction artistique
-Pixel art HD isométrique, couleurs vives, ambiance urbaine chaleureuse avec des contrastes plus sombres la nuit. Identité originale, sans reprendre les ressources ou logos d'autres jeux.
+Le rendu actuel n'est donc pas encore le niveau artistique final demandé. Pour atteindre ce résultat, il faut créer et intégrer de vrais spritesheets cohérents (personnages, directions, animations, vêtements, objets), des tuiles isométriques, puis valider le rendu sur iPhone.
 
-## Prochaines étapes
-1. Ajouter cycle jour/nuit, animations et bâtiments visitables.
-2. Ajouter inventaire, vêtements et personnalisation.
-3. Ajouter métiers, économie et missions scénarisées.
-4. Mettre en place comptes, serveur autoritaire, chat et monde persistant.
-5. Déployer une version web publique puis préparer Android/iOS.
+## Prochaines étapes de production
+Voir [ROADMAP.md](docs/ROADMAP.md) et [ARCHITECTURE.md](docs/ARCHITECTURE.md). Ordre recommandé : pipeline d'assets et sprites animés, salles/objets interactifs, personnalisation réelle, puis backend multijoueur et publication mobile.
