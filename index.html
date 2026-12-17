@@ -3,156 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#111827">
+<meta name="theme-color" content="#0c0a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>CIVORA — Live Another Life</title>
-<style>
-:root{color-scheme:dark;--gold:#e8c58b;--ink:#101722;--panel:rgba(15,24,36,.88);--line:rgba(231,202,153,.35)}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101722;color:#f3f0e9;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-#hud{position:fixed;inset:0;padding:calc(env(safe-area-inset-top) + 12px) 13px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
-.top,.bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.brand,.panel,.action{pointer-events:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 14px;box-shadow:0 12px 35px #0006;backdrop-filter:blur(16px)}.brand{font-size:21px;font-weight:1000;letter-spacing:5px;color:var(--gold)}.tag{font-size:9px;letter-spacing:2.4px;color:#9eafbf;margin-top:1px}.level{font-size:11px;font-weight:800;margin-top:9px}.track{height:5px;width:170px;max-width:38vw;border-radius:8px;background:#344253;margin:7px 0 4px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#c2945e,#f4dcae)}.tiny{font-size:9px;color:#9eafbf;letter-spacing:1px}.right{display:flex;align-items:flex-end;flex-direction:column;gap:7px}.stats{font-size:11px;line-height:1.8}.quest{width:min(230px,48vw)}.quest strong{font-size:9px;letter-spacing:1.7px;color:var(--gold)}.questline{font-size:10px;color:#c5d0dc;margin-top:6px}.bottom{align-items:flex-end}.hint{font-size:10px;color:#bdc9d5;max-width:45%;line-height:1.5}.actions{display:flex;gap:7px;pointer-events:auto}.action{border:1px solid #e5c58d80;background:linear-gradient(145deg,#e7c894,#b58a57);color:#18202a;border-radius:9px;padding:11px 13px;font-size:9px;font-weight:950;letter-spacing:1px;box-shadow:0 6px 16px #0005}.action:active{transform:translateY(2px)}.toast{position:fixed;top:24%;left:50%;transform:translate(-50%,-50%);padding:12px 19px;border-radius:10px;background:#172536;border:1px solid var(--gold);color:#f4dcae;font-size:12px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85vw}.toast.show{opacity:1}.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:#050a12c9;backdrop-filter:blur(9px);pointer-events:auto}.modal.open{display:flex}.modalbox{width:min(440px,100%);max-height:80vh;overflow:auto;background:#172536;border:1px solid var(--line);border-radius:15px;padding:20px;box-shadow:0 24px 70px #000a}.modalbox h2{color:var(--gold);margin:0 0 14px}.modalbox p{font-size:13px;line-height:1.6;color:#c7d2de}.close{float:right}.mobile-note{display:none}
-@media(max-width:600px){#hud{padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px)}.panel{padding:9px 10px}.brand{font-size:18px}.track{width:105px}.quest{width:145px}.questline{font-size:9px}.stats{font-size:10px}.action{padding:10px 8px;font-size:8px}.hint{font-size:9px;max-width:38%}}
-
-/* CIVORA premium interface pass */
-#hud{padding:calc(env(safe-area-inset-top) + 15px) 17px calc(env(safe-area-inset-bottom) + 15px);background:radial-gradient(ellipse at 50% 45%,transparent 35%,#050b14a8 100%)}
-.panel{background:linear-gradient(145deg,rgba(24,38,54,.88),rgba(9,17,28,.88));border:1px solid rgba(226,193,137,.42);border-radius:8px;box-shadow:0 16px 42px #02071180,inset 0 1px #ffffff12;backdrop-filter:blur(20px)}
-.brand{font-family:Georgia,serif;font-size:25px;letter-spacing:7px;text-shadow:0 0 24px #d4ae7660}
-.tag{letter-spacing:3.3px}.action{border-radius:5px;background:linear-gradient(180deg,#f1d8a8,#c39a66);box-shadow:0 3px 0 #755536,0 10px 24px #0006;transition:filter .15s,transform .15s}.action:hover{filter:brightness(1.12)}.action:active{transform:translateY(2px);box-shadow:0 1px 0 #755536}
-.quest strong{font-family:Georgia,serif;letter-spacing:2px}.tiny{letter-spacing:1.6px}
-#game canvas{image-rendering:pixelated}
-@media(max-width:600px){#hud{padding:calc(env(safe-area-inset-top) + 9px) 9px calc(env(safe-area-inset-bottom) + 9px)}.brand{font-size:20px;letter-spacing:5px}}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/civora.css?v=3">
 </head>
 <body>
 <div id="game"></div>
+
 <div id="hud">
- <div class="top">
-  <section class="panel"><div class="brand">CIVORA</div><div class="tag">LIVE ANOTHER LIFE</div><div class="level" id="level">NIVEAU 1 · HABITANT</div><div class="track"><div class="fill" id="xpbar"></div></div><div class="tiny" id="xptext">0 / 100 XP</div></section>
-  <div class="right"><section class="panel stats" id="stats">150 C$<br>0 XP<br>ATRIUM CENTRAL</section><section class="panel quest"><strong>JOURNAL DE VIE</strong><div id="questlist" class="questline">Rencontre Lina dans l'atrium.</div></section></div>
- </div>
- <div class="bottom"><div class="panel hint" id="hint">Touche le sol pour marcher. Approche-toi d'un personnage puis utilise INTERAGIR.</div><div class="actions"><button class="action" id="questbtn">QUÊTES</button><button class="action" id="stylebtn">AVATAR</button><button class="action" id="bagbtn">SAC</button><button class="action" id="chatbtn">CHAT</button><button class="action" id="shopbtn">BOUTIQUE</button><button class="action" id="mapbtn">LIEUX</button><button class="action" id="interact">INTERAGIR</button></div></div>
+  <button id="profile" class="glass" data-open="profile">
+    <img class="portrait" src="assets/avatars/sofian/portrait.png" alt="">
+    <div><div id="pname">SofianM</div><div class="lvl"><span id="plevel">Niv. 1</span><div class="xp"><div id="pxp"></div></div></div><div id="prank"></div></div>
+  </button>
+
+  <div id="topright">
+    <div class="pill glass">🪙 <span id="coins">0</span><button class="plus" data-open="shop" aria-label="Boutique">+</button></div>
+    <div class="pill glass">💎 <span id="gems">0</span><button class="plus" data-open="gems" aria-label="Diamants">+</button></div>
+    <button class="ico glass hide-sm" data-open="relations" aria-label="Amis">👥</button>
+    <button class="ico glass" data-open="mail" aria-label="Messages">✉️<span class="badge">1</span></button>
+    <button class="ico glass" data-open="settings" aria-label="Paramètres">⚙️</button>
+  </div>
+
+  <nav id="sidenav" class="glass">
+    <button class="navbtn" data-open="places"><span>🏠</span>Accueil</button>
+    <button class="navbtn" data-open="quests"><span>📜</span>Quêtes<b class="badge" id="questbadge">!</b></button>
+    <button class="navbtn" data-open="shop"><span>🛒</span>Boutique</button>
+    <button class="navbtn" data-open="inventory"><span>🎒</span>Inventaire</button>
+    <button class="navbtn" data-open="relations"><span>👥</span>Relations</button>
+    <button class="navbtn" data-open="jobs"><span>💼</span>Métiers</button>
+  </nav>
+
+  <div id="chatfeed"></div>
+
+  <button id="ctxaction" hidden>💬 Parler</button>
+
+  <div id="chatbar" class="glass">
+    <span class="bub">💬</span>
+    <input id="chatinput" maxlength="120" placeholder="Écrire un message…" autocomplete="off" enterkeyhint="send">
+    <button class="emo" data-open="emotes" aria-label="Actions RP">🙂</button>
+    <button id="chatsend" aria-label="Envoyer">➤</button>
+  </div>
+
+  <div id="dock">
+    <button class="dockbtn glass" data-open="avatar" aria-label="Avatar">🧍</button>
+    <button class="dockbtn glass" data-open="wardrobe" aria-label="Garde-robe">🧥</button>
+    <button class="dockbtn glass" data-open="furni" aria-label="Mobilier">🛋️</button>
+    <button class="dockbtn glass" data-open="places" aria-label="Lieux">🗺️</button>
+  </div>
+
+  <aside id="sheet" class="glass">
+    <div class="sheethead"><div id="sheettitle"></div><button id="sheetclose" aria-label="Fermer">✕</button></div>
+    <div id="sheetbody"></div>
+  </aside>
 </div>
-<div class="toast" id="toast"></div>
-<div class="modal" id="modal"><div class="modalbox"><button class="action close" id="close">FERMER</button><div id="modalcontent"></div></div></div>
+
+<div id="toast"></div>
+<div id="loader"><div><div class="logo">CIVORA<small>LIVE ANOTHER LIFE</small></div><div class="loadtrack"><div id="loaderbar"></div></div><div id="loadertext">Ouverture du Civora Hotel…</div></div></div>
+
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<script>
-(()=> {
-'use strict';
-const SAVE='civora-save-v2';
-let saved={};try{saved=JSON.parse(localStorage.getItem(SAVE)||'{}')}catch(e){}
-const state={xp:saved.xp||0,money:saved.money??150,level:saved.level||1,met:!!saved.met,parcels:saved.parcels||0,cafe:!!saved.cafe,nickname:saved.nickname||'TOI',chat:saved.chat||[],inventory:saved.inventory||['Téléphone','Tenue de départ'],look:saved.look||'Citadin'};
-const quests=[{id:'meet',name:'Bienvenue à Civora',desc:'Fais connaissance avec Lina dans l’atrium.',reward:'40 XP · 50 C$',done:()=>state.met},{id:'parcel',name:'Le coursier',desc:'Récupère trois colis au comptoir.',reward:'70 XP · 90 C$',done:()=>state.parcels>=3},{id:'cafe',name:'Pause signature',desc:'Passe saluer Milo au café.',reward:'50 XP · 60 C$',done:()=>state.cafe}];
-function save(){try{localStorage.setItem(SAVE,JSON.stringify({...state}))}catch(e){}}
-function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2300)}
-function addXP(n){state.xp+=n;while(state.xp>=state.level*100){state.xp-=state.level*100;state.level++;state.money+=100;toast('NIVEAU '+state.level+' DÉBLOQUÉ · +100 C$')}updateHUD();save()}
-function updateHUD(){document.getElementById('level').textContent='NIVEAU '+state.level+' · '+(state.level<3?'HABITANT':state.level<6?'CITOYEN':'ICÔNE LOCALE');document.getElementById('xpbar').style.width=(state.xp/(state.level*100)*100)+'%';document.getElementById('xptext').textContent=state.xp+' / '+state.level*100+' XP';document.getElementById('stats').innerHTML=state.money+' C$<br>'+state.xp+' XP<br>ATRIUM CENTRAL';const q=quests.find(x=>!x.done());document.getElementById('questlist').textContent=q?q.name:'Toutes les quêtes terminées !'}
-function modal(html){document.getElementById('modalcontent').innerHTML=html;document.getElementById('modal').classList.add('open')}
-function showQuests(){modal('<h2>Journal de vie</h2>'+quests.map(q=>'<p><b>'+(q.done()?'✓ ':'◇ ')+q.name+'</b><br>'+q.desc+'<br><span style="color:#e8c58b">'+q.reward+'</span></p>').join(''))}
-document.getElementById('questbtn').onclick=showQuests;
-document.getElementById('stylebtn').onclick=()=>modal('<h2>Mon avatar</h2><p>Personnalise ton identité dans Civora.</p><label>Nom affiché</label><input id="nick" maxlength="14" value="'+state.nickname+'" style="width:100%;padding:12px;background:#0d1723;color:#fff;border:1px solid #8c7657;border-radius:6px;margin:7px 0 14px"><label>Style</label><select id="look" style="width:100%;padding:12px;background:#0d1723;color:#fff;border:1px solid #8c7657;border-radius:6px;margin:7px 0 14px"><option>Citadin</option><option>Élégant</option><option>Streetwear</option><option>Nocturne</option></select><button class="action" id="saveLook">ENREGISTRER</button>');
-document.getElementById('bagbtn').onclick=()=>modal('<h2>Mon sac</h2>'+state.inventory.map(x=>'<p>◇ '+x+'</p>').join('')+'<p class="tiny">Les objets et achats sont enregistrés sur cet appareil.</p>');
-document.getElementById('shopbtn').onclick=()=>modal('<h2>Boutique Civora</h2><p>Tenue élégante — 80 C$</p><button class="action" data-buy="Tenue élégante" data-price="80">ACHETER</button><p>Accessoire premium — 120 C$</p><button class="action" data-buy="Accessoire premium" data-price="120">ACHETER</button><p>Décoration de chambre — 60 C$</p><button class="action" data-buy="Décoration de chambre" data-price="60">ACHETER</button><p class="tiny">Boutique de démonstration, paiements fictifs en monnaie du jeu.</p>');
-document.getElementById('chatbtn').onclick=()=>modal('<h2>Salon de discussion</h2><div id="chatlog" style="max-height:180px;overflow:auto">'+state.chat.map(x=>'<p><b>'+x.name+'</b> : '+x.msg+'</p>').join('')+'</div><input id="chatmsg" maxlength="120" placeholder="Écris un message..." style="width:100%;padding:12px;background:#0d1723;color:#fff;border:1px solid #8c7657;border-radius:6px"><button class="action" id="sendChat" style="margin-top:10px">ENVOYER</button><p class="tiny">Salon local de démonstration — pas encore connecté à d’autres joueurs.</p>');
-document.getElementById('mapbtn').onclick=()=>modal('<h2>Les lieux de Civora</h2><p>✦ Atrium — lieu de rencontre</p><p>☕ Café Mosaïque — commerce</p><p>▣ Comptoir des livraisons — missions</p><p>⌂ Résidences — zone en préparation</p><p class="tiny">Les quartiers seront progressivement reliés au monde persistant.</p>');
-document.getElementById('modalcontent').addEventListener('click',e=>{
- if(e.target.dataset.buy){const price=Number(e.target.dataset.price),item=e.target.dataset.buy;if(state.money>=price&&!state.inventory.includes(item)){state.money-=price;state.inventory.push(item);save();updateHUD();toast(item+' acheté !')}else toast(state.inventory.includes(item)?'Tu possèdes déjà cet objet.':'Pas assez de C$.')}
- if(e.target.id==='saveLook'){state.nickname=(document.getElementById('nick').value||'HABITANT').trim().slice(0,14);state.look=document.getElementById('look').value;if(window.civoraScene&&window.civoraScene.player&&window.civoraScene.player.nameLabel)window.civoraScene.player.nameLabel.setText(state.nickname);save();toast('Identité enregistrée');document.getElementById('modal').classList.remove('open')}
- if(e.target.id==='sendChat'){const input=document.getElementById('chatmsg');if(input.value.trim()){state.chat.push({name:state.nickname,msg:input.value.trim()});state.chat=state.chat.slice(-30);save();document.getElementById('chatlog').innerHTML=state.chat.map(x=>'<p><b>'+x.name+'</b> : '+x.msg+'</p>').join('');input.value=''}}
-});document.getElementById('close').onclick=()=>document.getElementById('modal').classList.remove('open');
-if(!window.Phaser){document.getElementById('hint').textContent='Le moteur de jeu n’a pas pu être chargé. Vérifie ta connexion puis actualise.';return}
-const W=1280,H=900,TW=96,TH=48,origin={x:640,y:390};
-const iso=(x,y)=>({x:origin.x+(x-y)*TW/2,y:origin.y+(x+y)*TH/2});
-class CivoraScene extends Phaser.Scene{
- constructor(){super('Civora')}
- preload(){this.load.spritesheet('civora-avatars','assets/civora-avatars.svg',{frameWidth:128,frameHeight:192});}
- create(){
-  window.civoraScene=this;
-  this.cameras.main.setBackgroundColor('#111b29');this.cameras.main.setBounds(-1200,-1000,3600,3000);
-  this.drawRoom();this.drawFurniture();this.drawArchitecture();
-  this.player=this.makeAvatar('TOI',0,1,0x65b6c8,true);
-  this.npcs=[this.makeAvatar('LINA',-2,-1,0xe89b78),this.makeAvatar('MILO',3,2,0x77a9d8),this.makeAvatar('COMPT.',-4,2,0xe5c16e)];
-  this.target=null;this.path=[];this.cameras.main.startFollow(this.player,false,.08,.08);this.cameras.main.setZoom(Math.min(innerWidth/850,innerHeight/620,1.05));
-  this.input.on('pointerdown',p=>{if(p.event.target.closest&&p.event.target.closest('button'))return;const w=this.cameras.main.getWorldPoint(p.x,p.y);const t=this.cartesian(w.x,w.y);this.target={x:Phaser.Math.Clamp(Math.round(t.x),-7,7),y:Phaser.Math.Clamp(Math.round(t.y),-5,7)};this.moveMarker(this.target.x,this.target.y)});
-  this.key=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE');
-  this.input.keyboard.on('keydown-SPACE',()=>interact(this));this.makeAmbient();
-  this.scale.on('resize',()=>this.cameras.main.setZoom(Math.min(innerWidth/850,innerHeight/620,1.05)));
- }
- cartesian(px,py){const x=px-origin.x,y=py-origin.y;return {x:x/TW+y/TH,y:y/TH-x/TW}}
- tile(gx,gy,color,stroke='#ffffff14'){const p=iso(gx,gy);const g=this.add.graphics();g.fillStyle(color,1);g.lineStyle(1,stroke,1);g.beginPath();g.moveTo(p.x,p.y-TH/2);g.lineTo(p.x+TW/2,p.y);g.lineTo(p.x,p.y+TH/2);g.lineTo(p.x-TW/2,p.y);g.closePath();
-  g.fillPath();g.strokePath();
-  // Fine grout, alternating stone grain and subtle bevel highlights.
-  g.lineStyle(1,0xffffff,.055);g.lineBetween(p.x- TW/2+8,p.y,p.x,p.y+TH/2-5);g.lineBetween(p.x,p.y+TH/2-5,p.x+TW/2-8,p.y);
-  g.lineStyle(1,0x0b1722,.13);g.lineBetween(p.x-TW/2+5,p.y+2,p.x,p.y+TH/2-4);
-  g.setDepth((gx+gy)*2)}
- drawRoom(){
-  const g=this.add.graphics();g.fillStyle(0x26394a,1);g.fillPoints([{x:origin.x-8*TW,y:origin.y},{x:origin.x,y:origin.y-8*TH},{x:origin.x+8*TW,y:origin.y},{x:origin.x,y:origin.y+8*TH}],true);
-  for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++){let c=(x+y)%2?0x405467:0x35495d;if(Math.abs(x)<2&&Math.abs(y)<2)c=0x6d6258;this.tile(x,y,c)}
-  this.drawWall(-7,-7,7,-7,0x52697a);this.drawWall(7,-7,7,7,0x3a5368);
-  this.add.text(640,36,'ATRIUM  /  QUARTIER CENTRAL',{fontFamily:'Arial',fontSize:'16px',fontStyle:'bold',color:'#e9d2aa',letterSpacing:4}).setOrigin(.5).setDepth(200);
-  this.add.text(640,62,'UN ENDROIT POUR ÉCRIRE SA PROPRE HISTOIRE',{fontFamily:'Arial',fontSize:'9px',color:'#a9bac8',letterSpacing:2}).setOrigin(.5).setDepth(200);
- }
- drawWall(x1,y1,x2,y2,color){const a=iso(x1,y1),b=iso(x2,y2),g=this.add.graphics();g.fillStyle(color,1);g.fillPoints([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-145},{x:a.x,y:a.y-145}],true);g.lineStyle(3,0x9aafbd,.6);g.strokePoints([{x:a.x,y:a.y-145},{x:b.x,y:b.y-145}]);}
- prop(x,y,kind){
-  const p=iso(x,y),g=this.add.graphics();g.setDepth((x+y)*2+1);
-  if(kind==='sofa'){g.fillStyle(0x604c65);g.fillRoundedRect(p.x-54,p.y-36,108,38,8);g.fillStyle(0xb77f9c);g.fillRoundedRect(p.x-48,p.y-55,96,28,8);g.fillStyle(0xe4b0c2);g.fillRoundedRect(p.x-40,p.y-50,38,19,5);g.fillRoundedRect(p.x+3,p.y-50,38,19,5);g.fillStyle(0x49384f);g.fillRect(p.x-52,p.y-24,10,26);g.fillRect(p.x+42,p.y-24,10,26)}
-  if(kind==='table'){g.fillStyle(0x9a6748);g.fillRect(p.x-30,p.y-17,7,35);g.fillRect(p.x+23,p.y-17,7,35);g.fillStyle(0xe1b77b);g.fillPoints([{x:p.x,y:p.y-42},{x:p.x+48,y:p.y-20},{x:p.x,y:p.y+2},{x:p.x-48,y:p.y-20}],true);g.fillStyle(0xf5e7c8);g.fillRoundedRect(p.x-9,p.y-36,18,12,4)}
-  if(kind==='plant'){g.fillStyle(0x9c674d);g.fillRoundedRect(p.x-13,p.y-20,26,23,4);g.fillStyle(0x4d9b70);g.fillCircle(p.x,p.y-42,18);g.fillCircle(p.x-15,p.y-34,12);g.fillCircle(p.x+15,p.y-34,12);g.fillStyle(0x79bd82);g.fillCircle(p.x+2,p.y-53,8)}
-  if(kind==='counter'){g.fillStyle(0x72513f);g.fillRect(p.x-48,p.y-30,96,34);g.fillStyle(0xd0a36d);g.fillPoints([{x:p.x-54,y:p.y-34},{x:p.x,y:p.y-58},{x:p.x+54,y:p.y-34},{x:p.x,y:p.y-10}],true);g.fillStyle(0x243b4c);g.fillRect(p.x-19,p.y-30,38,22)}
-
-  if(kind==='rug'){g.fillStyle(0x263e50,.95);g.fillPoints([{x:p.x,y:p.y-35},{x:p.x+76,y:p.y},{x:p.x,y:p.y+35},{x:p.x-76,y:p.y}],true);g.lineStyle(2,0xcba875,.9);g.strokePoints([{x:p.x,y:p.y-31},{x:p.x+67,y:p.y},{x:p.x,y:p.y+31},{x:p.x-67,y:p.y}],true);g.lineStyle(1,0xead6b4,.5);g.strokePoints([{x:p.x,y:p.y-19},{x:p.x+42,y:p.y},{x:p.x,y:p.y+19},{x:p.x-42,y:p.y}],true)}
-  if(kind==='chair'){g.fillStyle(0x3e596b,1);g.fillRoundedRect(p.x-17,p.y-40,34,32,5);g.fillStyle(0x8c6b4f,1);g.fillRoundedRect(p.x-18,p.y-15,36,13,4);g.fillStyle(0x5a4438,1);g.fillRect(p.x-14,p.y-5,5,20);g.fillRect(p.x+9,p.y-5,5,20)}
-  if(kind==='lamp'){g.fillStyle(0xc9a76e);g.fillRect(p.x-3,p.y-68,6,68);g.fillStyle(0xf4d9a1);g.fillPoints([{x:p.x-22,y:p.y-68},{x:p.x+22,y:p.y-68},{x:p.x+12,y:p.y-92},{x:p.x-12,y:p.y-92}],true);g.fillStyle(0xf4d9a1,.12);g.fillCircle(p.x,p.y-66,28)}
- }
-
- drawArchitecture(){
-  // Architectural dressing: window bays, framed art, wall lights and reception details.
-  const g=this.add.graphics();
-  const left=iso(-4,-7),right=iso(2,-7);
-  g.fillStyle(0x172b3b,1);g.fillRoundedRect(left.x-68,left.y-126,132,88,5);
-  g.fillStyle(0x9ac4ca,0.22);g.fillRoundedRect(left.x-61,left.y-119,118,74,3);
-  g.lineStyle(4,0xc8ad83,.9);g.strokeRoundedRect(left.x-68,left.y-126,132,88,5);
-  g.lineBetween(left.x-2,left.y-119,left.x-2,left.y-45);g.lineBetween(left.x-61,left.y-82,left.x+57,left.y-82);
-  g.fillStyle(0xd8bd8f,1);g.fillRoundedRect(right.x+60,right.y-118,72,60,3);
-  g.fillStyle(0x355d68,1);g.fillRoundedRect(right.x+66,right.y-112,60,48,2);
-  g.fillStyle(0xe4c18b,1);g.fillCircle(right.x+96,right.y-89,12);
-  g.fillStyle(0xf0d49e,.14);g.fillCircle(right.x+96,right.y-89,32);
-  // Warm wall sconces.
-  for(const [x,y] of [[-6,-7],[1,-7],[7,-3]]){const p=iso(x,y);g.fillStyle(0xe7c58e,.12);g.fillCircle(p.x,p.y-103,35);g.fillStyle(0x9b805b,1);g.fillRoundedRect(p.x-5,p.y-111,10,20,3);g.fillStyle(0xffe6b5,1);g.fillRoundedRect(p.x-8,p.y-115,16,7,3)}
-  // floor inlay and rug under lounge.
-  const p=iso(-2,1);g.fillStyle(0x182d3c,.95);g.fillPoints([{x:p.x,y:p.y-36},{x:p.x+155,y:p.y+39},{x:p.x,y:p.y+114},{x:p.x-155,y:p.y+39}],true);
-  g.lineStyle(2,0xc3a06f,.8);g.strokePoints([{x:p.x,y:p.y-30},{x:p.x+143,y:p.y+39},{x:p.x,y:p.y+108},{x:p.x-143,y:p.y+39}],true);
-  g.lineStyle(1,0xdec69c,.4);g.strokePoints([{x:p.x,y:p.y-17},{x:p.x+116,y:p.y+39},{x:p.x,y:p.y+95},{x:p.x-116,y:p.y+39}],true);
-  this.add.text(iso(0,-6).x,iso(0,-6).y-134,'C I V O R A',{fontFamily:'Georgia',fontSize:'18px',color:'#e6c997',letterSpacing:6}).setOrigin(.5).setDepth(10);
- }
- drawFurniture(){
-  this.prop(-4,1,'sofa');this.prop(-1,2,'table');this.prop(4,-2,'plant');this.prop(-5,-3,'plant');this.prop(4,3,'counter');this.prop(2,-4,'lamp');this.prop(-3,-4,'lamp');
-  this.prop(-2,4,'rug');this.prop(1,4,'chair');this.prop(6,0,'plant');this.prop(-6,4,'chair');
- }
- makeAvatar(name,x,y,color,isPlayer=false){
-  const p=iso(x,y),c=this.add.container(p.x,p.y);c.grid={x,y};c.isPlayer=isPlayer;
-  const shadow=this.add.ellipse(0,0,42,13,0x07111b,.48);
-  const variants={'TOI':0,'LINA':1,'MILO':2,'COMPT.':3};
-  const sprite=this.add.sprite(0,-82,'civora-avatars',variants[name]??0).setOrigin(.5,.5).setScale(.72);
-  sprite.setPixelArt(true);
-  const label=this.add.text(0,-157,name,{fontFamily:'Arial',fontSize:'11px',fontStyle:'bold',color:'#ffffff',backgroundColor:'#111a25dd',padding:{x:9,y:5},stroke:'#d6b47e',strokeThickness:1}).setOrigin(.5);
-  c.nameLabel=label;c.avatarSprite=sprite;c.add([shadow,sprite,label]);c.setDepth((x+y)*10+20);c.setSize(60,160);
-  this.tweens.add({targets:sprite,y:-84,duration:920+variants[name]*110,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
-  return c;
- }
- moveMarker(x,y){if(this.marker)this.marker.destroy();const p=iso(x,y),g=this.add.graphics();g.lineStyle(3,0xf2d39c,.95);g.strokePoints([{x:p.x,y:p.y-13},{x:p.x+25,y:p.y},{x:p.x,y:p.y+13},{x:p.x-25,y:p.y}],true);g.setDepth(300);this.marker=g;this.tweens.add({targets:g,alpha:.15,duration:500,yoyo:true,repeat:2,onComplete:()=>g.destroy()})}
- makeAmbient(){for(let i=0;i<18;i++){const x=Phaser.Math.Between(-420,420),y=Phaser.Math.Between(-250,260);const s=this.add.circle(x+origin.x,y+origin.y,Phaser.Math.Between(1,2),0xffe6bd,.25).setDepth(250);this.tweens.add({targets:s,y:s.y-Phaser.Math.Between(20,65),alpha:0,duration:Phaser.Math.Between(2200,4200),repeat:-1,delay:Math.random()*1800})}}
- update(time,delta){
-  let dx=0,dy=0,k=this.key;if(k.A.isDown||k.LEFT.isDown)dx--;if(k.D.isDown||k.RIGHT.isDown)dx++;if(k.W.isDown||k.UP.isDown)dy--;if(k.S.isDown||k.DOWN.isDown)dy++;
-  if(dx||dy){this.target=null;const l=Math.hypot(dx,dy);this.player.grid.x+=dx/l*delta*.004;this.player.grid.y+=dy/l*delta*.004}
-  else if(this.target){let vx=this.target.x-this.player.grid.x,vy=this.target.y-this.player.grid.y,d=Math.hypot(vx,vy);if(d<.08)this.target=null;else{this.player.grid.x+=vx/d*Math.min(d,delta*.004);this.player.grid.y+=vy/d*Math.min(d,delta*.004)}}
-  this.placeActor(this.player);this.npcs.forEach(n=>this.placeActor(n));
- }
- placeActor(a){const p=iso(a.grid.x,a.grid.y);a.setPosition(p.x,p.y);a.setDepth((a.grid.x+a.grid.y)*10+100)}
-}
-function interact(scene){const p=scene.player.grid;let nearest=null,dist=1e9;scene.npcs.forEach((n,i)=>{const d=Math.hypot(n.grid.x-p.x,n.grid.y-p.y);if(d<dist){dist=d;nearest=i}});if(dist>2.2){toast('Approche-toi d’un personnage.');return}if(nearest===0&&!state.met){state.met=true;state.money+=50;addXP(40);toast('Bienvenue à Civora · +50 C$')}else if(nearest===1){if(!state.cafe){state.cafe=true;state.money+=60;addXP(50);toast('Pause signature · +60 C$')}else toast('Milo : À bientôt au café !')}else if(nearest===2){if(state.parcels<3){state.parcels++;state.money+=30;addXP(15);toast('Colis récupéré · '+state.parcels+'/3');if(state.parcels===3){state.money+=90;addXP(70);toast('Mission terminée · +90 C$')}}else toast('Le comptoir est fermé pour aujourd’hui.')}updateHUD();save()}
-document.getElementById('interact').onclick=()=>window.civoraScene&&interact(window.civoraScene);
-const config={type:Phaser.AUTO,parent:'game',backgroundColor:'#111b29',scale:{mode:Phaser.Scale.RESIZE,width:'100%',height:'100%'},render:{antialias:true,roundPixels:true},scene:[CivoraScene]};
-const game=new Phaser.Game(config);
-updateHUD();
-})();
-</script>
-</body></html>
+<script type="module" src="js/main.js?v=3"></script>
+</body>
+</html>
