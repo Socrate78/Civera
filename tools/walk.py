@@ -43,8 +43,8 @@ def frame(f, m, view, t):
     side = view in ('east', 'west')
     foot = 380
     L = foot - hip
-    upper = f.copy(); upper[hip:] = 0
-    um = m.copy(); um[hip:] = 0
+    upper = f.copy(); upper[hip + 4:] = 0   # recouvrement de 4 px à la taille : pas de jointure visible
+    um = m.copy(); um[hip + 4:] = 0
     legA = f.copy(); legA[:hip] = 0; legB = legA.copy()
     ov = 4  # recouvrement pour éviter une fente entre les jambes
     legA[:, cx + ov:] = 0; legB[:, :cx - ov] = 0
@@ -85,10 +85,12 @@ def frame(f, m, view, t):
             band = out[150:hip + 18, x0:x1].copy(); bm = om[150:hip + 18, x0:x1].copy()
             if band[:, :, 3].any():
                 d = int(round(2.5 * ph))
-                out[150:hip + 18, x0:x1] = 0; om[150:hip + 18, x0:x1] = 0
+                # on superpose la bande décalée sans effacer l'original : pas de fente
                 y0 = 150 + d
-                out[y0:y0 + band.shape[0], x0:x1] = band[:FH - y0]
-                om[y0:y0 + band.shape[0], x0:x1] = bm[:FH - y0]
+                tgt = out[y0:y0 + band.shape[0], x0:x1]; src = band[:tgt.shape[0]]
+                sel = src[:, :, 3] > 40
+                tgt[sel] = src[sel]
+                tm = om[y0:y0 + band.shape[0], x0:x1]; tm[sel] = bm[:tgt.shape[0]][sel]
     return out, om
 
 COLS = 1 + N

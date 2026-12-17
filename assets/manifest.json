@@ -183,8 +183,8 @@
   "furniture": {},
   "bodies": {
     "m-curly": {
-      "image": "assets/avatars/base/m-curly.png",
-      "mask": "assets/avatars/base/m-curly-mask.png"
+      "image": "assets/avatars/base/m-curly.png?v=8",
+      "mask": "assets/avatars/base/m-curly-mask.png?v=8"
     }
   }
 }

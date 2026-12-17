@@ -5,7 +5,7 @@ export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
   init(data) { this.ui = data.ui; }
   preload() {
-    this.load.json('manifest', 'assets/manifest.json?v=7');
+    this.load.json('manifest', 'assets/manifest.json?v=8');
     this.load.on('loaderror', f => console.warn('[Civora] ressource introuvable :', f.src));
   }
   create() {
