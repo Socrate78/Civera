@@ -5,6 +5,8 @@ import { buildMiami, districtAt, T, W, H, FLOOR } from './miami.js';
 import { openCreator } from './creator.js';
 import { Traffic, makeCar, CAR_TYPES } from './vehicles3d.js';
 import { NavGrid } from '../js/core/pathfinding.js';
+import { SERVER_URL } from './config.js';
+import { Net } from './net.js';
 import { makeSheet, FW, FH, FRAMES, DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS } from './habbo.js';
 import { groundCanvas, GP, facadeCanvases, shopCanvases, FU, FF, FT_W, FT_H, palmCanvas, lampCanvas, lampGlowCanvas, parasolCanvas, signCanvas, COLORS, SP, shade } from './textures.js';
 
@@ -257,10 +259,15 @@ const player = new Avatar(saved ? saved.look : DEFAULT_LOOK, start.x, start.y, s
 function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); } catch (e) { /* stockage plein */ } }
 setInterval(save, 5000); addEventListener('pagehide', save);
 function showName() { document.getElementById('pseudo').textContent = player.name ? '♛ ' + player.name : ''; }
-const editor = first => openCreator({ look: player.look, name: player.name, first, onDone: (look, name) => { player.setLook(look); player.name = name; showName(); save(); } });
+const editor = first => {
+  openCreator({ look: player.look, name: player.name, first, onDone: (look, name) => {
+    player.setLook(look); if (!online) player.name = name; showName(); save();
+    if (online) net.send({ t: 'look', look });
+  } });
+  const inp = document.getElementById('crname'); inp.disabled = online; if (online) inp.value = player.name;
+};
 document.getElementById('me').addEventListener('click', () => editor(false));
 showName();
-if (!saved || !saved.name) editor(true);
 
 // passants (PNJ, clairement des habitants : pas de faux joueurs)
 const R = (() => { let s = 99; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
@@ -373,7 +380,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 
 function zoom(f) { userZoom = Math.min(2, Math.max(.35, userZoom * f)); resize(); }
 document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => zoom(b.dataset.zoom === 'in' ? 1.25 : 1 / 1.25)));
 const keys = new Set();
-addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
+addEventListener('keydown', e => { if (document.activeElement && document.activeElement.tagName === 'INPUT') return; keys.add(e.key.toLowerCase()); });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 function keyboard() {
   if (driving || player.path.length > 1) return;
@@ -422,6 +429,8 @@ function frame(now) {
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
   carBtn.hidden = !(near || driving);
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
+  updateRemotes(dt);
+  netTick(dt);
   waterMat.uniforms.uTime.value = now / 1000;
   // caméra : suit le joueur, alignée sur la grille de pixels (pas de scintillement)
   const tgt = new THREE.Vector3(player.x, .8, player.y);
@@ -435,9 +444,163 @@ function frame(now) {
   if (d !== lastDist) { lastDist = d; label.textContent = d; }
   if ((mmT += dt) > .1) { mmT = 0; drawMinimap(); }
   renderer.render(scene, camera);
+  drawBubbles();
   requestAnimationFrame(frame);
 }
+// ---------- Multijoueur ----------
+const serverUrl = new URLSearchParams(location.search).get('server') || SERVER_URL;
+let net = null, online = false, myId = 0, lastPathRef = null, sendT = 0;
+const remotes = new Map();
+const $ = id => document.getElementById(id);
+function setNet(txt, ok) { $('net').textContent = txt; $('net').className = ok ? '' : 'off'; }
+function addRemote(p) {
+  if (remotes.has(p.id)) return;
+  const av = new Avatar(p.look, Math.floor(p.x), Math.floor(p.y), p.name);
+  av.x = p.x; av.y = p.y; av.place();
+  const r = { id: p.id, name: p.name, av, car: null, tgt: null };
+  remotes.set(p.id, r); applyPos(r, p);
+}
+function removeRemote(id) {
+  const r = remotes.get(id); if (!r) return;
+  scene.remove(r.av.mesh, r.av.shadow); r.av.tex.dispose(); r.av.mesh.material.dispose();
+  if (r.car) scene.remove(r.car);
+  remotes.delete(id);
+}
+function applyPos(r, m) {
+  if (m.car) {
+    if (!r.car || r.carKey !== m.car.type + m.car.color) { if (r.car) scene.remove(r.car); r.car = makeCar(m.car.type, m.car.color); r.carKey = m.car.type + m.car.color; scene.add(r.car); r.car.position.set(m.x, 0, m.y); r.car.rotation.y = m.car.rot; }
+    r.tgt = { x: m.x, y: m.y, rot: m.car.rot };
+    r.av.mesh.visible = r.av.shadow.visible = false; r.av.x = m.x; r.av.y = m.y;
+    return;
+  }
+  if (r.car) { scene.remove(r.car); r.car = null; r.av.mesh.visible = r.av.shadow.visible = true; }
+  if (Math.hypot(r.av.x - m.x, r.av.y - m.y) > 3) { r.av.x = m.x; r.av.y = m.y; r.av.place(); }
+  const path = (m.path || []).map(([x, y]) => ({ x, y }));
+  r.av.path = path.length ? path : (Math.hypot(r.av.x - m.x, r.av.y - m.y) > .6 ? [{ x: Math.floor(m.x), y: Math.floor(m.y) }] : []);
+}
+function updateRemotes(dt) {
+  for (const r of remotes.values()) {
+    if (r.car && r.tgt) {
+      const k = Math.min(1, dt * 8);
+      r.car.position.x += (r.tgt.x - r.car.position.x) * k; r.car.position.z += (r.tgt.y - r.car.position.z) * k;
+      let d = r.tgt.rot - r.car.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; r.car.rotation.y += d * k;
+    } else r.av.update(dt);
+  }
+}
+function netTick(dt) {
+  if (!online) return;
+  sendT += dt;
+  const pathChanged = !driving && player.path !== lastPathRef && player.path.length;
+  if (pathChanged || sendT > (driving ? .2 : 1.5)) {
+    lastPathRef = player.path; sendT = 0;
+    net.send({ t: 'pos', x: driving ? myCar.x : player.x, y: driving ? myCar.y : player.y, path: driving ? [] : player.path.map(s => [s.x, s.y]),
+      car: driving ? { type: myCar.type, color: myCar.color, rot: myCar.rot } : null,
+      ownCar: { type: myCar.type, color: myCar.color, x: myCar.x, y: myCar.y, rot: myCar.rot } });
+  }
+}
+// --- chat : bulles façon Habbo (elles montent quand un nouveau message arrive) ---
+const bubbles = [], hv = new THREE.Vector3();
+function bubble(actor, name, text, me) {
+  for (const b of bubbles) b.up += 1;
+  const el = document.createElement('div'); el.className = 'bub' + (me ? ' me' : '');
+  const bn = document.createElement('b'); bn.textContent = name + ' :'; el.append(bn, document.createTextNode(' ' + text));
+  $('bubbles').appendChild(el);
+  bubbles.push({ el, x: actor.x, y: actor.y, up: 0, born: performance.now() });
+}
+function drawBubbles() {
+  const now = performance.now();
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i], age = (now - b.born) / 1000;
+    if (age > 14 || b.up > 9) { b.el.remove(); bubbles.splice(i, 1); continue; }
+    hv.set(b.x, AV_H * 1.02, b.y).project(camera);
+    b.el.style.left = ((hv.x + 1) / 2 * innerWidth) + 'px';
+    b.el.style.top = ((1 - hv.y) / 2 * innerHeight - b.up * 31 - age * 3) + 'px';
+    b.el.style.opacity = age > 12 ? String(Math.max(0, 14 - age) / 2) : '1';
+  }
+}
+function logLine(html, cls) {
+  const d = document.createElement('div'); d.className = cls || ''; d.innerHTML = html; $('chatlog').appendChild(d);
+  while ($('chatlog').children.length > 5) $('chatlog').firstChild.remove();
+  setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 700); }, 15000);
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+$('chatbar').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('chatin').value.trim(); $('chatin').value = ''; $('chatin').blur();
+  if (!v) return;
+  let m;
+  if (/^\/g\s+/i.test(v)) m = { t: 'chat', scope: 'global', text: v.replace(/^\/g\s+/i, '') };
+  else if (/^\/mp\s+\S+\s+/i.test(v)) { const [, to, text] = v.match(/^\/mp\s+(\S+)\s+(.+)$/i); m = { t: 'pm', to, text }; }
+  else m = { t: 'chat', scope: 'local', text: v };
+  if (online) net.send(m);
+  else if (m.t === 'chat') bubble(player, player.name || 'Moi', v.replace(/^\/g\s+/i, ''), true);
+  else logLine('Messages privés : il faut être connecté au serveur.', 'sys');
+});
+function onNet(m) {
+  switch (m.t) {
+    case 'auth':
+      if (!m.ok) { if (m.expired) { localStorage.removeItem('civora-token'); showLogin(); } else { showLogin(); $('lgerr').textContent = m.err; } return; }
+      localStorage.setItem('civora-token', m.token);
+      online = true; myId = m.id; player.name = m.name; showName(); $('login').hidden = true; setNet('● En ligne', true);
+      if (m.profile.look) {
+        player.setLook(m.profile.look);
+        if (walkable(m.profile.x, m.profile.y)) { player.x = m.profile.x + .5; player.y = m.profile.y + .5; player.path = []; player.place(); }
+        if (m.profile.car && walkable(m.profile.car.x, m.profile.car.y)) { myCar.x = m.profile.car.x + .5; myCar.y = m.profile.car.y + .5; myCar.rot = m.profile.car.rot || 0; placeCar(); }
+        save();
+      } else editor(true);
+      sendT = 99;
+      break;
+    case 'snap': for (const p of m.players) addRemote(p); break;
+    case 'join': addRemote(m.p); break;
+    case 'leave': removeRemote(m.id); break;
+    case 'pos': { const r = remotes.get(m.id); if (r) applyPos(r, m); break; }
+    case 'look': { const r = remotes.get(m.id); if (r) r.av.setLook(m.look); break; }
+    case 'chat': {
+      const a = m.id === myId ? player : remotes.get(m.id)?.av;
+      if (m.scope === 'global') logLine(`<b>[Global] ${esc(m.name)} :</b> ${esc(m.text)}`, 'g');
+      else if (a) bubble(a, m.name, m.text, m.id === myId);
+      break;
+    }
+    case 'pm': logLine(m.mine ? `<b>→ ${esc(m.to)} :</b> ${esc(m.text)}` : `<b>✉ ${esc(m.from)} :</b> ${esc(m.text)}`, 'pm'); break;
+    case 'sys': logLine(esc(m.text), 'sys'); break;
+    case 'correct': player.x = m.x; player.y = m.y; player.path = []; player.place(); break;
+    case 'kicked': online = false; setNet('Déconnecté', false); logLine(esc(m.msg), 'sys'); break;
+    case 'disconnected':
+      if (!online) return;
+      online = false; setNet('Reconnexion…', false);
+      for (const id of [...remotes.keys()]) removeRemote(id);
+      setTimeout(async function retry() {
+        if (await net.connect()) { const tok = localStorage.getItem('civora-token'); if (tok) net.send({ t: 'resume', token: tok }); }
+        else setTimeout(retry, 4000);
+      }, 2000);
+      break;
+  }
+}
+function showLogin() {
+  $('login').hidden = false;
+  if (saved && saved.name && !$('lgname').value) $('lgname').value = saved.name;
+  const go = t => { $('lgerr').textContent = ''; net.send({ t, name: $('lgname').value.trim(), pass: $('lgpass').value }); };
+  $('lglogin').onclick = () => go('login');
+  $('lgreg').onclick = () => go('register');
+  $('lgpass').onkeydown = e => { if (e.key === 'Enter') go('login'); };
+  $('lgsolo').onclick = () => { $('login').hidden = true; net.closedByUs = true; try { net.ws.close(); } catch (e) { /* */ } net = null; setNet('Solo', false); if (!saved || !saved.name) editor(true); };
+}
+async function startSession() {
+  if (serverUrl) {
+    net = new Net(serverUrl, onNet);
+    setNet('Connexion…', false);
+    if (await net.connect()) {
+      const tok = localStorage.getItem('civora-token');
+      if (tok) net.send({ t: 'resume', token: tok }); else showLogin();
+      return;
+    }
+    net = null; setNet('Solo (serveur injoignable)', false);
+  }
+  if (!saved || !saved.name) editor(true);
+}
+
 resize();
 document.getElementById('loader').hidden = true;
+startSession();
 requestAnimationFrame(frame);
-window.civora3d = { player, map, npcs, camera, renderer, scene, zoom, traffic, myCar, enterCar, leaveCar, driveTo };
+window.civora3d = { remotes, get online() { return online; }, player, map, npcs, camera, renderer, scene, zoom, traffic, myCar, enterCar, leaveCar, driveTo };

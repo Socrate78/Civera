@@ -1,0 +1,27 @@
+# Serveur multijoueur CIVORA
+
+Serveur WebSocket (Node.js 22.13 ou plus) avec base SQLite intégrée. Il gère :
+
+- les comptes (pseudo unique, mot de passe haché avec scrypt, jeton de session 30 jours) ;
+- la synchronisation des joueurs (position, trajet, véhicule, look) ;
+- le chat local (16 cases autour), global (`/g`), privé (`/mp pseudo`), avec limites anti-spam et filtre d'insultes ;
+- la sauvegarde du personnage côté serveur (look, position, voiture) ;
+- les signalements de joueurs (table `reports`).
+
+Le client n'est jamais cru sur parole : looks vérifiés, vitesse maximale contrôlée (anti-téléportation), textes nettoyés, 40 messages/s maximum par connexion.
+
+## Lancer en local
+
+    cd server
+    npm install
+    npm start            # port 8790 (variable PORT pour le changer)
+
+Puis ouvrir `3d.html?server=ws://localhost:8790`.
+
+## Mettre en ligne
+
+GitHub Pages ne peut héberger que les fichiers du jeu, pas un serveur toujours allumé. Il faut un hébergeur Node.js
+qui fournit une adresse `wss://` (obligatoire car la page est en https). Une fois en ligne, mettre l'adresse dans
+`js3d/config.js` (`SERVER_URL`).
+
+Variables : `PORT` (port d'écoute), `DATA_DIR` (dossier de la base SQLite ; doit être sur un disque persistant).

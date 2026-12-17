@@ -49,12 +49,34 @@
   #carbtn[hidden]{display:none}
   #pseudo{font-size:12px;color:#c8c0ff;font-weight:700}
   @media (max-width:640px){.crgrid{grid-template-columns:1fr}.crside{order:-1}#crprev{height:190px}.cricon{width:86px}}
+  /* Connexion */
+  #login{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,8,20,.8);padding:12px}
+  #login[hidden]{display:none}
+  #login .crbox{width:min(380px,100%);display:flex;flex-direction:column;gap:9px}
+  #login h2{margin:0 0 4px;font-size:20px}#login p{margin:0;font-size:13px;color:#4a4450}
+  #login input{padding:11px;border-radius:9px;border:2px solid #1d1a1e;font-size:15px;font-weight:700}
+  #lgerr{color:#c0302b;font-size:12px;font-weight:700;min-height:14px}
+  .lgrow{display:flex;gap:8px}.lgrow button{flex:1}
+  #lgsolo{background:none;border:0;text-decoration:underline;font-weight:700;color:#4a4450;cursor:pointer}
+  /* Chat façon Habbo */
+  #bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#1d1a1e;border:2px solid #1d1a1e;border-radius:10px;padding:4px 9px;font-size:13px;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 rgba(0,0,0,.25);transition:opacity .4s}
+  .bub b{margin-right:4px}.bub.me{background:#fff6d0}
+  .bub:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:#1d1a1e}
+  #chatbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);display:flex;gap:6px;width:min(520px,calc(100vw - 190px))}
+  #chatin{flex:1;padding:11px 13px;border-radius:12px;border:2px solid #1d1a1e;font-size:15px;min-width:0}
+  #chatgo{padding:0 15px;border-radius:12px;border:2px solid #1d1a1e;background:#ffcf4a;font-weight:900;font-size:16px}
+  #chatlog{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 172px);display:flex;flex-direction:column;gap:4px;max-width:min(380px,70vw);pointer-events:none}
+  #chatlog div{background:rgba(18,16,28,.78);border-radius:9px;padding:5px 9px;font-size:12px;transition:opacity .6s}
+  #chatlog .g b{color:#7fe0ff}#chatlog .pm b{color:#ff9ad0}#chatlog .sys{color:#ffcf7a}
+  #net{font-size:11px;font-weight:700;color:#9be29b}#net.off{color:#ffb070}
+  @media (max-width:640px){#chatbar{width:calc(100vw - 20px);bottom:calc(env(safe-area-inset-bottom) + 172px)}#chatlog{bottom:calc(env(safe-area-inset-bottom) + 226px)}}
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }</script>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span></div>
+<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span><span id="net" class="off">Solo</span></div>
 <a id="back" class="glass" href="./">← Version actuelle</a>
 <div id="mmwrap"><canvas id="mm" width="300" height="300"></canvas></div>
 <div id="zoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
@@ -77,6 +99,20 @@
     </div>
   </div>
 </div>
+<div id="bubbles"></div>
+<div id="chatlog"></div>
+<form id="chatbar" autocomplete="off"><input id="chatin" maxlength="120" placeholder="Écris un message…  (/g global · /mp pseudo privé)" enterkeyhint="send"><button id="chatgo" type="submit">➤</button></form>
+<div id="login" hidden>
+  <div class="crbox">
+    <h2>CIVORA · Connexion</h2>
+    <p>Connecte-toi pour retrouver ton personnage et jouer avec les autres.</p>
+    <input id="lgname" maxlength="16" placeholder="Pseudo" autocomplete="username">
+    <input id="lgpass" type="password" maxlength="64" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password">
+    <div id="lgerr"></div>
+    <div class="lgrow"><button class="pill" id="lglogin">Se connecter</button><button class="pill on" id="lgreg">Créer un compte</button></div>
+    <button id="lgsolo">Jouer en solo</button>
+  </div>
+</div>
 <div id="loader">Construction de Miami…</div>
 <script>
   // Affiche toute erreur de chargement au lieu de rester bloqué sur l'écran de chargement
@@ -86,6 +122,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=4"></script>
+<script type="module" src="js3d/game3d.js?v=5"></script>
 </body>
 </html>

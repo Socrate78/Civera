@@ -1,1 +1,5 @@
-.DS_Store\nThumbs.db\n*.tmp\n
+.DS_Store
+Thumbs.db
+*.tmp
+node_modules/
+server/data/
