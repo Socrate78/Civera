@@ -22,30 +22,34 @@ const player={x:saved.x||0,y:saved.y||0,dir:0};let xp=saved.xp||0,money=saved.mo
 const quests=[{id:'meet',name:'Bienvenue à Civora',desc:'Rencontre Lina sur la place centrale.',reward:50,xp:40,done:()=>met},{id:'parcel',name:'Le premier service',desc:'Récupère 3 colis près du kiosque.',reward:90,xp:70,done:()=>parcels>=3},{id:'cafe',name:'Pause-café',desc:'Rends visite au Café Mosaïque.',reward:60,xp:50,done:()=>completed.includes('cafe')}];
 const npcs=[{id:'lina',name:'Lina',x:-75,y:-45,color:'#f29b72',talk:'Salut ! Bienvenue à Civora. Ici, chacun peut construire sa propre histoire.',kind:'npc'},{id:'cafe',name:'Milo',x:190,y:110,color:'#78b9e8',talk:'Bienvenue au Café Mosaïque ! Une petite pause ?',kind:'cafe'},{id:'parcel',name:'Kiosque',x:-230,y:130,color:'#e8c66c',talk:'Tu as trouvé un colis ! Continue, il en reste peut-être.',kind:'parcel'}];
 const iso=(x,y)=>({x:(x-y)*.72,y:(x+y)*.38});
-function diamond(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-ry);ctx.lineTo(x+rx,y);ctx.lineTo(x,y+ry);ctx.lineTo(x-rx,y);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffffff55';ctx.lineWidth=1;ctx.stroke()}
-function tile(x,y,c){let p=iso(x,y);diamond(W/2+playerScreenX+p.x,H/2+playerScreenY+p.y,43,24,c)}
-function building(x,y,w,d,h,wall,roof){let p=iso(x,y),sx=W/2+playerScreenX+p.x,sy=H/2+playerScreenY+p.y;
-ctx.fillStyle='#53616b';ctx.beginPath();ctx.moveTo(sx-w/2,sy-h);ctx.lineTo(sx,sy-h-30);ctx.lineTo(sx+w/2,sy-h);ctx.lineTo(sx+w/2,sy+22);ctx.lineTo(sx,sy+48);ctx.lineTo(sx-w/2,sy+22);ctx.closePath();ctx.fill();
-ctx.fillStyle=wall;ctx.beginPath();ctx.moveTo(sx-w/2,sy-h);ctx.lineTo(sx,sy-h-30);ctx.lineTo(sx,sy+18);ctx.lineTo(sx-w/2,sy+22);ctx.closePath();ctx.fill();
-ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(sx-w/2,sy-h);ctx.lineTo(sx,sy-h-30);ctx.lineTo(sx+w/2,sy-h);ctx.lineTo(sx,sy-h+30);ctx.closePath();ctx.fill();
-ctx.fillStyle='#f9d99b';ctx.fillRect(sx-13,sy-40,26,40);ctx.fillStyle='#86c6d1';ctx.fillRect(sx-48,sy-75,25,24);ctx.fillRect(sx+22,sy-75,25,24);ctx.strokeStyle='#fff4d5';ctx.lineWidth=3;ctx.strokeRect(sx-48,sy-75,25,24);ctx.strokeRect(sx+22,sy-75,25,24);
-ctx.fillStyle='#fff1ce';ctx.font='bold 11px Verdana';ctx.textAlign='center';ctx.fillText('CIVORA',sx,sy-h+5)}
-function person(x,y,color,label,isPlayer=false){let p=iso(x,y),sx=W/2+playerScreenX+p.x,sy=H/2+playerScreenY+p.y;
-ctx.fillStyle='#40505a55';ctx.beginPath();ctx.ellipse(sx,sy+5,13,7,0,0,Math.PI*2);ctx.fill();
-ctx.fillStyle='#43556a';ctx.fillRect(sx-9,sy-16,7,16);ctx.fillRect(sx+2,sy-16,7,16);
-ctx.fillStyle=color;ctx.fillRect(sx-12,sy-34,24,20);ctx.fillStyle='#fff';ctx.fillRect(sx-12,sy-34,24,4);
-ctx.fillStyle='#f2c69d';ctx.fillRect(sx-9,sy-49,18,16);ctx.fillStyle='#59453b';ctx.fillRect(sx-10,sy-52,20,7);ctx.fillRect(sx-9,sy-45,4,4);ctx.fillRect(sx+5,sy-45,4,4);
-ctx.fillStyle='#34465a';ctx.fillRect(sx-5,sy-40,3,2);ctx.fillRect(sx+3,sy-40,3,2);
-ctx.fillStyle='#fffdf2';ctx.font='bold 11px Verdana';ctx.textAlign='center';let tw=ctx.measureText(label).width+14;ctx.fillRect(sx-tw/2,sy-68,tw,15);ctx.strokeStyle='#d2c4a6';ctx.strokeRect(sx-tw/2,sy-68,tw,15);ctx.fillStyle='#4b5a6c';ctx.fillText(label,sx,sy-57);
-if(isPlayer){ctx.fillStyle='#ffb85f';ctx.fillRect(sx-3,sy-74,6,5)}}
-function world(){ctx.fillStyle='#a7dfe0';ctx.fillRect(0,0,W,H);let ox=playerScreenX,oy=playerScreenY;
-for(let y=-900;y<1000;y+=84)for(let x=-1100;x<1200;x+=84){let c=((Math.floor(x/84)+Math.floor(y/84))%2===0)?'#e8cfa2':'#dfbd8e';tile(x,y,c)}
-for(let i=0;i<8;i++){let x=-560+i*160,y=(i%2?250:-260),p=iso(x,y),sx=W/2+ox+p.x,sy=H/2+oy+p.y;diamond(sx,sy,62,35,'#83bd86');diamond(sx,sy-2,44,24,'#9bce91');for(let j=0;j<5;j++){ctx.fillStyle=j%2?'#f7d58d':'#fff0c1';ctx.fillRect(sx-24+j*12,sy-8+(j%2)*8,5,5)}}
-building(-330,-250,130,100,95,'#f3a18a','#f7ca78');building(330,-220,140,110,115,'#84c4cf','#f3c878');building(340,280,130,100,88,'#d7a0b7','#f5d18a');building(-380,290,150,110,105,'#c7a477','#f2d18a');
-let fp=iso(0,-10),fx=W/2+ox+fp.x,fy=H/2+oy+fp.y;diamond(fx,fy,68,38,'#9aaeb0');diamond(fx,fy-4,56,30,'#69c6d2');diamond(fx,fy-8,34,19,'#9de7e6');ctx.fillStyle='#fff';ctx.fillRect(fx-3,fy-34,6,24);ctx.fillStyle='#79d9e3';ctx.fillRect(fx-8,fy-39,16,6);
-for(let i=0;i<4;i++){let q=iso(-190+i*130,170),sx=W/2+ox+q.x,sy=H/2+oy+q.y;ctx.fillStyle='#8c5c45';ctx.fillRect(sx-18,sy-8,36,7);ctx.fillStyle='#d7a06c';ctx.fillRect(sx-18,sy-14,36,7);ctx.fillRect(sx-14,sy-1,4,9);ctx.fillRect(sx+10,sy-1,4,9)}
-for(let i=0;i<18;i++){let x=Math.sin(i*12.7)*680,y=Math.cos(i*8.2)*550,q=iso(x,y),sx=W/2+ox+q.x,sy=H/2+oy+q.y;ctx.fillStyle='#916b4a';ctx.fillRect(sx-3,sy-24,6,24);ctx.fillStyle=i%2?'#58a96c':'#70bd79';ctx.beginPath();ctx.arc(sx,sy-31,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9dd58d';ctx.fillRect(sx-4,sy-43,5,5)}
-if(destination){let mp=iso(destination.x-player.x,destination.y-player.y),mx=W/2+ox+mp.x,my=H/2+oy+mp.y;markerPulse=(markerPulse+1)%60;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(mx,my,10+Math.sin(markerPulse/60*Math.PI*2)*3,5+Math.sin(markerPulse/60*Math.PI*2)*2,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffb35e';ctx.beginPath();ctx.arc(mx,my,3,0,Math.PI*2);ctx.fill()}
+function diamond(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-ry);ctx.lineTo(x+rx,y);ctx.lineTo(x,y+ry);ctx.lineTo(x-rx,y);ctx.closePath();ctx.fill()}
+function isoPoint(x,y){let p=iso(x,y);return {x:W/2+playerScreenX+p.x,y:H/2+playerScreenY+p.y}}
+function tile(x,y,c){let p=isoPoint(x,y);diamond(p.x,p.y,42,24,c);ctx.strokeStyle='#ffffff35';ctx.lineWidth=1;ctx.stroke()}
+function boxIso(x,y,w,d,h,top,left,right){let p=isoPoint(x,y),A={x:p.x,y:p.y-h},B={x:p.x+w*.72,y:p.y-h+w*.38},C={x:p.x+(w-d)*.72,y:p.y+(w+d)*.38-h},D={x:p.x-d*.72,y:p.y+d*.38-h};ctx.fillStyle=left;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(D.x,D.y);ctx.lineTo(D.x,D.y+h);ctx.lineTo(A.x,A.y+h);ctx.closePath();ctx.fill();ctx.fillStyle=right;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.lineTo(B.x,B.y+h);ctx.lineTo(A.x,A.y+h);ctx.closePath();ctx.fill();ctx.fillStyle=top;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.lineTo(C.x,C.y);ctx.lineTo(D.x,D.y);ctx.closePath();ctx.fill();ctx.strokeStyle='#35404d55';ctx.stroke()}
+function sofa(x,y){let p=isoPoint(x,y);ctx.fillStyle='#59465d';ctx.fillRect(p.x-38,p.y-25,76,23);ctx.fillStyle='#bb7d9c';ctx.fillRect(p.x-34,p.y-38,68,18);ctx.fillStyle='#e7a9c1';ctx.fillRect(p.x-30,p.y-35,28,13);ctx.fillRect(p.x+3,p.y-35,28,13);ctx.fillStyle='#75516f';ctx.fillRect(p.x-38,p.y-24,9,24);ctx.fillRect(p.x+29,p.y-24,9,24)}
+function plant(x,y){let p=isoPoint(x,y);ctx.fillStyle='#b66f4f';ctx.fillRect(p.x-9,p.y-16,18,17);ctx.fillStyle='#6eb77b';ctx.fillRect(p.x-3,p.y-49,6,34);ctx.fillRect(p.x-19,p.y-40,18,6);ctx.fillRect(p.x+2,p.y-44,18,6);ctx.fillRect(p.x-14,p.y-55,13,10);ctx.fillRect(p.x+2,p.y-57,13,10)}
+function table(x,y){let p=isoPoint(x,y);diamond(p.x,p.y-20,34,17,'#e5b66e');ctx.fillStyle='#9a6745';ctx.fillRect(p.x-25,p.y-20,5,25);ctx.fillRect(p.x+20,p.y-20,5,25);ctx.fillStyle='#fff0c8';ctx.fillRect(p.x-5,p.y-32,10,8)}
+function person(x,y,color,label,isPlayer=false){let p=isoPoint(x,y),sx=p.x,sy=p.y;ctx.fillStyle='#26374644';ctx.beginPath();ctx.ellipse(sx,sy+3,12,6,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#303c52';ctx.fillRect(sx-8,sy-17,7,17);ctx.fillRect(sx+1,sy-17,7,17);ctx.fillStyle='#f0c49c';ctx.fillRect(sx-9,sy-48,18,18);ctx.fillStyle='#594237';ctx.fillRect(sx-10,sy-51,20,8);ctx.fillRect(sx-10,sy-45,4,8);ctx.fillStyle='#292d39';ctx.fillRect(sx-5,sy-40,3,3);ctx.fillRect(sx+3,sy-40,3,3);ctx.fillStyle='#fff';ctx.fillRect(sx-2,sy-34,5,2);
+ctx.fillStyle=color;ctx.fillRect(sx-11,sy-31,22,18);ctx.fillStyle='#ffffff';ctx.fillRect(sx-11,sy-31,22,3);ctx.fillStyle='#d5a77c';ctx.fillRect(sx-10,sy-13,7,4);ctx.fillRect(sx+3,sy-13,7,4);
+ctx.fillStyle='#fff';ctx.font='bold 10px Verdana';ctx.textAlign='center';let tw=ctx.measureText(label).width+12;ctx.fillRect(sx-tw/2,sy-65,tw,14);ctx.strokeStyle='#c9d2dc';ctx.strokeRect(sx-tw/2,sy-65,tw,14);ctx.fillStyle='#455366';ctx.fillText(label,sx,sy-55);if(isPlayer){ctx.fillStyle='#f8c56d';ctx.fillRect(sx-3,sy-72,6,5)}}
+function world(){ctx.fillStyle='#26374a';ctx.fillRect(0,0,W,H);
+const cx=W/2,cy=H/2+70;
+ctx.fillStyle='#e7d9c4';ctx.beginPath();ctx.moveTo(cx-330,cy-190);ctx.lineTo(cx,cy-365);ctx.lineTo(cx+330,cy-190);ctx.lineTo(cx,cy-15);ctx.closePath();ctx.fill();
+ctx.fillStyle='#d7c3a9';ctx.beginPath();ctx.moveTo(cx-330,cy-190);ctx.lineTo(cx,cy-15);ctx.lineTo(cx,cy+180);ctx.lineTo(cx-330,cy+5);ctx.closePath();ctx.fill();
+ctx.fillStyle='#c9b394';ctx.beginPath();ctx.moveTo(cx+330,cy-190);ctx.lineTo(cx,cy-15);ctx.lineTo(cx,cy+180);ctx.lineTo(cx+330,cy+5);ctx.closePath();ctx.fill();
+// wall trim and wallpaper
+ctx.strokeStyle='#fff0d6';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(cx-330,cy-190);ctx.lineTo(cx,cy-15);ctx.lineTo(cx+330,cy-190);ctx.stroke();
+for(let i=0;i<7;i++){ctx.fillStyle='#d4bba0';ctx.fillRect(cx-300+i*42,cy-160+i*22,25,3);ctx.fillRect(cx+80+i*31,cy-140-i*18,22,3)}
+// isometric checkerboard room floor
+for(let yy=-5;yy<=5;yy++)for(let xx=-5;xx<=5;xx++){let p=isoPoint(xx*54,yy*54+90);diamond(p.x,p.y,31,18,(xx+yy)%2?'#e6cda7':'#f1dfbf');ctx.strokeStyle='#ffffff45';ctx.stroke()}
+// window on back wall
+ctx.fillStyle='#8ccbd3';ctx.fillRect(cx-60,cy-300,120,105);ctx.strokeStyle='#fff4df';ctx.lineWidth=9;ctx.strokeRect(cx-60,cy-300,120,105);ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx,cy-300);ctx.lineTo(cx,cy-195);ctx.moveTo(cx-60,cy-248);ctx.lineTo(cx+60,cy-248);ctx.stroke();
+// wall art
+ctx.fillStyle='#f4d18e';ctx.fillRect(cx-235,cy-260,66,54);ctx.fillStyle='#e58a91';ctx.fillRect(cx-227,cy-252,50,38);ctx.fillStyle='#fff1d2';ctx.fillRect(cx+170,cy-248,58,48);ctx.fillStyle='#75b7ae';ctx.fillRect(cx+178,cy-240,42,32);
+// furniture in the room
+sofa(-105,70);table(15,100);plant(-245,45);plant(245,-35);
+let p=isoPoint(170,-125);ctx.fillStyle='#8b644b';ctx.fillRect(p.x-22,p.y-52,44,52);ctx.fillStyle='#f2bd78';ctx.fillRect(p.x-18,p.y-47,36,38);ctx.fillStyle='#fff0cc';ctx.fillRect(p.x-13,p.y-41,26,5);ctx.fillStyle='#8b644b';ctx.fillRect(p.x-25,p.y-55,50,7);
 npcs.forEach(n=>person(n.x-player.x,n.y-player.y,n.color,n.name));person(0,0,'#e87991','TOI',true);
 }function draw(){playerScreenX=-iso(player.x,player.y).x;playerScreenY=-iso(player.x,player.y).y;world();requestAnimationFrame(draw)}draw();
 function save(){localStorage.setItem('civora-save',JSON.stringify({x:player.x,y:player.y,xp,money,level,completed,parcels,met}))}
@@ -63,6 +67,6 @@ const dx=(sx/.72+sy/.38)/2,dy=(sy/.38-sx/.72)/2;
 destination={x:player.x+dx,y:player.y+dy};markerPulse=0;
 });
 function move(){let dx=0,dy=0;if(destination){dx=destination.x-player.x;dy=destination.y-player.y;let d=Math.hypot(dx,dy);if(d<4){player.x=destination.x;player.y=destination.y;destination=null}else{player.x+=dx/d*Math.min(3.3,d);player.y+=dy/d*Math.min(3.3,d)}}if(keys.a||keys.arrowleft)player.x-=2.7;if(keys.d||keys.arrowright)player.x+=2.7;if(keys.w||keys.arrowup)player.y-=2.7;if(keys.s||keys.arrowdown)player.y+=2.7;requestAnimationFrame(move)}move();update();
-document.getElementById('hint').textContent='Appuie sur le sol pour te déplacer. Approche un personnage puis appuie sur INTERAGIR.';
+document.getElementById('hint').textContent='Bienvenue dans ton appart lounge ! Appuie sur le sol pour te déplacer.';
 })();
 </script></body></html>
