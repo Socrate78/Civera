@@ -2,6 +2,7 @@
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
 import { buildMiami, districtAt, T, W, H, FLOOR } from './miami.js';
+import { openCreator } from './creator.js';
 import { makeSheet, FW, FH, FRAMES, DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS } from './habbo.js';
 import { groundCanvas, GP, facadeCanvases, shopCanvases, FU, FF, FT_W, FT_H, palmCanvas, lampCanvas, lampGlowCanvas, parasolCanvas, signCanvas, COLORS, SP, shade } from './textures.js';
 
@@ -203,8 +204,8 @@ for (const col of ['rouge', 'bleu', 'jaune', 'menthe']) spriteField(parasolCanva
 
 // ---------- Personnages ----------
 const SPEED = 2.4, STEP = 0.24;   // cases par seconde, distance par image de marche
-const AV_H = FH / 25, AV_W = FW / 25;  // gros personnages façon Habbo (1 texel ≈ 1,6 pixel de rendu)
-const avatarGeo = new THREE.PlaneGeometry(AV_W, AV_H); avatarGeo.translate(0, AV_H / 2 - 1 / 25, 0); avatarGeo.applyQuaternion(CAM_Q);
+const AV_H = FH / 28, AV_W = FW / 28;  // gros personnages façon Habbo
+const avatarGeo = new THREE.PlaneGeometry(AV_W, AV_H); avatarGeo.translate(0, AV_H / 2 - 5 / 28, 0); avatarGeo.applyQuaternion(CAM_Q);
 const shadowGeo = new THREE.CircleGeometry(.45, 12); shadowGeo.rotateX(-Math.PI / 2); shadowGeo.scale(1, 1, .6);
 const shadowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .32, depthWrite: false });
 
@@ -247,9 +248,17 @@ class Avatar {
 }
 
 // joueur : look sauvegardé (ou par défaut)
-const SAVE = 'civora3d-look';
+const SAVE = 'civora3d-save';
 let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { /* rien */ }
-const player = new Avatar(saved || DEFAULT_LOOK, map.spawn.x, map.spawn.y, 'Moi');
+const start = saved && saved.pos && map.nav.inside(saved.pos.x, saved.pos.y) && !map.nav.isStaticBlocked(saved.pos.x, saved.pos.y) ? saved.pos : map.spawn;
+const player = new Avatar(saved ? saved.look : DEFAULT_LOOK, start.x, start.y, saved ? saved.name : '');
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, pos: { x: Math.floor(player.x), y: Math.floor(player.y) } })); } catch (e) { /* stockage plein */ } }
+setInterval(save, 5000); addEventListener('pagehide', save);
+function showName() { document.getElementById('pseudo').textContent = player.name ? '♛ ' + player.name : ''; }
+const editor = first => openCreator({ look: player.look, name: player.name, first, onDone: (look, name) => { player.setLook(look); player.name = name; showName(); save(); } });
+document.getElementById('me').addEventListener('click', () => editor(false));
+showName();
+if (!saved || !saved.name) editor(true);
 
 // passants (PNJ, clairement des habitants : pas de faux joueurs)
 const R = (() => { let s = 99; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();

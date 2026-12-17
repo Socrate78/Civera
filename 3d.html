@@ -18,15 +18,62 @@
   #back{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;padding:9px 13px;font-size:13px;font-weight:800;color:#fff;text-decoration:none}
   #loader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;background:#141a33}
   #loader[hidden]{display:none}
+  /* Éditeur de personnage façon Habbo */
+  #creator{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(10,8,20,.72);padding:10px;box-sizing:border-box}
+  #creator[hidden]{display:none}
+  .crbox{width:min(760px,100%);max-height:100%;overflow:auto;background:#eceae6;color:#1d1a1e;border-radius:16px;border:3px solid #1d1a1e;box-shadow:0 14px 40px rgba(0,0,0,.5);padding:14px;box-sizing:border-box}
+  .crhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .crhead h2{margin:0;font-size:18px;flex:1}
+  .crgrid{display:grid;grid-template-columns:1fr 230px;gap:12px}
+  #crrows{display:flex;flex-direction:column;gap:6px}
+  .crrow{display:flex;justify-content:space-between;align-items:center;padding:4px 6px;border-radius:10px;background:#dcd9d4}
+  .crrow:nth-child(odd){background:#d2cfca}
+  .crpart,.crcol{display:flex;align-items:center;gap:6px}
+  .cricon{display:flex;flex-direction:column;align-items:center;width:112px}
+  .cricon canvas{width:48px;height:48px;background:#fff;border:2px solid #1d1a1e;border-radius:8px;image-rendering:pixelated}
+  .cricon small{font-size:11px;font-weight:700;text-align:center;line-height:1.1;margin-top:2px}
+  .tri{width:30px;height:30px;border-radius:8px;border:2px solid #1d1a1e;background:#fff;font-size:12px;font-weight:900;color:#1d1a1e;padding:0;cursor:pointer}
+  .tri.ghost{display:inline-block;border:0;background:none}
+  .sw{width:46px;height:30px;border:2px solid #1d1a1e;border-radius:8px;display:inline-block}
+  .crside{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  #crprev{width:100%;height:250px;background:linear-gradient(#f7f5f1,#dcd6cc);border:2px solid #1d1a1e;border-radius:12px;image-rendering:pixelated}
+  .crbtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .pill{padding:7px 10px;border-radius:9px;border:2px solid #1d1a1e;background:#fff;font-weight:800;font-size:13px;color:#1d1a1e;cursor:pointer}
+  .pill.on{background:#ffcf4a}
+  #crname{padding:10px;border-radius:9px;border:2px solid #1d1a1e;font-size:15px;font-weight:700}
+  #crgo{padding:12px;border-radius:10px;border:2px solid #1d1a1e;background:linear-gradient(#7ee37e,#3fae4f);font-weight:900;font-size:16px;color:#10301a;cursor:pointer}
+  #crerr{color:#c0302b;font-size:12px;font-weight:700;min-height:14px}
+  #crclose{border:0;background:none;font-size:20px;cursor:pointer}
+  #me{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 122px);width:46px;height:46px;border-radius:12px;font-size:22px;border:1px solid rgba(255,255,255,.15);background:rgba(18,16,28,.8);color:#fff}
+  #pseudo{font-size:12px;color:#c8c0ff;font-weight:700}
+  @media (max-width:640px){.crgrid{grid-template-columns:1fr}.crside{order:-1}#crprev{height:190px}.cricon{width:86px}}
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }</script>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="district">…</span></div>
+<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span></div>
 <a id="back" class="glass" href="./">← Version actuelle</a>
 <div id="mmwrap"><canvas id="mm" width="300" height="300"></canvas></div>
 <div id="zoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
+<button id="me" aria-label="Mon personnage">👕</button>
+<div id="creator" hidden>
+  <div class="crbox">
+    <div class="crhead"><h2>Crée ton personnage</h2><button id="crclose" aria-label="Fermer">✕</button></div>
+    <div class="crgrid">
+      <div id="crrows"></div>
+      <div class="crside">
+        <canvas id="crprev" width="230" height="250"></canvas>
+        <div class="crbtns"><button class="pill" id="crrotl">⟲</button><button class="pill" id="crwalk">Marcher</button><button class="pill" id="crrotr">⟳</button></div>
+        <div class="crbtns"><button class="pill" data-gender="m">Homme</button><button class="pill" data-gender="f">Femme</button></div>
+        <div class="crbtns"><button class="pill" id="crglasses">Lunettes</button><button class="pill" id="crchain">Chaîne</button><button class="pill" id="crrandom">Au hasard</button></div>
+        <input id="crname" maxlength="16" placeholder="Ton pseudo" autocomplete="off">
+        <div id="crerr"></div>
+        <button id="crgo">C'est parti !</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="loader">Construction de Miami…</div>
 <script>
   // Affiche toute erreur de chargement au lieu de rester bloqué sur l'écran de chargement
@@ -36,6 +83,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=2"></script>
+<script type="module" src="js3d/game3d.js?v=3"></script>
 </body>
 </html>
