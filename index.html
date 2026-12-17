@@ -174,7 +174,7 @@ class CivoraScene extends Phaser.Scene{
   face.fillStyle(0x3c302d,1);face.fillRoundedRect(-10,-141,19,7,4);
   face.fillStyle(0x151519,1);face.fillRect(-17,-127,4,12);face.fillRect(13,-127,4,10);
   face.fillStyle(0x5a4136,1);face.fillRect(-8,-137,8,2);face.fillRect(2,-139,6,2);
-  face.fillStyle(0x17171a,1);face.fillTriangle(-15,-131,-7,-139,1,-130);
+  face.fillStyle(0x17171a,1);face.fillPoints([{x:-15,y:-131},{x:-7,y:-139},{x:1,y:-130}],true);
   // Fine clothing highlights and identity tag
   const detail=this.add.graphics();detail.lineStyle(1,0x8293a1,.45);detail.lineBetween(-13,-78,-13,-66);detail.lineBetween(13,-78,13,-66);
   detail.fillStyle(0xe1c48b,1);detail.fillRect(8,-75,4,4);detail.fillStyle(0x111923,1);detail.fillRect(9,-74,2,2);
