@@ -88,11 +88,13 @@ export class WorldScene extends Phaser.Scene {
 
     // Caméra proche, qui suit le joueur
     const tl = toScreen(0, 0), tr = toScreen(W, 0), bl = toScreen(0, H), br = toScreen(W, H);
-    this.cameras.main.setBounds(bl.x - 200, tl.y - 500, tr.x - bl.x + 400, br.y - tl.y + 700);
+    this.worldBounds = [bl.x - 200, tl.y - 500, tr.x - bl.x + 400, br.y - tl.y + 700];
+    this.cameras.main.setBounds(...this.worldBounds);
     this.setupZoom();
     this.fitZoom();
-    this.scale.on('resize', this.fitZoom, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.fitZoom, this));
+    const onResize = () => this.fitZoom();
+    this.scale.on('resize', onResize);
+    this.events.once('shutdown', () => this.scale.off('resize', onResize));
 
     // Eau animée
     this.waterT = 0;
@@ -110,30 +112,26 @@ export class WorldScene extends Phaser.Scene {
   pointerTile(p) { const w = this.cameras.main.getWorldPoint(p.x, p.y), g = toWorld(w.x, w.y); return { x: Math.floor(g.x), y: Math.floor(g.y) }; }
   get dpr() { return this.game.registry.get('dpr') || 1; }
   // Cadrage façon Habbo : un personnage occupe environ 15 % de la hauteur de l'écran.
-  fitZoom() {
+  fitZoom(smooth) {
     const cssW = this.scale.width / this.dpr, cssH = this.scale.height / this.dpr;
     const avatarH = this.humanDef.frameHeight * this.humanDef.scale;
-    let z = (Math.min(cssH, cssW * 1.6) * 0.155) / avatarH;
-    z = Phaser.Math.Clamp(z, 0.5, 1.2);
-    this.cameras.main.setZoom(z * this.userZoom * this.dpr);
-    this.frameCamera(true);
+    // dans une pièce, caméra plus proche (comme une pièce Habbo) ; dehors, un peu plus large pour voir la ville
+    let z = (Math.min(cssH, cssW * 1.6) * (this.inside ? 0.21 : 0.155)) / avatarH;
+    z = Phaser.Math.Clamp(z, 0.5, 1.5) * this.userZoom * this.dpr;
+    const cam = this.cameras.main;
+    if (smooth) cam.zoomTo(z, 380, 'Sine.easeInOut', true); else cam.setZoom(z);
+    this.frameCamera();
   }
-  // Dans un bâtiment : caméra fixe centrée sur la pièce si elle tient à l'écran (comme une pièce Habbo) ; dehors : elle suit le joueur.
-  frameCamera(instant) {
+  // La caméra suit le joueur ; dans un bâtiment, elle reste dans les limites de la pièce (rien d'autre à l'écran).
+  frameCamera() {
     const cam = this.cameras.main, b = this.inside;
     if (this.driving) return;
     if (b) {
-      const z = cam.zoom / this.dpr, cssW = this.scale.width / this.dpr, cssH = this.scale.height / this.dpr;
-      const rw = (b.w + b.d) * 48 * z, rh = ((b.w + b.d) * 24 + 160) * z;
-      if (rw <= cssW * 1.05 && rh <= cssH * 1.05) {
-        const c = toScreen(b.x + b.w / 2, b.y + b.d / 2);
-        cam.stopFollow();
-        if (instant) cam.centerOn(c.x, c.y - 50); else cam.pan(c.x, c.y - 50, 450, 'Sine.easeInOut');
-        this.camFixed = true;
-        return;
-      }
-    }
-    if (this.camFixed || instant) { cam.startFollow(this.player.container, true, 0.1, 0.1, 0, 60); this.camFixed = false; }
+      const wh = (b.plot ? 130 : INTERIORS[b.enter].wallH || 130) + 60;
+      const l = toScreen(b.x, b.y + b.d).x - 30, r = toScreen(b.x + b.w, b.y).x + 30, top = toScreen(b.x, b.y).y - wh, bot = toScreen(b.x + b.w, b.y + b.d).y + 70;
+      cam.setBounds(l, top, r - l, bot - top);
+    } else cam.setBounds(...this.worldBounds);
+    cam.startFollow(this.player.container, true, 0.12, 0.12, 0, b ? 30 : 60);
   }
   // Zoom joueur : molette, pincement à deux doigts, boutons + / −
   zoomBy(f) {
@@ -276,11 +274,12 @@ export class WorldScene extends Phaser.Scene {
         if (this.isBehind(b, c.x + c.w - .5, c.y + c.d - .5) || this.isBehind(b, c.x, c.y)) { c.ext.setVisible(false); this.hiddenStatic.push(c.ext); }
         else if (c.sx1 > b.sx0 && c.sx0 < b.sx1 && c.sy1 > b.sy0 && c.sy0 < b.sy1 && (c.x >= b.x + b.w || c.y >= b.y + b.d)) { this.tweens.add({ targets: c.ext, alpha: .22, duration: 260 }); this.fadedStatic.push(c.ext); }
       }
-      for (const o of this.objects) if (o.bld !== b.id && this.isBehind(b, o.x + o.w - .5, o.y + o.d - .5)) { o.img.setVisible(false); this.hiddenStatic.push(o.img); }
+      // dans une pièce on ne voit que la pièce : tout le décor extérieur est masqué
+      for (const o of this.objects) if (o.bld !== b.id) { o.img.setVisible(false); this.hiddenStatic.push(o.img); }
     }
     this.applyWeapon(true);
     this.ui.locationChanged(this.locationInfo());
-    if (this.humanDef) this.frameCamera(force);
+    if (this.humanDef) this.fitZoom(!force);
   }
   locationInfo() {
     const b = this.inside;
@@ -390,7 +389,7 @@ export class WorldScene extends Phaser.Scene {
     v.path = []; v.save(); v.rec.world = 1; save();
     const p = this.player; p.x = spot.x + .5; p.y = spot.y + .5; p.place(); p.container.setVisible(true);
     this.driving = null; this.syncOccupants();
-    this.camFixed = true; this.frameCamera(false);
+    this.frameCamera();
     this.ui.driveBar(null);
   }
   driveTo(t) {
@@ -681,8 +680,8 @@ export class WorldScene extends Phaser.Scene {
     this.updateInside();
     if (this.inside) { // personnages et véhicules cachés derrière les murs de la pièce où l'on se trouve
       const b = this.inside;
-      for (const a of this.npcs) a.container.setVisible(!this.isBehind(b, a.x, a.y));
-      for (const v of [...this.vehicles, ...this.traffic]) v.img.setVisible(!this.isBehind(b, v.x, v.y));
+      for (const a of this.npcs) a.container.setVisible(buildingAt(this.world, a.tileX, a.tileY) === b);
+      for (const v of [...this.vehicles, ...this.traffic]) v.img.setVisible(false);
     } else if (this.hadInside !== this.inside) {
       for (const a of this.npcs) a.container.setVisible(true);
       for (const v of [...this.vehicles, ...this.traffic]) v.img.setVisible(true);

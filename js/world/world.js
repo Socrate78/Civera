@@ -161,12 +161,16 @@ export const INTERIORS = {
       { type: 'lamp', x: 5, y: 5 }, { type: 'lamp', x: 9, y: 8 }, { type: 'lamp', x: 4, y: 7 },
       { type: 'sofa', x: 1, y: 8, back: 'west', w: 1, d: 2 }, { type: 'coffee_table', x: 2, y: 8, w: 1, d: 2 }, { type: 'sofa', x: 3, y: 8, back: 'east', w: 1, d: 2 },
       { type: 'sofa3', x: 10, y: 8, back: 'north' }, { type: 'coffee_table', x: 10, y: 9, w: 3, d: 1 }, { type: 'sofa3', x: 10, y: 10, back: 'south' },
-      { type: 'plant', x: 13, y: 7 }, { type: 'plant', x: 0, y: 11 }
+      { type: 'plant', x: 13, y: 7 }, { type: 'plant', x: 0, y: 11 },
+      { type: 'plant', x: 13, y: 4 }, { type: 'plant', x: 13, y: 11 }, { type: 'plant', x: 0, y: 9 }, { type: 'plant', x: 5, y: 11 }, { type: 'plant', x: 8, y: 11 }
     ],
     npcs: [
       { id: 'yanis', name: 'Yanis', look: { skin: 'clair', hair: 'brun', top: 'gris', bottom: 'jean' }, x: 4, y: 2, facing: 'south', role: 'meet' },
       { id: 'lyes', name: 'Lyes', look: { skin: 'cuivre', hair: 'noir', top: 'beige', bottom: 'beige' }, x: 0, y: 2, facing: 'east', role: 'cafe' },
       { id: 'marco', name: 'Marco · Réception', look: { skin: 'mat', hair: 'chatain', top: 'rouge', bottom: 'noir' }, x: 11, y: 1, facing: 'south', role: 'parcel' },
+      { id: 'nora', name: 'Nora', look: { skin: 'clair', hair: 'blond', top: 'blanc', bottom: 'blanc' }, x: 12, y: 6, facing: 'west', role: 'wander' },
+      { id: 'karim', name: 'Karim', look: { skin: 'brun', hair: 'noir', top: 'noir', bottom: 'noir' }, x: 6, y: 3, facing: 'south', role: 'wander' },
+      { id: 'ines', name: 'Inès', look: { skin: 'mat', hair: 'chatain', top: 'beige', bottom: 'beige' }, x: 5, y: 9, facing: 'east', role: 'wander' },
       { id: 'ryan', name: 'Ryan', look: { skin: 'brun', hair: 'noir', top: 'blanc', bottom: 'blanc' }, x: 7, y: 9, facing: 'west', role: 'wander' }
     ],
     lift: { u0: 6.15, u1: 7.85 }
@@ -351,11 +355,13 @@ function paintInterior(ctx, b, def, plotRec) {
   // épaisseur des murs sur la tranche (effet « maquette » façon Habbo)
   poly(ctx, [P(b.x, b.y, wh), P(b.x + b.w, b.y, wh), P(b.x + b.w, b.y - .12, wh), P(b.x - .12, b.y - .12, wh), P(b.x - .12, b.y + b.d, wh), P(b.x, b.y + b.d, wh)], shade(Wl.R, .55));
   if (b.enter === 'hotel') {
-    for (const [wall, u0, u1] of [['R', .5, 4.6], ['R', 9.4, 13.4], ['L', 6.6, 11.4]]) paintCityWindow(ctx, wall, u0, u1, 46, wh - 16, {});
+    for (const [wall, u0, u1] of [['R', .5, 4.6], ['L', 6.6, 11.4]]) paintCityWindow(ctx, wall, u0, u1, 46, wh - 16, {});
+    hotelCrownSign(ctx, wh);
     wallRect(ctx, 'L', .2, 5.9, 38, wh - 10, '#3a2318');
     paintElevator(ctx, 6.15, 7.85, wh);
     onWall(ctx, 'L', 4.6, 112); ctx.font = 'italic 700 34px Georgia, serif'; ctx.shadowColor = '#ff8a2a'; ctx.shadowBlur = 16; ctx.fillStyle = '#ffd59a'; ctx.fillText('Café', 0, 0); ctx.shadowBlur = 0; resetWall(ctx);
     sconces(ctx, [['R', 5.6], ['R', 8.4], ['L', 6.2]]);
+    wallGreenery(ctx, 'R', 0, 5.9, wh, 11); wallGreenery(ctx, 'R', 8.3, b.w, wh, 12); wallGreenery(ctx, 'L', 0, b.d, wh, 13);
   } else if (b.enter === 'gunshop') {
     onWall(ctx, 'R', 1.4, 112); ctx.font = '900 28px Impact, "Arial Black", sans-serif'; ctx.shadowColor = '#ff2a3a'; ctx.shadowBlur = 18; ctx.fillStyle = '#ff8a94'; ctx.fillText('LE CALIBRE', 0, 0); ctx.shadowBlur = 0; resetWall(ctx);
     wallRect(ctx, 'L', 1, 5, 46, 118, '#3a3b40', '#1a1a1e', 2);
@@ -375,7 +381,7 @@ function paintInterior(ctx, b, def, plotRec) {
 
 // Murs avant bas (visibles quand on est à l'intérieur), avec l'ouverture de la porte.
 function paintStub(ctx, b) {
-  const hgt = 16, col = '#e9e3da', top = '#f7f3ee';
+  const hgt = 16, night = b.enter === 'hotel', col = night ? '#2a2430' : '#e9e3da', top = night ? '#c99a3c' : '#f7f3ee';
   const seg = (pts) => poly(ctx, pts, col, 'rgba(0,0,0,.25)');
   const door = b.door;
   for (let i = 0; i < b.w; i++) {
@@ -388,6 +394,121 @@ function paintStub(ctx, b) {
     if (door && door.side === 'east' && door.at === y) continue;
     seg([P(x, y), P(x, y + 1), P(x, y + 1, hgt), P(x, y, hgt)]); poly(ctx, [P(x, y, hgt), P(x, y + 1, hgt), P(x - .12, y + 1, hgt), P(x - .12, y, hgt)], top);
   }
+}
+
+// Sol du lobby : marbre sombre brillant, reflets des fenêtres, flaques de lumière dorée, tapis rouge.
+function paintHotelFloor(ctx, b, cp) {
+  const R = rng(77);
+  for (let j = 0; j < b.d; j++) for (let i = 0; i < b.w; i++) {
+    const x = b.x + i, y = b.y + j;
+    poly(ctx, [P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)], (i + j) % 2 ? '#2e2a34' : '#36313d', 'rgba(232,192,120,.13)', 1);
+    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 2; k++) { const a = P(x + R(), y + R()), c = P(x + R(), y + R()), m = P(x + R(), y + R()); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(m.x, m.y, c.x, c.y); ctx.stroke(); }
+  }
+  const pts = [P(b.x, b.y), P(b.x + b.w, b.y), P(b.x + b.w, b.y + b.d), P(b.x, b.y + b.d)];
+  ctx.save(); ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
+  // reflets violets des baies vitrées
+  for (const [wall, u0, u1] of [['R', .5, 4.6], ['L', 6.6, 11.4]]) {
+    const A = wall === 'R' ? P(b.x + (u0 + u1) / 2, b.y) : P(b.x, b.y + (u0 + u1) / 2), B2 = wall === 'R' ? P(b.x + (u0 + u1) / 2, b.y + 5) : P(b.x + 5, b.y + (u0 + u1) / 2);
+    const g = ctx.createLinearGradient(A.x, A.y, B2.x, B2.y); g.addColorStop(0, 'rgba(150,80,190,.30)'); g.addColorStop(1, 'rgba(150,80,190,0)');
+    const q = wall === 'R' ? [P(b.x + u0, b.y), P(b.x + u1, b.y), P(b.x + u1, b.y + 5), P(b.x + u0, b.y + 5)] : [P(b.x, b.y + u0), P(b.x, b.y + u1), P(b.x + 5, b.y + u1), P(b.x + 5, b.y + u0)];
+    poly(ctx, q, g);
+  }
+  // flaques de lumière : lampadaires, appliques, fontaine, réception, café
+  const pool = (x, y, r, col) => { const c = P(x, y), g = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.save(); ctx.translate(c.x, c.y); ctx.scale(1, .55); ctx.translate(-c.x, -c.y); ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 7); ctx.fill(); ctx.restore(); };
+  for (const f of INTERIORS.hotel.furniture) if (f.type === 'lamp') pool(b.x + f.x + .5, b.y + f.y + .5, 190, 'rgba(255,186,90,.34)');
+  pool(b.x + 10, b.y + 6, 230, 'rgba(70,210,255,.30)');
+  pool(b.x + 11.5, b.y + 3.2, 200, 'rgba(255,190,100,.22)');
+  pool(b.x + 2, b.y + 2.5, 220, 'rgba(255,150,70,.22)');
+  pool(b.x + 7, b.y + .8, 170, 'rgba(255,210,140,.20)');
+  // brillance du marbre
+  for (let k = 0; k < 22; k++) { const c = P(b.x + R() * b.w, b.y + R() * b.d); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 40 + R() * 40, 3 + R() * 3, -.46, 0, 7); ctx.fill(); }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
+  // tapis rouge bordé d'or
+  const x0 = b.x + cp.x0, x1 = b.x + cp.x1, y0 = b.y, y1 = b.y + b.d;
+  poly(ctx, [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], '#8e1525');
+  poly(ctx, [P(x0 + .3, y0), P(x1 - .3, y0), P(x1 - .3, y1), P(x0 + .3, y1)], '#a01a2c');
+  poly(ctx, [P(x0 + .08, y0), P(x1 - .08, y0), P(x1 - .08, y1), P(x0 + .08, y1)], null, '#e0b04a', 2.5);
+  poly(ctx, [P(x0 + .16, y0), P(x1 - .16, y0), P(x1 - .16, y1), P(x0 + .16, y1)], null, 'rgba(224,176,74,.5)', 1);
+}
+
+// Végétation suspendue en haut des murs (lianes et feuillages)
+function wallGreenery(ctx, wall, u0, u1, wh, seed) {
+  const R = rng(seed), greens = ['#1d4f26', '#2a6b30', '#3a8a38', '#4fa346', '#24602b'];
+  for (let u = u0; u < u1; u += .16) {
+    const drop = R() * 26;
+    for (let k = 0; k < 6; k++) {
+      onWall(ctx, wall, u + R() * .2, wh - 2 - R() * (8 + drop));
+      ctx.fillStyle = greens[Math.floor(R() * greens.length)];
+      ctx.beginPath(); ctx.ellipse(0, 0, 6 + R() * 5, 3 + R() * 2.5, R() * 3, 0, 7); ctx.fill();
+    }
+    if (R() < .35) { // liane qui pend
+      const len = 20 + R() * 40; onWall(ctx, wall, u + .08, wh - 6);
+      ctx.strokeStyle = '#2a6b30'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(4, len / 2, 0, len); ctx.stroke();
+      for (let v = 6; v < len; v += 7) { ctx.fillStyle = greens[Math.floor(R() * 5)]; ctx.beginPath(); ctx.ellipse((v / 7 % 2 ? 3 : -3), v, 4, 2.2, .6, 0, 7); ctx.fill(); }
+    }
+  }
+  resetWall(ctx);
+}
+
+// Enseigne lumineuse CIVORA HOTEL avec couronne, sur le mur de droite
+function hotelCrownSign(ctx, wh) {
+  wallRect(ctx, 'R', 9.25, 13.55, 34, wh - 6, '#16111c');
+  for (let u = 9.5; u < 13.4; u += .45) wallRect(ctx, 'R', u, u + .018, 38, wh - 10, 'rgba(217,169,68,.16)');
+  wallRect(ctx, 'R', 9.25, 13.55, 34, 37, '#c99a3c'); wallRect(ctx, 'R', 9.25, 13.55, wh - 10, wh - 6, '#c99a3c');
+  wallRect(ctx, 'R', 9.25, 9.3, 34, wh - 6, '#c99a3c'); wallRect(ctx, 'R', 13.5, 13.55, 34, wh - 6, '#c99a3c');
+  onWall(ctx, 'R', 11.4, 98);
+  const gold = ctx.createLinearGradient(0, -50, 0, 40); gold.addColorStop(0, '#fff4c8'); gold.addColorStop(.5, '#f2c25a'); gold.addColorStop(1, '#c4862a');
+  ctx.shadowColor = '#ffae3a'; ctx.shadowBlur = 22; ctx.fillStyle = gold;
+  // couronne
+  ctx.beginPath(); ctx.moveTo(-26, -12); ctx.lineTo(-30, -40); ctx.lineTo(-15, -26); ctx.lineTo(0, -48); ctx.lineTo(15, -26); ctx.lineTo(30, -40); ctx.lineTo(26, -12); ctx.closePath(); ctx.fill();
+  ctx.fillRect(-27, -11, 54, 6);
+  for (const [x, y] of [[-30, -42], [0, -51], [30, -42]]) { ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '900 40px Georgia, "Times New Roman", serif'; ctx.fillText('CIVORA', 0, 30);
+  ctx.shadowBlur = 10; ctx.font = '700 15px Georgia, serif'; ctx.fillText('— H O T E L —', 0, 50);
+  ctx.shadowBlur = 0; ctx.textAlign = 'start'; resetWall(ctx);
+}
+
+// Éclairage d'une pièce : voile sombre autour (on ne voit que la pièce, comme Habbo), et pour le lobby
+// une ambiance de nuit chaude avec des halos lumineux.
+function ensureGlow(scene) {
+  if (scene.textures.exists('fx:glow')) return;
+  const t = scene.textures.createCanvas('fx:glow', 128, 128), c = t.getContext();
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128); t.refresh();
+}
+function roomLighting(scene, b, wh) {
+  const objs = [];
+  const Ct = P(b.x, b.y, wh + 40), Rt = P(b.x + b.w, b.y, wh + 40), Rf = P(b.x + b.w, b.y, 0), Ff = P(b.x + b.w, b.y + b.d, 0), Lf = P(b.x, b.y + b.d, 0), Lt = P(b.x, b.y + b.d, wh + 40);
+  const hole = [{ x: Ct.x, y: Ct.y - 30 }, { x: Rt.x + 14, y: Rt.y }, { x: Rf.x + 14, y: Rf.y + 16 }, { x: Ff.x, y: Ff.y + 22 }, { x: Lf.x - 14, y: Lf.y + 16 }, { x: Lt.x - 14, y: Lt.y }];
+  const cx = (Rf.x + Lf.x) / 2, cy = (Ct.y + Ff.y) / 2, K = 80;
+  const veil = scene.add.graphics().setDepth(1e9);
+  veil.fillStyle(0x07060b, 1);
+  for (let i = 0; i < 6; i++) {
+    const a = hole[i], c = hole[(i + 1) % 6];
+    veil.fillPoints([a, c, { x: cx + (c.x - cx) * K, y: cy + (c.y - cy) * K }, { x: cx + (a.x - cx) * K, y: cy + (a.y - cy) * K }], true);
+  }
+  objs.push(veil);
+  if (b.enter === 'hotel') {
+    ensureGlow(scene);
+    const shade2 = scene.add.graphics().setDepth(8e8).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    shade2.fillStyle(0xcdbdb0, 1).fillPoints(hole, true); objs.push(shade2);
+    const glow = (x, y, z, tint, sc, a, pulse) => {
+      const p = P(x, y, z), g = scene.add.image(p.x, p.y, 'fx:glow').setTint(tint).setScale(sc).setAlpha(a).setBlendMode(Phaser.BlendModes.ADD).setDepth(9e8);
+      if (pulse) scene.tweens.add({ targets: g, alpha: a * .6, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      objs.push(g);
+    };
+    for (const f of INTERIORS.hotel.furniture) if (f.type === 'lamp') { glow(b.x + f.x + .5, b.y + f.y + .5, 138, 0xffc46a, .9, .75); glow(b.x + f.x + .5, b.y + f.y + .5, 120, 0xff9a40, 2.6, .25); }
+    for (const [w, u] of [['R', 5.6], ['R', 8.4], ['L', 6.2]]) glow(w === 'R' ? b.x + u : b.x, w === 'R' ? b.y : b.y + u, 132, 0xffd08a, 1.4, .5);
+    glow(b.x + 10, b.y + 6, 60, 0x46d8ff, 3.2, .38, true); glow(b.x + 10, b.y + 6, 95, 0x9ff0ff, 1.1, .5, true);
+    glow(b.x + 11.4, b.y, 98, 0xffa83a, 4.2, .28, true);
+    glow(b.x, b.y + 4.6, 112, 0xff8a2a, 2.4, .3);
+    glow(b.x + 11.5, b.y + 3, 70, 0xffc070, 2.2, .18);
+  }
+  return objs;
 }
 
 // ---------- Construction du monde dans la scène ----------
@@ -417,11 +538,7 @@ export function buildWorld(scene, manifest) {
   world.blit = blit;
   // tapis rouge de l'hôtel (décor peint au sol)
   const hotel = BUILDINGS.find(b => b.id === 'hotel'), cp = INTERIORS.hotel.carpet;
-  const carpetKey = bake(scene, 'hotel:carpet', { x: toScreen(hotel.x, hotel.y + hotel.d).x - 10, y: toScreen(hotel.x, hotel.y).y - 10, w: (hotel.w + hotel.d) * 48 + 20, h: (hotel.w + hotel.d) * 24 + 20 }, ctx => {
-    const x0 = hotel.x + cp.x0, x1 = hotel.x + cp.x1, y0 = hotel.y, y1 = hotel.y + hotel.d;
-    poly(ctx, [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], '#8e1525');
-    poly(ctx, [P(x0 + .12, y0), P(x1 - .12, y0), P(x1 - .12, y1), P(x0 + .12, y1)], null, '#d9a944', 2);
-  });
+  const carpetKey = bake(scene, 'hotel:floor', { x: toScreen(hotel.x, hotel.y + hotel.d).x - 10, y: toScreen(hotel.x, hotel.y).y - 10, w: (hotel.w + hotel.d) * 48 + 20, h: (hotel.w + hotel.d) * 24 + 20 }, ctx => paintHotelFloor(ctx, hotel, cp));
   world.carpet = scene.add.image(carpetKey.x, carpetKey.y, carpetKey.key).setOrigin(0).setDepth(-999000);
 
   // bâtiments
@@ -458,11 +575,13 @@ export function buildWorld(scene, manifest) {
         const L = P(b.x, b.y + b.d, wh - 2), C = P(b.x, b.y, wh - 2), R = P(b.x + b.w, b.y, wh - 2);
         g.fillStyle(0x0c0a12, 1).fillPoints([{ x: L.x - 600, y: L.y + 200 }, L, C, R, { x: R.x + 600, y: R.y + 200 }, { x: R.x + 600, y: C.y - 1400 }, { x: L.x - 600, y: C.y - 1400 }], true);
         B.backdrop = g;
+        B.light = roomLighting(scene, b, def.wallH || 130);
       };
       B.close = () => {
         if (!B.walls) return;
         for (const k of ['walls', 'stub']) { const key = B[k].texture.key; B[k].destroy(); B[k] = null; if (scene.textures.exists(key)) scene.textures.remove(key); }
         B.backdrop.destroy(); B.backdrop = null;
+        for (const o of B.light) o.destroy(); B.light = null;
       };
       B.sx0 = sx0; B.sx1 = sx1; B.sy0 = sy0; B.sy1 = sy1;
       // murs : bords bloqués sauf la porte (verrouillée si parcelle non possédée)
