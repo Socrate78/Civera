@@ -118,15 +118,71 @@ class CivoraScene extends Phaser.Scene{
  }
  makeAvatar(name,x,y,color,isPlayer=false){
   const p=iso(x,y),c=this.add.container(p.x,p.y);c.grid={x,y};c.isPlayer=isPlayer;
-  const sh=this.add.ellipse(0,0,42,15,0x08111b,.4);const legs=this.add.graphics();legs.fillStyle(0x283748,1);legs.fillRoundedRect(-13,-24,10,25,3);legs.fillRoundedRect(3,-24,10,25,3);legs.fillStyle(0xd1a27e,1);legs.fillRect(-13,-3,10,4);legs.fillRect(3,-3,10,4);
-  const body=this.add.graphics();body.fillStyle(color,1);body.fillRoundedRect(-17,-53,34,32,7);body.fillStyle(0xf2d6b7,1);body.fillRoundedRect(-17,-53,34,5,2);body.fillStyle(0xe0b28a,1);body.fillRoundedRect(-22,-48,6,18,3);body.fillRoundedRect(16,-48,6,18,3);
-  const head=this.add.graphics();head.fillStyle(0xd8a982,1);head.fillRoundedRect(-12,-79,24,25,7);head.fillStyle(0x49352f,1);head.fillRoundedRect(-13,-83,26,10,5);head.fillRect(-13,-77,4,9);head.fillRect(9,-77,4,9);head.fillStyle(0x302b2a,1);head.fillRect(-6,-69,3,3);head.fillRect(4,-69,3,3);head.fillStyle(0x995d50,1);head.fillRect(-2,-61,5,2);
-
-  // Pixel-art inspired layered face, hair, outfit details and nameplate.
-  const detail=this.add.graphics();detail.fillStyle(0xffffff,.16);detail.fillRoundedRect(-12,-49,5,22,2);detail.fillStyle(0x172536,.55);detail.fillRect(-10,-31,20,3);detail.fillStyle(0xe8c99a,1);detail.fillRect(-7,-44,14,2);detail.fillStyle(0x26384b,1);detail.fillRect(-12,-4,9,3);detail.fillRect(4,-4,9,3);
-  const label=this.add.text(0,-104,name,{fontFamily:'Arial',fontSize:'10px',fontStyle:'bold',color:'#fff4df',backgroundColor:'#101d2be8',padding:{x:9,y:5},stroke:'#d7b780',strokeThickness:1}).setOrigin(.5);
-
-  c.add([sh,legs,body,detail,head,label]);c.setDepth((x+y)*10+20);c.setSize(42,94);this.tweens.add({targets:body,y:-1,duration:900+Math.random()*300,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});return c;
+  // Original layered isometric character artwork: silhouette, clothing, face and accessories.
+  const shadow=this.add.ellipse(0,1,58,19,0x07111b,.48);
+  const legs=this.add.graphics();
+  legs.fillStyle(0x101923,1);legs.fillRoundedRect(-15,-39,13,31,5);legs.fillRoundedRect(3,-39,13,31,5);
+  legs.fillStyle(0x273342,1);legs.fillRoundedRect(-14,-37,10,23,4);legs.fillRoundedRect(4,-37,10,23,4);
+  legs.fillStyle(0x090f17,1);legs.fillRoundedRect(-18,-12,19,10,4);legs.fillRoundedRect(1,-12,19,10,4);
+  legs.fillStyle(0x7d8992,1);legs.fillRect(-15,-5,13,2);legs.fillRect(4,-5,13,2);
+  legs.fillStyle(0xffffff,.72);legs.fillRect(-15,-3,13,2);legs.fillRect(4,-3,13,2);
+  legs.fillStyle(0x050a10,1);legs.fillRect(-18,-13,4,5);legs.fillRect(15,-13,4,5);
+  const outfit=this.add.graphics();
+  // Jacket silhouette and hood
+  outfit.fillStyle(0x080e16,1);outfit.fillRoundedRect(-22,-91,44,55,10);
+  outfit.fillStyle(0x1d2937,1);outfit.fillRoundedRect(-19,-88,38,49,8);
+  outfit.fillStyle(0x303d4b,1);outfit.fillRoundedRect(-18,-87,9,43,5);
+  outfit.fillStyle(0x111a25,1);outfit.fillRoundedRect(-5,-87,10,47,3);
+  outfit.fillStyle(0x0a111a,1);outfit.fillRoundedRect(8,-87,10,43,5);
+  // Hood framing the neck
+  outfit.fillStyle(0x070d15,1);outfit.fillRoundedRect(-15,-99,30,22,10);
+  outfit.fillStyle(0x263342,1);outfit.fillRoundedRect(-11,-96,22,16,8);
+  outfit.fillStyle(0x101925,1);outfit.fillRoundedRect(-8,-92,16,15,6);
+  // Arms, cuffs and hands
+  outfit.fillStyle(0x101923,1);outfit.fillRoundedRect(-28,-83,12,39,6);outfit.fillRoundedRect(16,-83,12,39,6);
+  outfit.fillStyle(0x344251,1);outfit.fillRoundedRect(-27,-80,5,26,3);outfit.fillRoundedRect(22,-80,5,26,3);
+  outfit.fillStyle(0x080f18,1);outfit.fillRoundedRect(-29,-49,14,7,3);outfit.fillRoundedRect(15,-49,14,7,3);
+  outfit.fillStyle(0xc58e6b,1);outfit.fillRoundedRect(-27,-44,11,13,5);outfit.fillRoundedRect(16,-44,11,13,5);
+  // Jacket panels, seams, zip, pockets and metallic details
+  outfit.lineStyle(1,0x536273,.9);outfit.lineBetween(-17,-82,-17,-43);outfit.lineBetween(17,-82,17,-43);
+  outfit.lineStyle(2,0x070c12,1);outfit.lineBetween(0,-86,0,-39);
+  outfit.lineStyle(1,0xb7c2ca,.9);outfit.lineBetween(1,-84,1,-43);
+  outfit.fillStyle(0x9caab5,1);outfit.fillRect(-1,-82,3,3);outfit.fillRect(-1,-48,3,3);
+  outfit.lineStyle(1,0x8493a0,.8);outfit.lineBetween(-16,-59,-6,-55);outfit.lineBetween(7,-55,17,-59);
+  outfit.lineStyle(1,0x070d15,1);outfit.strokeRoundedRect(-17,-61,10,10,2);outfit.strokeRoundedRect(7,-61,10,10,2);
+  outfit.fillStyle(0xe2c27d,1);outfit.fillRect(-13,-57,2,2);
+  outfit.fillStyle(0x718493,1);outfit.fillRect(11,-57,2,2);
+  // Neck and face
+  const face=this.add.graphics();
+  face.fillStyle(0x9d674e,1);face.fillRoundedRect(-7,-104,14,13,4);
+  face.fillStyle(0xd6a17d,1);face.fillRoundedRect(-15,-127,30,30,9);
+  face.fillStyle(0xe8b894,1);face.fillRoundedRect(-12,-124,10,20,5);
+  face.fillStyle(0xb9785c,1);face.fillRoundedRect(9,-117,4,10,2);
+  // ears
+  face.fillStyle(0xc78d6b,1);face.fillRoundedRect(-18,-117,5,9,3);face.fillRoundedRect(13,-117,5,9,3);
+  // Eyes, brows, nose, mouth and beard
+  face.fillStyle(0x38251f,1);face.fillRect(-10,-117,7,2);face.fillRect(4,-117,7,2);
+  face.fillStyle(0x171b20,1);face.fillRect(-9,-113,4,3);face.fillRect(5,-113,4,3);
+  face.fillStyle(0xffffff,.9);face.fillRect(-8,-113,1,1);face.fillRect(6,-113,1,1);
+  face.fillStyle(0xa86d55,1);face.fillRect(-1,-111,3,7);
+  face.fillStyle(0x49332b,1);face.fillRoundedRect(-11,-105,22,12,5);
+  face.fillStyle(0x6a4537,1);face.fillRoundedRect(-8,-104,16,7,4);
+  face.fillStyle(0xd58f70,1);face.fillRect(-3,-102,6,2);
+  // Hair: textured swept top and fade
+  face.fillStyle(0x17171a,1);face.fillRoundedRect(-17,-137,34,19,9);
+  face.fillStyle(0x282328,1);face.fillRoundedRect(-15,-141,29,15,8);
+  face.fillStyle(0x3c302d,1);face.fillRoundedRect(-10,-141,19,7,4);
+  face.fillStyle(0x151519,1);face.fillRect(-17,-127,4,12);face.fillRect(13,-127,4,10);
+  face.fillStyle(0x5a4136,1);face.fillRect(-8,-137,8,2);face.fillRect(2,-139,6,2);
+  face.fillStyle(0x17171a,1);face.fillTriangle(-15,-131,-7,-139,1,-130);
+  // Fine clothing highlights and identity tag
+  const detail=this.add.graphics();detail.lineStyle(1,0x8293a1,.45);detail.lineBetween(-13,-78,-13,-66);detail.lineBetween(13,-78,13,-66);
+  detail.fillStyle(0xe1c48b,1);detail.fillRect(8,-75,4,4);detail.fillStyle(0x111923,1);detail.fillRect(9,-74,2,2);
+  const label=this.add.text(0,-155,name,{fontFamily:'Arial',fontSize:'11px',fontStyle:'bold',color:'#ffffff',backgroundColor:'#111a25dd',padding:{x:9,y:5},stroke:'#d6b47e',strokeThickness:1}).setOrigin(.5);
+  c.add([shadow,legs,outfit,face,detail,label]);c.setDepth((x+y)*10+20);c.setSize(60,160);
+  this.tweens.add({targets:outfit,y:-1,duration:1050+Math.random()*220,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  this.tweens.add({targets:face,y:-1,duration:1050+Math.random()*220,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  return c;
  }
  moveMarker(x,y){if(this.marker)this.marker.destroy();const p=iso(x,y),g=this.add.graphics();g.lineStyle(3,0xf2d39c,.95);g.strokePoints([{x:p.x,y:p.y-13},{x:p.x+25,y:p.y},{x:p.x,y:p.y+13},{x:p.x-25,y:p.y}],true);g.setDepth(300);this.marker=g;this.tweens.add({targets:g,alpha:.15,duration:500,yoyo:true,repeat:2,onComplete:()=>g.destroy()})}
  makeAmbient(){for(let i=0;i<18;i++){const x=Phaser.Math.Between(-420,420),y=Phaser.Math.Between(-250,260);const s=this.add.circle(x+origin.x,y+origin.y,Phaser.Math.Between(1,2),0xffe6bd,.25).setDepth(250);this.tweens.add({targets:s,y:s.y-Phaser.Math.Between(20,65),alpha:0,duration:Phaser.Math.Between(2200,4200),repeat:-1,delay:Math.random()*1800})}}
