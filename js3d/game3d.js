@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { buildMiami, districtAt, T, W, H, FLOOR } from './miami.js';
 import { openCreator } from './creator.js';
+import { Traffic, makeCar, CAR_TYPES } from './vehicles3d.js';
+import { NavGrid } from '../js/core/pathfinding.js';
 import { makeSheet, FW, FH, FRAMES, DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS } from './habbo.js';
 import { groundCanvas, GP, facadeCanvases, shopCanvases, FU, FF, FT_W, FT_H, palmCanvas, lampCanvas, lampGlowCanvas, parasolCanvas, signCanvas, COLORS, SP, shade } from './textures.js';
 
@@ -252,7 +254,7 @@ const SAVE = 'civora3d-save';
 let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { /* rien */ }
 const start = saved && saved.pos && map.nav.inside(saved.pos.x, saved.pos.y) && !map.nav.isStaticBlocked(saved.pos.x, saved.pos.y) ? saved.pos : map.spawn;
 const player = new Avatar(saved ? saved.look : DEFAULT_LOOK, start.x, start.y, saved ? saved.name : '');
-function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, pos: { x: Math.floor(player.x), y: Math.floor(player.y) } })); } catch (e) { /* stockage plein */ } }
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); } catch (e) { /* stockage plein */ } }
 setInterval(save, 5000); addEventListener('pagehide', save);
 function showName() { document.getElementById('pseudo').textContent = player.name ? '♛ ' + player.name : ''; }
 const editor = first => openCreator({ look: player.look, name: player.name, first, onDone: (look, name) => { player.setLook(look); player.name = name; showName(); save(); } });
@@ -276,6 +278,66 @@ for (let k = 0; k < 46; k++) {
   do { x = 134 + Math.floor(R() * 46); y = 10 + Math.floor(R() * 170); if (k > 30) { x = 50 + Math.floor(R() * 55); y = 40 + Math.floor(R() * 120); } } while (!walkable(x, y) && ++tries < 50);
   if (walkable(x, y)) npcs.push(new Avatar(randomLook(), x, y, 'Passant'));
 }
+// ---------- Véhicules : circulation + voiture du joueur ----------
+const traffic = new Traffic(scene, map, 70);
+const isRoad = (x, y) => { const t = map.at(x, y); return t === T.ROAD || t === T.BRIDGE; };
+const roadNav = new NavGrid(W, H);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!isRoad(x, y)) roadNav.block(x, y);
+// voiture personnelle garée sur le trottoir près du joueur (stationnement)
+function curbNear(x0, y0) {
+  for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const x = x0 + dx, y = y0 + dy;
+    if (walkable(x, y) && !isRoad(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => isRoad(x + a, y + b))) return { x, y };
+  }
+  return null;
+}
+const carSave = (saved && saved.car) || null;
+const myCar = { type: carSave ? carSave.type : 'sport', color: carSave ? carSave.color : 'rose', path: [], rot: 0 };
+{ const p = carSave && walkable(carSave.x, carSave.y) ? carSave : curbNear(Math.floor(player.x), Math.floor(player.y)) || { x: Math.floor(player.x) + 1, y: Math.floor(player.y) };
+  myCar.x = p.x + .5; myCar.y = p.y + .5; myCar.rot = carSave ? carSave.rot || 0 : 0; }
+myCar.mesh = makeCar(myCar.type, myCar.color); scene.add(myCar.mesh);
+const placeCar = () => { myCar.mesh.position.set(myCar.x, 0, myCar.y); myCar.mesh.rotation.y = myCar.rot; };
+placeCar();
+let driving = false;
+const carBtn = document.getElementById('carbtn');
+function enterCar() { driving = true; player.mesh.visible = player.shadow.visible = false; player.path = []; carBtn.textContent = '🚶 Descendre'; }
+function leaveCar() {
+  // on se gare sur le trottoir le plus proche
+  const cx = Math.floor(myCar.x), cy = Math.floor(myCar.y);
+  const spot = isRoad(cx, cy) ? curbNear(cx, cy) : { x: cx, y: cy };
+  if (spot) { myCar.x = spot.x + .5; myCar.y = spot.y + .5; placeCar(); }
+  let out = null;
+  for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const x = Math.floor(myCar.x) + dx, y = Math.floor(myCar.y) + dy; if (walkable(x, y)) { out = { x, y }; break; } }
+  out = out || { x: Math.floor(myCar.x), y: Math.floor(myCar.y) };
+  player.x = out.x + .5; player.y = out.y + .5; player.place();
+  driving = false; myCar.path = []; player.mesh.visible = player.shadow.visible = true; carBtn.textContent = '🚗 Monter';
+  save();
+}
+carBtn.addEventListener('click', () => driving ? leaveCar() : enterCar());
+function driveTo(tx, ty) {
+  // case de route la plus proche du point touché
+  let best = null;
+  for (let r = 0; r < 5 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!best && isRoad(tx + dx, ty + dy)) best = { x: tx + dx, y: ty + dy };
+  if (!best) return false;
+  const sx = Math.floor(myCar.x), sy = Math.floor(myCar.y), i = sy * W + sx, was = roadNav.blocked[i];
+  roadNav.blocked[i] = 0;
+  const p = roadNav.findPath(sx, sy, best.x, best.y, 'car', true);
+  roadNav.blocked[i] = was;
+  if (!p) return false;
+  myCar.path = p; marker.position.set(best.x + .5, .04, best.y + .5); marker.visible = true;
+  return true;
+}
+function updateCar(dt) {
+  if (!myCar.path.length) return;
+  const t = myCar.path[0], tx = t.x + .5, ty = t.y + .5, vx = tx - myCar.x, vy = ty - myCar.y, d = Math.hypot(vx, vy);
+  if (traffic.occ.has(t.x + ',' + t.y) && d < 1.05 && d > .5) return;   // attend derrière une voiture
+  const st = 6 * dt;
+  if (d <= st) { myCar.x = tx; myCar.y = ty; myCar.path.shift(); } else { myCar.x += vx / d * st; myCar.y += vy / d * st; }
+  if (d > .01) { const want = Math.atan2(-vy, vx); let diff = want - myCar.rot; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2; myCar.rot += diff * Math.min(1, dt * 10); }
+  placeCar();
+  player.x = myCar.x; player.y = myCar.y;
+}
+
 function wander(a) {
   for (let t = 0; t < 8; t++) {
     const x = Math.floor(a.x) + Math.floor(R() * 21) - 10, y = Math.floor(a.y) + Math.floor(R() * 21) - 10;
@@ -298,7 +360,8 @@ canvas.addEventListener('pointerup', e => {
   if (!down || pinch) { down = null; return; }
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10) {
     const t = tileAt(e.clientX, e.clientY);
-    if (t && walkable(t.x, t.y) && player.walkTo(t.x, t.y)) { marker.position.set(t.x + .5, .04, t.y + .5); marker.visible = true; }
+    if (t && driving) driveTo(t.x, t.y);
+    else if (t && walkable(t.x, t.y) && player.walkTo(t.x, t.y)) { marker.position.set(t.x + .5, .04, t.y + .5); marker.visible = true; }
   }
   down = null;
 });
@@ -313,7 +376,7 @@ const keys = new Set();
 addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 function keyboard() {
-  if (player.path.length > 1) return;
+  if (driving || player.path.length > 1) return;
   let dx = 0, dy = 0;
   if (keys.has('arrowup') || keys.has('z') || keys.has('w')) { dx--; dy--; }
   if (keys.has('arrowdown') || keys.has('s')) { dx++; dy++; }
@@ -353,8 +416,11 @@ const pv = new THREE.Vector3();
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   keyboard();
-  player.update(dt);
-  if (!player.path.length) marker.visible = false;
+  if (driving) { updateCar(dt); if (!myCar.path.length) marker.visible = false; }
+  else { player.update(dt); if (!player.path.length) marker.visible = false; }
+  traffic.update(dt, (x, y) => (Math.floor(player.x) === x && Math.floor(player.y) === y) || (Math.floor(myCar.x) === x && Math.floor(myCar.y) === y));
+  const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
+  carBtn.hidden = !(near || driving);
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
   waterMat.uniforms.uTime.value = now / 1000;
   // caméra : suit le joueur, alignée sur la grille de pixels (pas de scintillement)
@@ -374,4 +440,4 @@ function frame(now) {
 resize();
 document.getElementById('loader').hidden = true;
 requestAnimationFrame(frame);
-window.civora3d = { player, map, npcs, camera, renderer, scene, zoom };
+window.civora3d = { player, map, npcs, camera, renderer, scene, zoom, traffic, myCar, enterCar, leaveCar, driveTo };

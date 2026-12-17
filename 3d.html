@@ -45,6 +45,8 @@
   #crerr{color:#c0302b;font-size:12px;font-weight:700;min-height:14px}
   #crclose{border:0;background:none;font-size:20px;cursor:pointer}
   #me{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 122px);width:46px;height:46px;border-radius:12px;font-size:22px;border:1px solid rgba(255,255,255,.15);background:rgba(18,16,28,.8);color:#fff}
+  #carbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);padding:13px 22px;border-radius:14px;border:2px solid #1d1a1e;background:linear-gradient(#ffd86b,#e0a83a);font-weight:900;font-size:16px;color:#2a1a08}
+  #carbtn[hidden]{display:none}
   #pseudo{font-size:12px;color:#c8c0ff;font-weight:700}
   @media (max-width:640px){.crgrid{grid-template-columns:1fr}.crside{order:-1}#crprev{height:190px}.cricon{width:86px}}
 </style>
@@ -57,6 +59,7 @@
 <div id="mmwrap"><canvas id="mm" width="300" height="300"></canvas></div>
 <div id="zoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
 <button id="me" aria-label="Mon personnage">👕</button>
+<button id="carbtn" hidden>🚗 Monter</button>
 <div id="creator" hidden>
   <div class="crbox">
     <div class="crhead"><h2>Crée ton personnage</h2><button id="crclose" aria-label="Fermer">✕</button></div>
@@ -83,6 +86,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=3"></script>
+<script type="module" src="js3d/game3d.js?v=4"></script>
 </body>
 </html>
