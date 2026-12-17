@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "notes": "Manifeste central des ressources. Voir docs/ASSETS.md pour ajouter des avatars, des animations et des meubles en pixel art.",
+  "avatars": {
+    "sofian": {
+      "label": "Sofian — total noir",
+      "image": "assets/avatars/sofian/sofian-4dir.png",
+      "frameWidth": 256,
+      "frameHeight": 384,
+      "footY": 380,
+      "scale": 0.34,
+      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 },
+      "animations": {}
+    },
+    "npc-beige": {
+      "label": "Survêtement beige",
+      "image": "assets/avatars/npc/beige.png",
+      "frameWidth": 256, "frameHeight": 384, "footY": 380, "scale": 0.34,
+      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 }, "animations": {}
+    },
+    "npc-gris-jean": {
+      "label": "Sweat gris et jean",
+      "image": "assets/avatars/npc/gris-jean.png",
+      "frameWidth": 256, "frameHeight": 384, "footY": 380, "scale": 0.34,
+      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 }, "animations": {}
+    },
+    "npc-groom": {
+      "label": "Veste rouge",
+      "image": "assets/avatars/npc/groom.png",
+      "frameWidth": 256, "frameHeight": 384, "footY": 380, "scale": 0.34,
+      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 }, "animations": {}
+    },
+    "npc-blanc": {
+      "label": "Ensemble clair",
+      "image": "assets/avatars/npc/blanc.png",
+      "frameWidth": 256, "frameHeight": 384, "footY": 380, "scale": 0.34,
+      "directions": { "south": 0, "east": 1, "north": 2, "west": 3 }, "animations": {}
+    }
+  },
+  "outfits": [
+    { "id": "sofian", "avatar": "sofian", "name": "Total noir", "price": 0 },
+    { "id": "npc-beige", "avatar": "npc-beige", "name": "Survêtement beige", "price": 120 },
+    { "id": "npc-gris-jean", "avatar": "npc-gris-jean", "name": "Sweat gris + jean", "price": 90 },
+    { "id": "npc-blanc", "avatar": "npc-blanc", "name": "Ensemble clair", "price": 150 },
+    { "id": "npc-groom", "avatar": "npc-groom", "name": "Veste rouge", "price": 200 }
+  ],
+  "portraits": {
+    "sofian": "assets/avatars/sofian/portrait.png"
+  },
+  "furniture": {}
+}
