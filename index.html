@@ -11,6 +11,15 @@
 #hud{position:fixed;inset:0;padding:calc(env(safe-area-inset-top) + 12px) 13px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
 .top,.bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.brand,.panel,.action{pointer-events:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 14px;box-shadow:0 12px 35px #0006;backdrop-filter:blur(16px)}.brand{font-size:21px;font-weight:1000;letter-spacing:5px;color:var(--gold)}.tag{font-size:9px;letter-spacing:2.4px;color:#9eafbf;margin-top:1px}.level{font-size:11px;font-weight:800;margin-top:9px}.track{height:5px;width:170px;max-width:38vw;border-radius:8px;background:#344253;margin:7px 0 4px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#c2945e,#f4dcae)}.tiny{font-size:9px;color:#9eafbf;letter-spacing:1px}.right{display:flex;align-items:flex-end;flex-direction:column;gap:7px}.stats{font-size:11px;line-height:1.8}.quest{width:min(230px,48vw)}.quest strong{font-size:9px;letter-spacing:1.7px;color:var(--gold)}.questline{font-size:10px;color:#c5d0dc;margin-top:6px}.bottom{align-items:flex-end}.hint{font-size:10px;color:#bdc9d5;max-width:45%;line-height:1.5}.actions{display:flex;gap:7px;pointer-events:auto}.action{border:1px solid #e5c58d80;background:linear-gradient(145deg,#e7c894,#b58a57);color:#18202a;border-radius:9px;padding:11px 13px;font-size:9px;font-weight:950;letter-spacing:1px;box-shadow:0 6px 16px #0005}.action:active{transform:translateY(2px)}.toast{position:fixed;top:24%;left:50%;transform:translate(-50%,-50%);padding:12px 19px;border-radius:10px;background:#172536;border:1px solid var(--gold);color:#f4dcae;font-size:12px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85vw}.toast.show{opacity:1}.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:#050a12c9;backdrop-filter:blur(9px);pointer-events:auto}.modal.open{display:flex}.modalbox{width:min(440px,100%);max-height:80vh;overflow:auto;background:#172536;border:1px solid var(--line);border-radius:15px;padding:20px;box-shadow:0 24px 70px #000a}.modalbox h2{color:var(--gold);margin:0 0 14px}.modalbox p{font-size:13px;line-height:1.6;color:#c7d2de}.close{float:right}.mobile-note{display:none}
 @media(max-width:600px){#hud{padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px)}.panel{padding:9px 10px}.brand{font-size:18px}.track{width:105px}.quest{width:145px}.questline{font-size:9px}.stats{font-size:10px}.action{padding:10px 8px;font-size:8px}.hint{font-size:9px;max-width:38%}}
+
+/* CIVORA premium interface pass */
+#hud{padding:calc(env(safe-area-inset-top) + 15px) 17px calc(env(safe-area-inset-bottom) + 15px);background:radial-gradient(ellipse at 50% 45%,transparent 35%,#050b14a8 100%)}
+.panel{background:linear-gradient(145deg,rgba(24,38,54,.88),rgba(9,17,28,.88));border:1px solid rgba(226,193,137,.42);border-radius:8px;box-shadow:0 16px 42px #02071180,inset 0 1px #ffffff12;backdrop-filter:blur(20px)}
+.brand{font-family:Georgia,serif;font-size:25px;letter-spacing:7px;text-shadow:0 0 24px #d4ae7660}
+.tag{letter-spacing:3.3px}.action{border-radius:5px;background:linear-gradient(180deg,#f1d8a8,#c39a66);box-shadow:0 3px 0 #755536,0 10px 24px #0006;transition:filter .15s,transform .15s}.action:hover{filter:brightness(1.12)}.action:active{transform:translateY(2px);box-shadow:0 1px 0 #755536}
+.quest strong{font-family:Georgia,serif;letter-spacing:2px}.tiny{letter-spacing:1.6px}
+#game canvas{image-rendering:pixelated}
+@media(max-width:600px){#hud{padding:calc(env(safe-area-inset-top) + 9px) 9px calc(env(safe-area-inset-bottom) + 9px)}.brand{font-size:20px;letter-spacing:5px}}
 </style>
 </head>
 <body>
@@ -47,7 +56,7 @@ class CivoraScene extends Phaser.Scene{
  create(){
   window.civoraScene=this;
   this.cameras.main.setBackgroundColor('#111b29');this.cameras.main.setBounds(-1200,-1000,3600,3000);
-  this.drawRoom();this.drawFurniture();
+  this.drawRoom();this.drawFurniture();this.drawArchitecture();
   this.player=this.makeAvatar('TOI',0,1,0x65b6c8,true);
   this.npcs=[this.makeAvatar('LINA',-2,-1,0xe89b78),this.makeAvatar('MILO',3,2,0x77a9d8),this.makeAvatar('COMPT.',-4,2,0xe5c16e)];
   this.target=null;this.path=[];this.cameras.main.startFollow(this.player,false,.08,.08);this.cameras.main.setZoom(Math.min(innerWidth/850,innerHeight/620,1.05));
@@ -57,7 +66,12 @@ class CivoraScene extends Phaser.Scene{
   this.scale.on('resize',()=>this.cameras.main.setZoom(Math.min(innerWidth/850,innerHeight/620,1.05)));
  }
  cartesian(px,py){const x=px-origin.x,y=py-origin.y;return {x:x/TW+y/TH,y:y/TH-x/TW}}
- tile(gx,gy,color,stroke='#ffffff14'){const p=iso(gx,gy);const g=this.add.graphics();g.fillStyle(color,1);g.lineStyle(1,stroke,1);g.beginPath();g.moveTo(p.x,p.y-TH/2);g.lineTo(p.x+TW/2,p.y);g.lineTo(p.x,p.y+TH/2);g.lineTo(p.x-TW/2,p.y);g.closePath();g.fillPath();g.strokePath();g.setDepth((gx+gy)*2)}
+ tile(gx,gy,color,stroke='#ffffff14'){const p=iso(gx,gy);const g=this.add.graphics();g.fillStyle(color,1);g.lineStyle(1,stroke,1);g.beginPath();g.moveTo(p.x,p.y-TH/2);g.lineTo(p.x+TW/2,p.y);g.lineTo(p.x,p.y+TH/2);g.lineTo(p.x-TW/2,p.y);g.closePath();
+  g.fillPath();g.strokePath();
+  // Fine grout, alternating stone grain and subtle bevel highlights.
+  g.lineStyle(1,0xffffff,.055);g.lineBetween(p.x- TW/2+8,p.y,p.x,p.y+TH/2-5);g.lineBetween(p.x,p.y+TH/2-5,p.x+TW/2-8,p.y);
+  g.lineStyle(1,0x0b1722,.13);g.lineBetween(p.x-TW/2+5,p.y+2,p.x,p.y+TH/2-4);
+  g.setDepth((gx+gy)*2)}
  drawRoom(){
   const g=this.add.graphics();g.fillStyle(0x26394a,1);g.fillPoints([{x:origin.x-8*TW,y:origin.y},{x:origin.x,y:origin.y-8*TH},{x:origin.x+8*TW,y:origin.y},{x:origin.x,y:origin.y+8*TH}],true);
   for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++){let c=(x+y)%2?0x405467:0x35495d;if(Math.abs(x)<2&&Math.abs(y)<2)c=0x6d6258;this.tile(x,y,c)}
@@ -72,16 +86,47 @@ class CivoraScene extends Phaser.Scene{
   if(kind==='table'){g.fillStyle(0x9a6748);g.fillRect(p.x-30,p.y-17,7,35);g.fillRect(p.x+23,p.y-17,7,35);g.fillStyle(0xe1b77b);g.fillPoints([{x:p.x,y:p.y-42},{x:p.x+48,y:p.y-20},{x:p.x,y:p.y+2},{x:p.x-48,y:p.y-20}],true);g.fillStyle(0xf5e7c8);g.fillRoundedRect(p.x-9,p.y-36,18,12,4)}
   if(kind==='plant'){g.fillStyle(0x9c674d);g.fillRoundedRect(p.x-13,p.y-20,26,23,4);g.fillStyle(0x4d9b70);g.fillCircle(p.x,p.y-42,18);g.fillCircle(p.x-15,p.y-34,12);g.fillCircle(p.x+15,p.y-34,12);g.fillStyle(0x79bd82);g.fillCircle(p.x+2,p.y-53,8)}
   if(kind==='counter'){g.fillStyle(0x72513f);g.fillRect(p.x-48,p.y-30,96,34);g.fillStyle(0xd0a36d);g.fillPoints([{x:p.x-54,y:p.y-34},{x:p.x,y:p.y-58},{x:p.x+54,y:p.y-34},{x:p.x,y:p.y-10}],true);g.fillStyle(0x243b4c);g.fillRect(p.x-19,p.y-30,38,22)}
+
+  if(kind==='rug'){g.fillStyle(0x263e50,.95);g.fillPoints([{x:p.x,y:p.y-35},{x:p.x+76,y:p.y},{x:p.x,y:p.y+35},{x:p.x-76,y:p.y}],true);g.lineStyle(2,0xcba875,.9);g.strokePoints([{x:p.x,y:p.y-31},{x:p.x+67,y:p.y},{x:p.x,y:p.y+31},{x:p.x-67,y:p.y}],true);g.lineStyle(1,0xead6b4,.5);g.strokePoints([{x:p.x,y:p.y-19},{x:p.x+42,y:p.y},{x:p.x,y:p.y+19},{x:p.x-42,y:p.y}],true)}
+  if(kind==='chair'){g.fillStyle(0x3e596b,1);g.fillRoundedRect(p.x-17,p.y-40,34,32,5);g.fillStyle(0x8c6b4f,1);g.fillRoundedRect(p.x-18,p.y-15,36,13,4);g.fillStyle(0x5a4438,1);g.fillRect(p.x-14,p.y-5,5,20);g.fillRect(p.x+9,p.y-5,5,20)}
   if(kind==='lamp'){g.fillStyle(0xc9a76e);g.fillRect(p.x-3,p.y-68,6,68);g.fillStyle(0xf4d9a1);g.fillPoints([{x:p.x-22,y:p.y-68},{x:p.x+22,y:p.y-68},{x:p.x+12,y:p.y-92},{x:p.x-12,y:p.y-92}],true);g.fillStyle(0xf4d9a1,.12);g.fillCircle(p.x,p.y-66,28)}
  }
- drawFurniture(){this.prop(-4,1,'sofa');this.prop(-1,2,'table');this.prop(4,-2,'plant');this.prop(-5,-3,'plant');this.prop(4,3,'counter');this.prop(2,-4,'lamp');this.prop(-3,-4,'lamp')}
+
+ drawArchitecture(){
+  // Architectural dressing: window bays, framed art, wall lights and reception details.
+  const g=this.add.graphics();
+  const left=iso(-4,-7),right=iso(2,-7);
+  g.fillStyle(0x172b3b,1);g.fillRoundedRect(left.x-68,left.y-126,132,88,5);
+  g.fillStyle(0x9ac4ca,0.22);g.fillRoundedRect(left.x-61,left.y-119,118,74,3);
+  g.lineStyle(4,0xc8ad83,.9);g.strokeRoundedRect(left.x-68,left.y-126,132,88,5);
+  g.lineBetween(left.x-2,left.y-119,left.x-2,left.y-45);g.lineBetween(left.x-61,left.y-82,left.x+57,left.y-82);
+  g.fillStyle(0xd8bd8f,1);g.fillRoundedRect(right.x+60,right.y-118,72,60,3);
+  g.fillStyle(0x355d68,1);g.fillRoundedRect(right.x+66,right.y-112,60,48,2);
+  g.fillStyle(0xe4c18b,1);g.fillCircle(right.x+96,right.y-89,12);
+  g.fillStyle(0xf0d49e,.14);g.fillCircle(right.x+96,right.y-89,32);
+  // Warm wall sconces.
+  for(const [x,y] of [[-6,-7],[1,-7],[7,-3]]){const p=iso(x,y);g.fillStyle(0xe7c58e,.12);g.fillCircle(p.x,p.y-103,35);g.fillStyle(0x9b805b,1);g.fillRoundedRect(p.x-5,p.y-111,10,20,3);g.fillStyle(0xffe6b5,1);g.fillRoundedRect(p.x-8,p.y-115,16,7,3)}
+  // floor inlay and rug under lounge.
+  const p=iso(-2,1);g.fillStyle(0x182d3c,.95);g.fillPoints([{x:p.x,y:p.y-36},{x:p.x+155,y:p.y+39},{x:p.x,y:p.y+114},{x:p.x-155,y:p.y+39}],true);
+  g.lineStyle(2,0xc3a06f,.8);g.strokePoints([{x:p.x,y:p.y-30},{x:p.x+143,y:p.y+39},{x:p.x,y:p.y+108},{x:p.x-143,y:p.y+39}],true);
+  g.lineStyle(1,0xdec69c,.4);g.strokePoints([{x:p.x,y:p.y-17},{x:p.x+116,y:p.y+39},{x:p.x,y:p.y+95},{x:p.x-116,y:p.y+39}],true);
+  this.add.text(iso(0,-6).x,iso(0,-6).y-134,'C I V O R A',{fontFamily:'Georgia',fontSize:'18px',color:'#e6c997',letterSpacing:6}).setOrigin(.5).setDepth(10);
+ }
+ drawFurniture(){
+  this.prop(-4,1,'sofa');this.prop(-1,2,'table');this.prop(4,-2,'plant');this.prop(-5,-3,'plant');this.prop(4,3,'counter');this.prop(2,-4,'lamp');this.prop(-3,-4,'lamp');
+  this.prop(-2,4,'rug');this.prop(1,4,'chair');this.prop(6,0,'plant');this.prop(-6,4,'chair');
+ }
  makeAvatar(name,x,y,color,isPlayer=false){
   const p=iso(x,y),c=this.add.container(p.x,p.y);c.grid={x,y};c.isPlayer=isPlayer;
   const sh=this.add.ellipse(0,0,42,15,0x08111b,.4);const legs=this.add.graphics();legs.fillStyle(0x283748,1);legs.fillRoundedRect(-13,-24,10,25,3);legs.fillRoundedRect(3,-24,10,25,3);legs.fillStyle(0xd1a27e,1);legs.fillRect(-13,-3,10,4);legs.fillRect(3,-3,10,4);
   const body=this.add.graphics();body.fillStyle(color,1);body.fillRoundedRect(-17,-53,34,32,7);body.fillStyle(0xf2d6b7,1);body.fillRoundedRect(-17,-53,34,5,2);body.fillStyle(0xe0b28a,1);body.fillRoundedRect(-22,-48,6,18,3);body.fillRoundedRect(16,-48,6,18,3);
   const head=this.add.graphics();head.fillStyle(0xd8a982,1);head.fillRoundedRect(-12,-79,24,25,7);head.fillStyle(0x49352f,1);head.fillRoundedRect(-13,-83,26,10,5);head.fillRect(-13,-77,4,9);head.fillRect(9,-77,4,9);head.fillStyle(0x302b2a,1);head.fillRect(-6,-69,3,3);head.fillRect(4,-69,3,3);head.fillStyle(0x995d50,1);head.fillRect(-2,-61,5,2);
-  const label=this.add.text(0,-104,name,{fontFamily:'Arial',fontSize:'11px',fontStyle:'bold',color:'#fff4df',backgroundColor:'#172536dd',padding:{x:8,y:4}}).setOrigin(.5);
-  c.add([sh,legs,body,head,label]);c.setDepth((x+y)*10+20);c.setSize(42,94);this.tweens.add({targets:body,y:-1,duration:900+Math.random()*300,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});return c;
+
+  // Pixel-art inspired layered face, hair, outfit details and nameplate.
+  const detail=this.add.graphics();detail.fillStyle(0xffffff,.16);detail.fillRoundedRect(-12,-49,5,22,2);detail.fillStyle(0x172536,.55);detail.fillRect(-10,-31,20,3);detail.fillStyle(0xe8c99a,1);detail.fillRect(-7,-44,14,2);detail.fillStyle(0x26384b,1);detail.fillRect(-12,-4,9,3);detail.fillRect(4,-4,9,3);
+  const label=this.add.text(0,-104,name,{fontFamily:'Arial',fontSize:'10px',fontStyle:'bold',color:'#fff4df',backgroundColor:'#101d2be8',padding:{x:9,y:5},stroke:'#d7b780',strokeThickness:1}).setOrigin(.5);
+
+  c.add([sh,legs,body,detail,head,label]);c.setDepth((x+y)*10+20);c.setSize(42,94);this.tweens.add({targets:body,y:-1,duration:900+Math.random()*300,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});return c;
  }
  moveMarker(x,y){if(this.marker)this.marker.destroy();const p=iso(x,y),g=this.add.graphics();g.lineStyle(3,0xf2d39c,.95);g.strokePoints([{x:p.x,y:p.y-13},{x:p.x+25,y:p.y},{x:p.x,y:p.y+13},{x:p.x-25,y:p.y}],true);g.setDepth(300);this.marker=g;this.tweens.add({targets:g,alpha:.15,duration:500,yoyo:true,repeat:2,onComplete:()=>g.destroy()})}
  makeAmbient(){for(let i=0;i<18;i++){const x=Phaser.Math.Between(-420,420),y=Phaser.Math.Between(-250,260);const s=this.add.circle(x+origin.x,y+origin.y,Phaser.Math.Between(1,2),0xffe6bd,.25).setDepth(250);this.tweens.add({targets:s,y:s.y-Phaser.Math.Between(20,65),alpha:0,duration:Phaser.Math.Between(2200,4200),repeat:-1,delay:Math.random()*1800})}}
