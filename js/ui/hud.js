@@ -31,7 +31,7 @@ const POI = [
 const STYLE_COL = { hotel: '#3a2a3a', gun: '#7a3b2e', realty: '#7fb6d6', dealer: '#dfe6ee', rose: '#f3a9c4', menthe: '#9fe3c9', lilas: '#c9b6f2', peche: '#ffc9a3', blanc: '#f4f1ea', ciel: '#9fd3f2', corail: '#ff9a8a', residence: '#d8c7a8', shop: '#5a6b7a', jaune: '#ffe08a', entrepot: '#8a929c', entrepot2: '#4f6f8f', verre: '#3f7fb8', verre2: '#2f9a9a', verre3: '#2a3140', villa: '#f7f5f0' };
 
 export function createHUD() {
-  let scene = null, manifest = null, nearby = null, furniSel = null, panelArg = null;
+  let scene = null, manifest = null, nearby = null, furniSel = null, panelArg = null, selActor = null;
   const bubbles = [];
   let bubbleClock = 0, mapClock = 0, gpsClock = 0, gpsPath = null;
 
@@ -47,7 +47,7 @@ export function createHUD() {
     },
     onSceneReady(s) {
       scene = s; manifest = s.manifest; nearby = null; furniSel = null;
-      for (const id of ['#furnimenu', '#placebar', '#ctxaction', '#drivebar']) $(id).hidden = true;
+      for (const id of ['#furnimenu', '#placebar', '#ctxaction', '#drivebar', '#actorcard']) $(id).hidden = true;
       buildMapImage();
       ui.refresh();
       if (!state.created) openCreator(true);
@@ -110,6 +110,18 @@ export function createHUD() {
       while (bubbles.length && bubbles[0].y < 64) { const b = bubbles.shift(); b.el.style.opacity = '0'; setTimeout(() => b.el.remove(), 300); }
       mapClock += dt; if (mapClock > .1) { mapClock = 0; drawMinimap(); }
       gpsClock += dt; if (gpsClock > 1.2) { gpsClock = 0; updateGps(); }
+    },
+    // Fiche d'un personnage touché (nom, devise ou rôle, actions)
+    actorCard(a) {
+      selActor = a;
+      const isMe = a === scene.player;
+      $('#acimg').src = headIcon(scene, a.look, scene.humanDef.frameWidth, scene.humanDef.frameHeight, a.res || 1);
+      $('#acname').textContent = (isMe ? '♛ ' : '') + a.name.replace(/ ·.*/, '');
+      const role = a.name.includes('·') ? a.name.split('·')[1].trim() : '';
+      $('#acsub').textContent = isMe ? (state.motto ? '« ' + state.motto + ' »' : (state.identity.first + ' ' + state.identity.last)) : (role || 'Habitant de Civora Beach');
+      $('#acbtns').innerHTML = isMe ? '<button data-ac="me">👕 Personnage</button><button data-ac="emotes">🎭 Actions</button>' : '<button data-ac="talk">💬 Parler</button>';
+      $('#actorcard').hidden = false;
+      clearTimeout(ui._ac); ui._ac = setTimeout(() => { $('#actorcard').hidden = true; }, 7000);
     },
     openPanel(name, arg) { openPanel(name, arg); },
     closePanel() { closePanel(); },
@@ -361,9 +373,16 @@ export function createHUD() {
 
   // ---------- Événements ----------
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-zoom],[data-open],[data-cr],[data-creator],[data-emote],[data-buy-furni],[data-place],[data-buy-weapon],[data-buy-permit],[data-equip],[data-buy-prop],[data-style],[data-fm],[data-pb],[data-carcolor],[data-buy-car],[data-summon],[data-drive],[data-gps],#crgo,#crclose,#crrotl,#crrotr,#minimapwrap,#bigmapclose,#resetsave,#sheetclose,#ctxaction');
+    const t = e.target.closest('[data-ac],[data-zoom],[data-open],[data-cr],[data-creator],[data-emote],[data-buy-furni],[data-place],[data-buy-weapon],[data-buy-permit],[data-equip],[data-buy-prop],[data-style],[data-fm],[data-pb],[data-carcolor],[data-buy-car],[data-summon],[data-drive],[data-gps],#crgo,#crclose,#crrotl,#crrotr,#minimapwrap,#bigmapclose,#resetsave,#sheetclose,#ctxaction');
     if (!t || t.disabled) return;
     const d = t.dataset;
+    if (d.ac) {
+      $('#actorcard').hidden = true;
+      if (d.ac === 'talk' && selActor && scene) scene.goInteract(selActor);
+      if (d.ac === 'me') openCreator(false);
+      if (d.ac === 'emotes') openPanel('emotes');
+      return;
+    }
     if (d.zoom && scene) return scene.zoomBy(d.zoom === 'in' ? 1.2 : 1 / 1.2);
     if (t.id === 'minimapwrap' || d.open === 'map') return openBigMap();
     if (t.id === 'bigmapclose') { $('#bigmap').hidden = true; return; }

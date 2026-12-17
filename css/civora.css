@@ -119,6 +119,16 @@ input{font-family:inherit;-webkit-user-select:text;user-select:text}
 .cr.warn{color:#ff8a7a}
 .btn:disabled{filter:grayscale(1);opacity:.45}
 
+/* Fiche d'un personnage (façon Habbo) */
+#actorcard{position:absolute;right:calc(var(--sar) + 10px);bottom:calc(var(--sab) + 84px);display:flex;align-items:center;gap:10px;padding:10px 40px 10px 10px;border-radius:16px;max-width:min(360px,calc(100vw - 20px))}
+#actorcard[hidden]{display:none}
+#acimg{width:56px;height:56px;border-radius:12px;background:#e9e4dd;flex:none}
+.acinfo{display:flex;flex-direction:column;min-width:0}
+.acinfo b{font-size:16px;font-weight:900}
+.acinfo span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.acbtns{display:flex;flex-direction:column;gap:5px}
+.acbtns button{padding:7px 11px;border-radius:10px;background:linear-gradient(180deg,#ffd36b,#d9a944);color:#2a1a08;font-weight:900;font-size:13px;white-space:nowrap}
+.acclose{position:absolute;top:6px;right:8px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.1);font-size:13px}
 /* Chat façon Habbo */
 #chatlayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .hb{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;max-width:min(360px,80vw);padding:3px 12px 3px 3px;border-radius:14px;background:#fffdf7;color:#1b1620;font-size:14px;font-weight:600;line-height:1.25;box-shadow:0 2px 0 #00000040,0 6px 14px #0005;transition:transform .45s cubic-bezier(.2,.8,.3,1),opacity .3s;border:2px solid #1b1620}
@@ -229,6 +239,7 @@ input{font-family:inherit;-webkit-user-select:text;user-select:text}
   #toast{top:calc(var(--sat) + 64px);font-size:12px}
   #roomname{top:calc(var(--sat) + 52px);font-size:10px}
   #homebtn{bottom:calc(var(--sab) + 66px);right:calc(var(--sar) + 64px);padding:8px 12px;font-size:13px}
+  #actorcard{bottom:auto;top:calc(var(--sat) + 120px);right:calc(var(--sar) + 8px);left:calc(var(--sal) + 74px)}
   #furnimenu,#placebar,#drivebar{bottom:calc(var(--sab) + 60px);left:8px;right:calc(var(--sar) + 64px);transform:none}
   .fmrow button{padding:8px 10px;font-size:13px}
 }

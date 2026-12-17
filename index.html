@@ -9,7 +9,7 @@
 <title>CIVORA — Live Another Life</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/civora.css?v=10">
+<link rel="stylesheet" href="css/civora.css?v=11">
 </head>
 <body>
 <div id="game"></div>
@@ -49,6 +49,13 @@
   <button id="homebtn" class="glass" data-open="home" hidden>🎨 Décorer</button>
 
   <button id="ctxaction" hidden>💬 Parler</button>
+
+  <div id="actorcard" class="glass" hidden>
+    <img id="acimg" alt="">
+    <div class="acinfo"><b id="acname"></b><span id="acsub"></span></div>
+    <div class="acbtns" id="acbtns"></div>
+    <button class="acclose" data-ac="close" aria-label="Fermer">✕</button>
+  </div>
 
   <div id="furnimenu" class="glass" hidden>
     <div id="fmname"></div>
@@ -135,6 +142,6 @@
 <div id="loader"><div><div class="logo">CIVORA<small>LIVE ANOTHER LIFE</small></div><div class="loadtrack"><div id="loaderbar"></div></div><div id="loadertext">Ouverture du Civora Hotel…</div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<script type="module" src="js/main.js?v=10"></script>
+<script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>

@@ -44,6 +44,7 @@ export class WorldScene extends Phaser.Scene {
     const sp = this.freeTileNear(start.x, start.y);
     this.player = new Avatar(this, { id: 'player', name: state.nickname, isPlayer: true, x: sp.x, y: sp.y, facing: 'south', look: state.look || DEFAULT_LOOK });
     this.player.beforeStep = t => this.checkStep(this.player, t);
+    this.player.makeInteractive(p => this.selectActor(p));
 
     // PNJ : intérieurs (coordonnées relatives au bâtiment) + rue
     this.npcs = [];
@@ -88,7 +89,6 @@ export class WorldScene extends Phaser.Scene {
     // Caméra proche, qui suit le joueur
     const tl = toScreen(0, 0), tr = toScreen(W, 0), bl = toScreen(0, H), br = toScreen(W, H);
     this.cameras.main.setBounds(bl.x - 200, tl.y - 500, tr.x - bl.x + 400, br.y - tl.y + 700);
-    this.cameras.main.startFollow(this.player.container, true, 0.1, 0.1, 0, 70);
     this.setupZoom();
     this.fitZoom();
     this.scale.on('resize', this.fitZoom, this);
@@ -109,10 +109,31 @@ export class WorldScene extends Phaser.Scene {
   typing() { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); }
   pointerTile(p) { const w = this.cameras.main.getWorldPoint(p.x, p.y), g = toWorld(w.x, w.y); return { x: Math.floor(g.x), y: Math.floor(g.y) }; }
   get dpr() { return this.game.registry.get('dpr') || 1; }
+  // Cadrage façon Habbo : un personnage occupe environ 15 % de la hauteur de l'écran.
   fitZoom() {
-    const cssW = this.scale.width / this.dpr;
-    const z = cssW < 700 ? 0.86 : cssW < 1100 ? 1.1 : 1.3;
+    const cssW = this.scale.width / this.dpr, cssH = this.scale.height / this.dpr;
+    const avatarH = this.humanDef.frameHeight * this.humanDef.scale;
+    let z = (Math.min(cssH, cssW * 1.6) * 0.155) / avatarH;
+    z = Phaser.Math.Clamp(z, 0.5, 1.2);
     this.cameras.main.setZoom(z * this.userZoom * this.dpr);
+    this.frameCamera(true);
+  }
+  // Dans un bâtiment : caméra fixe centrée sur la pièce si elle tient à l'écran (comme une pièce Habbo) ; dehors : elle suit le joueur.
+  frameCamera(instant) {
+    const cam = this.cameras.main, b = this.inside;
+    if (this.driving) return;
+    if (b) {
+      const z = cam.zoom / this.dpr, cssW = this.scale.width / this.dpr, cssH = this.scale.height / this.dpr;
+      const rw = (b.w + b.d) * 48 * z, rh = ((b.w + b.d) * 24 + 160) * z;
+      if (rw <= cssW * 1.05 && rh <= cssH * 1.05) {
+        const c = toScreen(b.x + b.w / 2, b.y + b.d / 2);
+        cam.stopFollow();
+        if (instant) cam.centerOn(c.x, c.y - 50); else cam.pan(c.x, c.y - 50, 450, 'Sine.easeInOut');
+        this.camFixed = true;
+        return;
+      }
+    }
+    if (this.camFixed || instant) { cam.startFollow(this.player.container, true, 0.1, 0.1, 0, 60); this.camFixed = false; }
   }
   // Zoom joueur : molette, pincement à deux doigts, boutons + / −
   zoomBy(f) {
@@ -145,7 +166,7 @@ export class WorldScene extends Phaser.Scene {
   addNpc(n) {
     const a = new Avatar(this, { id: n.id, name: n.name, x: n.x, y: n.y, facing: n.facing, look: { ...DEFAULT_LOOK, ...n.look } });
     a.role = n.role; a.home = { x: n.x, y: n.y };
-    a.makeInteractive(npc => this.goInteract(npc));
+    a.makeInteractive(npc => this.selectActor(npc));
     a.beforeStep = t => this.checkStep(a, t);
     if (n.role === 'wander') this.scheduleWander(a);
     this.npcs.push(a);
@@ -259,6 +280,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.applyWeapon(true);
     this.ui.locationChanged(this.locationInfo());
+    if (this.humanDef) this.frameCamera(force);
   }
   locationInfo() {
     const b = this.inside;
@@ -368,7 +390,7 @@ export class WorldScene extends Phaser.Scene {
     v.path = []; v.save(); v.rec.world = 1; save();
     const p = this.player; p.x = spot.x + .5; p.y = spot.y + .5; p.place(); p.container.setVisible(true);
     this.driving = null; this.syncOccupants();
-    this.cameras.main.startFollow(p.container, true, 0.1, 0.1, 0, 70);
+    this.camFixed = true; this.frameCamera(false);
     this.ui.driveBar(null);
   }
   driveTo(t) {
@@ -578,6 +600,13 @@ export class WorldScene extends Phaser.Scene {
     const k = state.equipped;
     if (k && this.safeZone) { if (this.player.weaponKind && announce) this.ui.toast('Zone sécurisée : ton arme reste rangée.'); this.player.setWeapon(null); return; }
     if (this.player.weaponKind !== k) this.player.setWeapon(k);
+  }
+
+  // Toucher un personnage : son nom s'affiche et sa fiche s'ouvre (comme Habbo)
+  selectActor(a) {
+    if (this.placing || this.driving) return;
+    a.showLabel(4500);
+    this.ui.actorCard(a);
   }
 
   // ---------- Interactions PNJ ----------

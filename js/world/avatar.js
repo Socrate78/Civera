@@ -36,7 +36,7 @@ export class Avatar {
     this.label = scene.add.text(0, 0, (this.isPlayer ? '♛ ' : '') + this.name, {
       fontFamily: 'Nunito, Inter, system-ui, sans-serif', fontSize: '13px', fontStyle: 'bold',
       color: this.isPlayer ? '#ffffff' : '#f2ead8', backgroundColor: this.isPlayer ? '#121820ee' : '#12182099', padding: { x: 7, y: 3 }
-    }).setOrigin(0.5, 1).setResolution(3);
+    }).setOrigin(0.5, 1).setResolution(3).setVisible(false); // comme Habbo : le nom n'apparaît que quand on touche le personnage
     this.container.add(this.label);
     this.setLook(opts.look);
     this.place();
@@ -66,6 +66,12 @@ export class Avatar {
     const h = this.height, dy = this.seated ? 22 : 0;
     this.label.setPosition(0, -h * 0.97 + dy);
     if (this.hit) this.hit.setPosition(0, -h / 2);
+  }
+
+  showLabel(ms = 4000) {
+    this.label.setVisible(true).setAlpha(1);
+    if (this.labelTween) this.labelTween.stop();
+    this.labelTween = this.scene.tweens.add({ targets: this.label, alpha: 0, delay: ms, duration: 400, onComplete: () => this.label.setVisible(false) });
   }
 
   makeInteractive(onTap) {
