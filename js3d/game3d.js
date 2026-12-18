@@ -398,6 +398,38 @@ function addCrimeRep(points) {
   saveCrimeJob();
   crimeRank.textContent = 'Réseau : ' + crimeRankName() + ' · ' + crimeRep + ' réputation';
 }
+// Recherche policière RP : l'indice de recherche persiste et retombe progressivement.
+const WANTED_KEY = 'civora3d-wanted';
+let wantedHeat = 0, wantedSaveTimer = 0;
+try {
+  const savedWanted = Number(localStorage.getItem(WANTED_KEY));
+  if (Number.isFinite(savedWanted) && savedWanted > 0) wantedHeat = Math.min(5, savedWanted);
+} catch (e) { /* indice vierge */ }
+const wantedLabel = document.getElementById('wantedlabel');
+const wantedLevel = () => Math.min(5, Math.ceil(wantedHeat));
+function addWantedHeat(points) {
+  wantedHeat = Math.min(5, wantedHeat + points);
+  try { localStorage.setItem(WANTED_KEY, String(wantedHeat)); } catch (e) { /* stockage indisponible */ }
+  updateWantedUI();
+}
+function updateWantedUI() {
+  const level = wantedLevel();
+  wantedLabel.textContent = level
+    ? '🚨 Recherche : ' + '★'.repeat(level) + '☆'.repeat(5 - level) + ' · ' + Math.ceil(wantedHeat * 50) + ' s'
+    : '🚓 Recherche : aucune';
+}
+function tickWanted(dt) {
+  if (wantedHeat <= 0) return;
+  wantedHeat = Math.max(0, wantedHeat - dt / 50);
+  wantedSaveTimer += dt;
+  if (wantedSaveTimer >= 1 || wantedHeat === 0) {
+    wantedSaveTimer = 0;
+    try { localStorage.setItem(WANTED_KEY, String(wantedHeat)); } catch (e) { /* stockage indisponible */ }
+    updateWantedUI();
+  }
+}
+updateWantedUI();
+
 function updateCrimeUI() {
   if (crimeJob.status === 'active' && crimeJob.type === 'courier') {
     const target = npcs.find(n => n.npcId === crimeJob.targetId);
@@ -417,7 +449,7 @@ crimeBtn.addEventListener('click', () => {
     economy.cash += 180;
     economy.inventory.sealed_package = (Number.isInteger(economy.inventory.sealed_package) ? economy.inventory.sealed_package : 0) + 1;
     progression.xp += 50;
-    saveEconomy(); saveProgression(); addCrimeRep(1);
+    saveEconomy(); saveProgression(); addCrimeRep(1); addWantedHeat(1);
     updateProgressUI(); updateCrimeUI();
     crimeLabel.textContent = 'Livraison réussie : +180 C$ · +50 XP · colis récupéré';
     crimeBtn.hidden = true;
@@ -437,7 +469,7 @@ driverBtn.addEventListener('click', () => {
     economy.cash += 260;
     progression.xp += 70;
     economy.inventory.sealed_package = (Number.isInteger(economy.inventory.sealed_package) ? economy.inventory.sealed_package : 0) + 1;
-    saveEconomy(); saveProgression(); addCrimeRep(2);
+    saveEconomy(); saveProgression(); addCrimeRep(2); addWantedHeat(2);
     updateProgressUI(); updateCrimeUI();
     crimeLabel.textContent = 'Course terminée : +260 C$ · +70 XP';
     driverBtn.hidden = true;
@@ -454,7 +486,7 @@ fenceBtn.addEventListener('click', () => {
   economy.inventory.sealed_package = count - 1;
   economy.cash += 140;
   progression.xp += 20;
-  saveEconomy(); saveProgression(); addCrimeRep(1);
+  saveEconomy(); saveProgression(); addCrimeRep(1); addWantedHeat(1);
   updateProgressUI();
   crimeLabel.textContent = 'Recel effectué : +140 C$ · +20 XP';
 });
@@ -679,6 +711,7 @@ const label = document.getElementById('district');
 let last = performance.now(), lastDist = '', mmT = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
+  tickWanted(dt);
   keyboard();
   if (driving) { updateCar(dt); if (!myCar.path.length) marker.visible = false; }
   else { player.update(dt); sitTick(); if (!player.path.length) marker.visible = false; }
