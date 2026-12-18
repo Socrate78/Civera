@@ -92,8 +92,9 @@ test('profile survives disconnect and a full server restart', async t => {
 
   ws.send(JSON.stringify({ t: 'pos', x: 159.5, y: 89.5, path: [], car: null }));
   await new Promise(resolveWait => setTimeout(resolveWait, 100));
-  await new Promise(resolveClose => ws.once('close', resolveClose));
+  const clientClosed = new Promise(resolveClose => ws.once('close', resolveClose));
   ws.close();
+  await clientClosed;
   await new Promise(resolveWait => setTimeout(resolveWait, 100));
   await stopServer(server);
   server = null;
