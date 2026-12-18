@@ -397,7 +397,7 @@ crimeBtn.addEventListener('click', () => {
     crimeLabel.textContent = 'Contrebande réussie : +180 C$ · +50 XP';
     return;
   }
-  if (!nearbyShop || inRoom !== 'pawnshop' || crimeJob.status === 'done') return;
+  if (!nearbyShop || inRoom !== 'pawnshop') return;
   const candidates = npcs.filter(n => n.npcId !== 'resident-0');
   if (!candidates.length) { crimeLabel.textContent = 'Aucun contact disponible pour le moment.'; return; }
   const target = candidates[Math.floor(R() * candidates.length)];
@@ -638,7 +638,7 @@ function frame(now) {
   nearbyCrimeContact = crimeJob.status === 'active' && !driving && !inRoom
     ? npcs.find(n => n.npcId === crimeJob.targetId && Math.hypot(n.x - player.x, n.y - player.y) < 2.4) || null
     : null;
-  const canStartCrime = crimeJob.status === 'idle' && nearbyShop && inRoom === 'pawnshop';
+  const canStartCrime = crimeJob.status !== 'active' && nearbyShop && inRoom === 'pawnshop';
   crimeBtn.hidden = !player.name || (!canStartCrime && !nearbyCrimeContact);
   crimeBtn.textContent = crimeJob.status === 'active' ? '📦 Livrer le colis' : '🕶️ Mission clandestine';
   if (!nearbyShop && !shopPanel.hidden) shopPanel.hidden = true;
