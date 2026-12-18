@@ -94,8 +94,9 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U) {
       }
       objects.push({ key, fx, fz, w, d, room: id });
     }
-    // la case devant la porte de sortie reste libre
-    nav.blocked[R.exit.y * NW + R.exit.x] = 0;
+    // La case de sortie et la case d'arrivée (un pas devant la porte) restent libres.
+    for (const [ex, ey] of [[R.exit.x, R.exit.y], [R.exit.x, R.exit.y + 1]])
+      if (nav.inside(ex, ey)) nav.blocked[ey * NW + ex] = 0;
   }
   return {
     groups, seats, objects,
