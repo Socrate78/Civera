@@ -206,6 +206,8 @@ export function buildZone(kit) {
       } else {
         const style = cityBlocks[(rowIndex + colIndex) % cityBlocks.length];
         row(style, bx + 1, by + 35, .5);
+        // Quelques rues secondaires avec maisons et commerces pour éviter les blocs vides.
+        if ((rowIndex + colIndex) % 3 === 1) row(['maison_quartier', 'commerce'], bx + 2, by + 12, .8);
         put('palmier_pot', bx + 3, by + 37);
         put('lampadaire_rue', bx + 34, by + 37);
         if ((rowIndex + colIndex) % 3 === 0) put('poubelle', bx + 29, by + 37);
@@ -213,6 +215,8 @@ export function buildZone(kit) {
     }
   }
 
+  // Enseigne lumineuse du gymnase Vice Fitness, à proximité de son entrée.
+  put('neon_miami', 151, 114, { force: true });
   // Collisions solides : la grille initiale suit l'emprise au sol calculée des sprites.
   // On ajoute une petite marge pour empêcher le joueur de couper les façades en diagonale.
   for (const o of objects) {
@@ -224,7 +228,7 @@ export function buildZone(kit) {
     nav.block(x0, z0, x1 - x0, z1 - z0);
   }
   // Ouvertures des portes existantes : une case libre devant chaque entrée.
-  for (const [x, y] of [[8, 27], [3, 27], [17, 27], [42, 94], [84, 94], [124, 94], [47, 27], [40, 27], [28, 13]]) {
+  for (const [x, y] of [[8, 27], [3, 27], [17, 27], [42, 94], [84, 94], [124, 94], [47, 27], [40, 27], [28, 13], [151, 114]]) {
     if (nav.inside(x, y)) nav.blocked[y * W + x] = 0;
   }
 

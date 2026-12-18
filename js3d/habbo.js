@@ -28,7 +28,7 @@ export const EYES = { '#2b1a12': 'Marron', '#1c2a4a': 'Bleu foncé', '#3c6a3a': 
 
 export const DEFAULT_LOOK = {
   gender: 'm', skin: 'mat', hair: 'noir', hairStyle: 'boucles', beard: 'courte', eyes: '#2b1a12',
-  top: 'hoodie', topColor: 'noir', bottom: 'jogging', bottomColor: 'noir', shoes: 'baskets', shoesColor: 'blanc', hat: 'aucun', hatColor: 'noir', glasses: false, chain: false
+  top: 'hoodie', topColor: 'noir', bottom: 'jogging', bottomColor: 'noir', shoes: 'baskets', shoesColor: 'blanc', hat: 'aucun', hatColor: 'noir', glasses: false, chain: false, physique: 'normal'
 };
 
 // ---------- couleurs ----------
@@ -56,19 +56,21 @@ function inkEdge(c) {
 
 function drawFrame(out, look, view, frame) {
   const L = look, fem = L.gender === 'f', front = view === 'front', sit = frame === 'sit';
+  const bench = frame.startsWith('bench'), lift = frame.startsWith('lift'), exercisePhase = Number(frame.slice(-1)) || 0;
   const skin = SKIN[L.skin] || SKIN.mat, skinD = shade(skin, .84), skinL = shade(skin, 1.1);
   const hair = HAIR[L.hair] || HAIR.noir, hairD = shade(hair, .74), hairL = shade(hair, 1.28);
   const top = CLOTH[L.topColor] || CLOTH.noir, topD = shade(top, .8), topL = shade(top, 1.14);
   const bot = CLOTH[L.bottomColor] || CLOTH.noir, botD = shade(bot, .8);
   const sh = CLOTH[L.shoesColor] || CLOTH.blanc, shD = shade(sh, .78);
   // cycle de marche Habbo : [pas jambe proche, pas jambe lointaine, balancement bras, rebond]
-  const [nStep, fStep, sw, bob] = { idle: [0, 0, 0, 0], w0: [3, -3, -2, 0], w1: [1, -1, -1, -1], w2: [-3, 3, 2, 0], w3: [-1, 1, 1, -1], sit: [0, 0, 0, 0] }[frame];
+  const [nStep, fStep, sw, bob] = { idle: [0, 0, 0, 0], w0: [3, -3, -2, 0], w1: [1, -1, -1, -1], w2: [-3, 3, 2, 0], w3: [-1, 1, 1, -1], sit: [0, 0, 0, 0], bench0:[0,0,0,0],bench1:[0,0,0,0],bench2:[0,0,0,0],bench3:[0,0,0,0],lift0:[0,0,0,0],lift1:[0,0,0,0],lift2:[0,0,0,0],lift3:[0,0,0,0] }[frame];
   const R = (c, x, y, w, h, col) => { if (w > 0 && h > 0) { const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(x, y, w, h); } };
   const by = bob;
 
   // repères (pixels) : tête 20×22, torse 16×17, jambes 15 de haut, chaussures 4
   const HX = 9, HY = 6 + by, HW = 20, HH = 22;
-  const TX = fem ? 12 : 11, TW = fem ? 14 : 16, TY = 29 + by, TH = 17;
+  const muscular = L.physique === 'muscle' || L.physique === 'athletique';
+  const TX = fem ? (muscular ? 11 : 12) : (muscular ? 10 : 11), TW = fem ? (L.physique === 'muscle' ? 18 : muscular ? 16 : 14) : (L.physique === 'muscle' ? 20 : muscular ? 18 : 16), TY = 29 + by, TH = 17;
   const HIP = 46, FOOT = 66;
 
   const parts = [];
@@ -97,14 +99,30 @@ function drawFrame(out, look, view, frame) {
   // --- bras ---
   const arm = (x0, swing, near) => c => {
     const y0 = TY + 1, len = 14;
-    const sleeve = L.top === 'tshirt' ? 5 : L.top === 'debardeur' ? 0 : len - 1;
+    const sleeve = L.top === 'tshirt' ? 5 : L.top === 'debardeur' ? 0 : len - 1, armW = muscular && (!fem || L.physique === 'muscle') ? 6 : 5;
+    if (lift) {
+      const raised = exercisePhase === 1 || exercisePhase === 2, handY = raised ? TY - 7 : TY + 13;
+      const ax = x0 + (near ? 1 : 0);
+      R(c, ax, raised ? TY - 2 : TY + 3, armW, raised ? 8 : 10, near ? top : topD);
+      R(c, ax - 1, handY, armW + 2, 4, near ? skin : skinD);
+      // haltère pixel art tenu dans chaque main
+      R(c, ax - 3, handY - 2, armW + 6, 2, '#c7cbd4'); R(c, ax - 4, handY - 4, 2, 6, '#555b69'); R(c, ax + armW + 2, handY - 4, 2, 6, '#555b69');
+      return;
+    }
+    if (bench) {
+      const raised = exercisePhase === 1 || exercisePhase === 2, ax = x0 + (near ? 1 : 0);
+      R(c, ax, TY + 2, armW, 8, near ? top : topD);
+      R(c, ax + (raised ? -2 : 1), raised ? TY - 4 : TY + 8, armW, 5, near ? skin : skinD);
+      R(c, ax - 3, raised ? TY - 7 : TY + 11, armW + 6, 2, '#c7cbd4'); R(c, ax - 4, raised ? TY - 9 : TY + 9, 2, 6, '#555b69'); R(c, ax + armW + 2, raised ? TY - 9 : TY + 9, 2, 6, '#555b69');
+      return;
+    }
     for (let r = 0; r < len; r++) {
       const x = x0 + Math.round(swing * r / len);
       const col = r < sleeve ? (near ? top : topD) : (near ? skin : skinD);
-      R(c, x, y0 + r, 5, 1, col);
-      if (r < sleeve) R(c, x + (near ? 3 : 1), y0 + r, 1, 1, shade(col, .88));
+      R(c, x, y0 + r, armW, 1, col);
+      if (r < sleeve) R(c, x + (near ? armW - 2 : 1), y0 + r, 1, 1, shade(col, .88));
     }
-    R(c, x0 + swing, y0 + len, 5, 3, near ? skin : skinD);   // main
+    R(c, x0 + swing, y0 + len, armW, 3, near ? skin : skinD);   // main
   };
   // --- torse ---
   const torso = c => {
@@ -247,6 +265,13 @@ export function makeSheet(look) {
   return c;
 }
 // Une seule image (aperçu de l'éditeur)
-export function makeFrame(look, view = 'front', frame = 'idle') { const t = layer(); drawFrame(t, { ...DEFAULT_LOOK, ...look }, view, frame); return t; }
+export function makeFrame(look, view = 'front', frame = 'idle') {
+  if (frame.startsWith('bench')) {
+    const upright = layer(); drawFrame(upright, { ...DEFAULT_LOOK, ...look }, 'front', frame);
+    const out = document.createElement('canvas'); out.width = FH; out.height = FW; const ctx = out.getContext('2d');
+    ctx.imageSmoothingEnabled = false; ctx.translate(out.width, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(upright, 0, 0); return out;
+  }
+  const t = layer(); drawFrame(t, { ...DEFAULT_LOOK, ...look }, view, frame); return t;
+}
 
 export function lookKey(look) { const L = { ...DEFAULT_LOOK, ...look }; return Object.keys(DEFAULT_LOOK).map(k => L[k]).join('|'); }
