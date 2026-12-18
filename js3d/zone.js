@@ -101,6 +101,14 @@ export function buildZone(kit) {
   ];
   for (const [k, x, z, o] of mafiaProps) put(k, x, z, o);
 
+  // Sunset Motel : entrée identifiable, éclairage de parking et végétation tropicale.
+  const motelProps = [
+    ['neon_miami', 28.0, 15.0], ['lampadaire_rue', 20.0, 18.5], ['lampadaire_rue', 35.0, 18.5],
+    ['palmier2', 20.0, 24.0], ['palmier2', 35.0, 24.0], ['banc', 24.0, 24.5],
+    ['poubelle', 33.0, 24.0], ['plantes_tropicales', 22.0, 16.5]
+  ];
+  for (const [k, x, z] of motelProps) put(k, x, z);
+
   // ================= MIAMI VICE =================
   row(['vice_hotel', 'miami_club'], 36.5, 27.2, .5);
   row(['villa_luxe', 'boutique'], 36.5, 13, .5);
@@ -171,7 +179,7 @@ export function buildZone(kit) {
     nav.block(x0, z0, x1 - x0, z1 - z0);
   }
   // Ouvertures des portes existantes : une case libre devant chaque entrée.
-  for (const [x, y] of [[8, 27], [3, 27], [17, 27], [42, 94], [84, 94], [124, 94]]) {
+  for (const [x, y] of [[8, 27], [3, 27], [17, 27], [42, 94], [84, 94], [124, 94], [47, 27], [40, 27], [28, 13]]) {
     if (nav.inside(x, y)) nav.blocked[y * W + x] = 0;
   }
 
