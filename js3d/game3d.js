@@ -360,6 +360,52 @@ for (let k = 0; k < RESIDENTS.length; k++) {
     npcs.push(npc);
   }
 }
+
+// ---------- Activité illégale RP : livraison de contrebande ----------
+// Mission fictive de jeu. L'état est local à cet appareil jusqu'à la mise en place du serveur.
+const CRIME_KEY = 'civora3d-crime-job';
+let crimeJob = { status: 'idle', targetId: null };
+try {
+  const storedCrime = JSON.parse(localStorage.getItem(CRIME_KEY) || 'null');
+  if (storedCrime && ['idle', 'active', 'done'].includes(storedCrime.status) &&
+      (storedCrime.targetId === null || typeof storedCrime.targetId === 'string')) crimeJob = storedCrime;
+} catch (e) { /* nouvelle mission */ }
+const crimeBtn = document.getElementById('crimebtn');
+const crimeLabel = document.getElementById('crimelabel');
+let nearbyCrimeContact = null;
+function saveCrimeJob() {
+  try { localStorage.setItem(CRIME_KEY, JSON.stringify(crimeJob)); } catch (e) { /* stockage indisponible */ }
+}
+function updateCrimeUI() {
+  if (crimeJob.status === 'active') {
+    const target = npcs.find(n => n.npcId === crimeJob.targetId);
+    crimeLabel.textContent = target ? 'Contrebande : livrer le colis à ' + target.name : 'Contrebande : retrouver le contact';
+  } else if (crimeJob.status === 'done') crimeLabel.textContent = 'Contrebande : livraison terminée';
+  else crimeLabel.textContent = 'Réseau clandestin : aucune mission';
+}
+crimeBtn.addEventListener('click', () => {
+  if (crimeJob.status === 'active') {
+    if (!nearbyCrimeContact) return;
+    const target = npcs.find(n => n.npcId === crimeJob.targetId);
+    if (!target || target !== nearbyCrimeContact) return;
+    crimeJob.status = 'done';
+    economy.cash += 180;
+    progression.xp += 50;
+    saveEconomy(); saveProgression(); saveCrimeJob();
+    updateProgressUI(); updateCrimeUI();
+    crimeBtn.hidden = true;
+    crimeLabel.textContent = 'Contrebande réussie : +180 C$ · +50 XP';
+    return;
+  }
+  if (!nearbyShop || inRoom !== 'pawnshop' || crimeJob.status === 'done') return;
+  const candidates = npcs.filter(n => n.npcId !== 'resident-0');
+  if (!candidates.length) { crimeLabel.textContent = 'Aucun contact disponible pour le moment.'; return; }
+  const target = candidates[Math.floor(R() * candidates.length)];
+  crimeJob = { status: 'active', targetId: target.npcId };
+  saveCrimeJob(); updateCrimeUI();
+});
+updateCrimeUI();
+
 // ---------- Véhicules : sprites des planches de référence ----------
 const isRoad = (x, y) => map.at(x, y) === T.ROAD;
 const roadNav = new NavGrid(W, H);
@@ -589,6 +635,12 @@ function frame(now) {
   talkBtn.hidden = !nearbyResident || !player.name;
   nearbyShop = !driving && inRoom && SHOPS[inRoom] && Math.hypot(player.x - SHOPS[inRoom].counter.x, player.y - SHOPS[inRoom].counter.y) < 2.8 ? SHOPS[inRoom] : null;
   shopBtn.hidden = !nearbyShop || !player.name;
+  nearbyCrimeContact = crimeJob.status === 'active' && !driving && !inRoom
+    ? npcs.find(n => n.npcId === crimeJob.targetId && Math.hypot(n.x - player.x, n.y - player.y) < 2.4) || null
+    : null;
+  const canStartCrime = crimeJob.status === 'idle' && nearbyShop && inRoom === 'pawnshop';
+  crimeBtn.hidden = !player.name || (!canStartCrime && !nearbyCrimeContact);
+  crimeBtn.textContent = crimeJob.status === 'active' ? '📦 Livrer le colis' : '🕶️ Mission clandestine';
   if (!nearbyShop && !shopPanel.hidden) shopPanel.hidden = true;
   updateRoom();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
