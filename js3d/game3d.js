@@ -3,14 +3,14 @@
 import * as THREE from 'three';
 import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=6';
 import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=5';
-import { openCreator } from './creator.js';
+import { openCreator } from './creator.js?v=2';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
 import { buildInteriors } from './interiors.js?v=5';
 import { ROOMS, roomAt } from './rooms-data.js?v=3';
 import { cleanAvatar } from './looks.js';
-import { makeFrame, lookKey } from './habbo.js';
+import { makeFrame, lookKey } from './habbo.js?v=2';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
 
 // ---------- Rendu ----------
