@@ -205,7 +205,7 @@ class Avatar {
 const SAVE = 'civora3d-save';
 let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { /* rien */ }
 let birthDate = saved && saved.birthDate || '';
-let fitness = saved && saved.fitness && typeof saved.fitness === 'object' ? { strength: Math.max(0, Math.min(20, Number(saved.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(saved.fitness.endurance) || 0)), health: Math.max(50, Math.min(120, Number(saved.fitness.health) || 100)) } : { strength: 0, endurance: 0, health: 100 };
+let fitness = saved && saved.fitness && typeof saved.fitness === 'object' ? { strength: Math.max(0, Math.min(20, Number(saved.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(saved.fitness.endurance) || 0)), health: Math.max(50, Math.min(120, Number(saved.fitness.health) || 100)), reps: Math.max(0, Math.min(1000000, Number(saved.fitness.reps) || 0)) } : { strength: 0, endurance: 0, health: 100, reps: 0 };
 const physiqueFor = n => n >= 10 ? 'muscle' : n >= 4 ? 'athletique' : 'normal';
 const start = saved && saved.pos && map.nav.inside(saved.pos.x, saved.pos.y) && !map.nav.isStaticBlocked(saved.pos.x, saved.pos.y) ? saved.pos : map.spawn;
 const initialLook = { ...(saved ? saved.look : DEFAULT_LOOK), physique: physiqueFor(fitness.strength) };
@@ -598,7 +598,7 @@ gymTiming.id = 'gymtiming'; gymTiming.style.cssText = 'height:8px;border-radius:
 gymTiming.innerHTML = '<div id="gymtimingfill" style="height:100%;width:0;background:#e58aa1;transition:width .08s linear"></div>';
 gymHint.insertAdjacentElement('afterend', gymTiming);
 let gymMode = null, gymReps = 0, gymCue = 0, gymLastCue = -1;
-const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Vie max '+fitness.health+'/120';
+const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Vie max '+fitness.health+'/120 · Répétitions '+fitness.reps;
 function gymStop() {
   gymMode = null; player.action = null; player.setPose('normal'); player.mesh.position.set(0,0,0); player.mesh.scale.set(.7,1.6,1);
   gymUI.style.display = 'none'; gymPress.textContent = 'Commencer'; gymTiming.style.display = 'none';
@@ -622,13 +622,13 @@ function gymPressRep() {
   if (cycle === gymLastCue) { gymHint.textContent = 'Une seule tentative par répétition. Attends le prochain mouvement.'; return; }
   gymLastCue = cycle;
   if (elapsed >= .40 && elapsed <= .78) {
-    gymReps++;
+    gymReps++; fitness.reps = Math.min(1000000, (fitness.reps || 0) + 1);
     gymHint.textContent = 'Bien joué ! Répétition '+gymReps+'/5';
     gymStats.textContent = 'Répétitions : '+(gymReps%5 || 5)+'/5 · Série '+(Math.floor(gymReps/5)+1);
-    if (gymReps % 5 === 0) {
+    if (fitness.reps % 5 === 0) {
       if (fitness.strength < 20) fitness.strength++;
-      if (gymReps % 10 === 0 && fitness.endurance < 20) fitness.endurance++;
-      if (gymReps % 15 === 0 && fitness.health < 120) fitness.health = Math.min(120, fitness.health + 1);
+      if (fitness.reps % 10 === 0 && fitness.endurance < 20) fitness.endurance++;
+      if (fitness.reps % 15 === 0 && fitness.health < 120) fitness.health = Math.min(120, fitness.health + 1);
       player.setLook({ ...player.look, physique: physiqueFor(fitness.strength) });
       save(); gymStats.textContent = gymStatsText();
       if (online && net) { net.send({ t:'look', look:player.look }); net.send({ t:'profile', birthDate, fitness }); }
