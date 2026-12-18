@@ -53,6 +53,16 @@
   #carbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);padding:13px 22px;border-radius:14px;border:2px solid #1d1a1e;background:linear-gradient(#ffd86b,#e0a83a);font-weight:900;font-size:16px;color:#2a1a08}
   #carbtn[hidden]{display:none}
   #doorbtn{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 125px);bottom:auto;transform:translateX(-50%);padding:13px 22px;border-radius:14px;border:2px solid #1d1a1e;background:linear-gradient(#ffd86b,#e0a83a);font-weight:900;font-size:16px;color:#2a1a08;z-index:1000;box-shadow:0 4px 18px rgba(0,0,0,.55)}
+  #talkbtn{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 178px);transform:translateX(-50%);padding:11px 18px;border:2px solid #211b24;border-radius:13px;background:linear-gradient(#8ce8d1,#42b99d);color:#10251f;font-weight:900;font-size:15px;z-index:1001;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+  #talkbtn[hidden]{display:none}
+  #residentpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 32px));padding:18px;border:2px solid #d5b66b;border-radius:16px;background:rgba(22,20,31,.97);color:#fff;z-index:1200;box-shadow:0 12px 40px rgba(0,0,0,.65)}
+  #residentpanel[hidden]{display:none}
+  #residentpanel h2{margin:0 0 5px;font-size:21px}
+  #residentpanel p{line-height:1.45;margin:8px 0}
+  #residentprogress{position:absolute;left:10px;top:58px;padding:6px 9px;border-radius:8px;background:rgba(15,15,24,.75);color:#ffe2a0;font-size:12px;font-weight:800;z-index:4}
+  #residentmeet,#residentclose{padding:10px 12px;border:0;border-radius:9px;font-weight:800;margin:5px 4px 0 0}
+  #residentmeet{background:#ffcf65;color:#241a0b}
+  #residentclose{background:#454253;color:#fff}
   #doorbtn[hidden]{display:none}
   #actbtn{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 176px);width:46px;height:46px;border-radius:12px;font-size:22px;border:1px solid rgba(255,255,255,.15);background:rgba(18,16,28,.8);color:#fff}
   #actions{position:absolute;right:64px;bottom:calc(env(safe-area-inset-bottom) + 122px);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;width:250px}
@@ -96,6 +106,15 @@
 <div id="actions" class="glass" hidden></div>
 <button id="carbtn" hidden>🚗 Monter</button>
 <button id="doorbtn" hidden>🚪 Entrer</button>
+<button id="talkbtn" hidden>💬 Parler</button>
+<div id="residentprogress">Niveau 1 · 0 XP · 0/8 habitants</div>
+<section id="residentpanel" hidden>
+  <h2 id="residentname">Habitant</h2>
+  <b id="residentjob"></b>
+  <p id="residentgreeting"></p>
+  <button id="residentmeet">Faire connaissance · +25 XP</button>
+  <button id="residentclose">Fermer</button>
+</section>
 <div id="creator" hidden>
   <div class="crbox">
     <div class="crhead"><h2>Crée ton personnage</h2><button id="crclose" aria-label="Fermer">✕</button></div>
@@ -136,6 +155,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=16"></script>
+<script type="module" src="js3d/game3d.js?v=17"></script>
 </body>
 </html>
