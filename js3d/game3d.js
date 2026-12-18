@@ -2,7 +2,7 @@
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
 import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js';
-import { buildKitScene, buildGround, billboard, spriteMaterial, ghostMaterial, shared, kitTex } from './kit3d.js?v=2';
+import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=2';
 import { openCreator } from './creator.js';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
@@ -104,7 +104,7 @@ const texLoader = new THREE.TextureLoader(), texCache = {};
 const charTex = new Proxy({}, { get(_, key) {
   if (!texCache[key]) {
     const t = texLoader.load('assets/chars/' + (MOD[key] ? 'mod/' + key + '.png?v=1' : key + '.png?v=2'));
-    t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+    t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.NearestMipmapNearestFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = true;
     texCache[key] = t;
   }
   return texCache[key];
@@ -121,8 +121,8 @@ class Avatar {
     this.x = x + .5; this.y = y + .5; this.path = []; this.dist = 0; this.flip = false; this.back = false; this.run = false; this.action = null; this.t = 0;
     this.root = new THREE.Object3D(); this.root.quaternion.copy(CAM_Q);
     this.mesh = new THREE.Mesh(unitPlane, spriteMaterial(charTex.m_normal));
-    this.ghost = new THREE.Mesh(unitPlane, ghostMaterial(charTex.m_normal)); this.ghost.renderOrder = 50;
-    this.root.add(this.mesh, this.ghost);
+    // Un seul sprite par personnage : évite le double contour violet façon hologramme.
+    this.root.add(this.mesh);
     this.shadow = new THREE.Mesh(shadowGeo, shadowMat);
     scene.add(this.root, this.shadow);
     this.pose = ''; this.setPose('normal');
@@ -145,8 +145,8 @@ class Avatar {
     if (this.pose === key + flip) return;
     this.pose = key + flip;
     const [w, h, ppu] = CHARS[key];
-    this.mesh.material.uniforms.map.value = charTex[key]; this.ghost.material.uniforms.map.value = charTex[key];
-    this.mesh.scale.set((flip ? -1 : 1) * w / ppu, h / ppu, 1); this.ghost.scale.copy(this.mesh.scale);
+    this.mesh.material.uniforms.map.value = charTex[key];
+    this.mesh.scale.set((flip ? -1 : 1) * w / ppu, h / ppu, 1);
   }
   get visible() { return this.root.visible; }
   set visible(v) { this.root.visible = v; this.shadow.visible = v; }
