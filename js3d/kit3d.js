@@ -10,7 +10,6 @@ export const shared = {
   uMafia: { value: new THREE.Vector3(.44, .47, .68) }, uMiami: { value: new THREE.Vector3(1.0, .97, .93) }, uSplit: { value: MAFIA_X + 2 }
 };
 const loader = new THREE.TextureLoader();
-function rendererCapabilitiesMaxAnisotropy() { return 8; }
 const texCache = new Map();
 export function kitTex(key) {
   if (texCache.has(key)) return texCache.get(key);
@@ -20,7 +19,6 @@ export function kitTex(key) {
   t.minFilter = THREE.NearestMipmapNearestFilter;
   t.magFilter = THREE.NearestFilter;
   t.generateMipmaps = true;
-  t.anisotropy = Math.min(8, rendererCapabilitiesMaxAnisotropy());
   texCache.set(key, t);
   return t;
 }
