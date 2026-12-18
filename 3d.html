@@ -61,6 +61,12 @@
   #residentpanel p{line-height:1.45;margin:8px 0}
   #residentprogress{position:absolute;left:10px;top:58px;padding:6px 9px;border-radius:8px;background:rgba(15,15,24,.75);color:#ffe2a0;font-size:12px;font-weight:800;z-index:4}
   #residentmeet,#residentclose{padding:10px 12px;border:0;border-radius:9px;font-weight:800;margin:5px 4px 0 0}
+  #jobstart{padding:10px 12px;border:0;border-radius:9px;font-weight:800;margin:5px 4px 0 0;background:#80d9b0;color:#10251c}
+  #jobstart:disabled{opacity:.55}
+  #jobstatus{position:absolute;top:104px;left:10px;max-width:min(310px,calc(100vw - 20px));padding:8px 11px;font-size:12px;line-height:1.35;color:#fff;z-index:5}
+  #jobwallet{position:absolute;right:10px;top:62px;padding:7px 10px;display:flex;flex-direction:column;gap:2px;text-align:right;z-index:5}
+  #jobcash{color:#8ff0b2;font-size:15px;font-weight:900}#jobcount{font-size:10px;color:#ddd}
+
   #residentmeet{background:#ffcf65;color:#241a0b}
   #residentclose{background:#454253;color:#fff}
   #doorbtn[hidden]{display:none}
@@ -108,11 +114,14 @@
 <button id="doorbtn" hidden>🚪 Entrer</button>
 <button id="talkbtn" hidden>💬 Parler</button>
 <div id="residentprogress">Niveau 1 · 0 XP · 0/8 habitants</div>
+<div id="jobstatus" class="glass">Aucun service en cours. Parle à un habitant pour travailler.</div>
+<div id="jobwallet" class="glass"><b id="jobcash">$250</b><span id="jobcount">0 services</span></div>
 <section id="residentpanel" hidden>
   <h2 id="residentname">Habitant</h2>
   <b id="residentjob"></b>
   <p id="residentgreeting"></p>
   <button id="residentmeet">Faire connaissance · +25 XP</button>
+  <button id="jobstart">Prendre un service</button>
   <button id="residentclose">Fermer</button>
 </section>
 <div id="creator" hidden>
@@ -155,6 +164,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=17"></script>
+<script type="module" src="js3d/game3d.js?v=18"></script>
 </body>
 </html>
