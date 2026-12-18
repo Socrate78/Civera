@@ -30,8 +30,12 @@ const q = {
   save: db.prepare('UPDATE accounts SET profile = ?, last = ? WHERE name = ?'),
   sess: db.prepare('INSERT INTO sessions (token, name, created) VALUES (?, ?, ?)'),
   sessGet: db.prepare('SELECT * FROM sessions WHERE token = ?'),
+  sessDelName: db.prepare('DELETE FROM sessions WHERE name = ?'),
+  sessDelExpired: db.prepare('DELETE FROM sessions WHERE created < ?'),
   report: db.prepare('INSERT INTO reports (reporter, target, reason, at) VALUES (?, ?, ?, ?)')
 };
+// Les sessions expirées ne doivent pas s'accumuler dans la base.
+q.sessDelExpired.run(Date.now() - 30 * 86400e3);
 const hashPass = (pass, salt) => scryptSync(pass, salt, 32).toString('hex');
 
 // ---------- validation ----------
@@ -80,6 +84,9 @@ function login(ws, conn, name) {
   const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 158.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look };
   conn.player = p;
   players.set(p.id, p);
+  // Un seul appareil/session par compte : invalide aussi les anciens jetons
+  // avant d'en émettre un nouveau, y compris lors d'une reprise de session.
+  q.sessDelName.run(row.name);
   const token = randomBytes(24).toString('hex');
   q.sess.run(token, row.name, Date.now());
   send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { look: prof.look ? p.look : null, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
