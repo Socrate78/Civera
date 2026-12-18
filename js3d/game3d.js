@@ -122,7 +122,7 @@ const charTex = new Proxy({}, { get(_, key) {
 } });
 // nom de pose du jeu → cadre de la planche modulaire
 const MOD_FRAME = { normal: 'debout', face1: 'f1', face2: 'f2', face3: 'f3', face4: 'f4', dos1: 'b1', dos2: 'b2', dos3: 'b3', dos4: 'b4', chaise: 'assise' };
-export const POSES = { salut: 'Saluer', danse: 'Danser', chaise: 'S’asseoir', terre: 'Assis par terre', accroupi: 'Accroupi', saut: 'Sauter', combat: 'Combat', blesse: 'Blessé', gym_bench: 'Développé couché', gym_lift: 'Haltères' };
+export const POSES = { salut: 'Saluer', danse: 'Danser', chaise: 'S’asseoir', terre: 'Assis par terre', accroupi: 'Accroupi', saut: 'Sauter', combat: 'Combat', blesse: 'Blessé' };
 const FACE_LEFT = new Set(['normal', 'salut', 'terre', 'danse']);
 const unitPlane = new THREE.PlaneGeometry(1, 1); unitPlane.translate(0, .5, 0);
 
@@ -717,7 +717,7 @@ function applyPos(r, m) {
   if (r.car) { r.car.remove(); r.car = null; r.av.visible = true; }
   if (Math.hypot(r.av.x - m.x, r.av.y - m.y) > 3) { r.av.x = m.x; r.av.y = m.y; r.av.place(); }
   const path = (m.path || []).map(([x, y]) => ({ x, y }));
-  if (!path.length && m.pose && POSES[m.pose]) { r.av.doAction(m.pose); return; }
+  if (!path.length && m.pose && (POSES[m.pose] || m.pose === 'gym_bench' || m.pose === 'gym_lift')) { r.av.doAction(m.pose); return; }
   r.av.path = path.length ? path : (Math.hypot(r.av.x - m.x, r.av.y - m.y) > .6 ? [{ x: Math.floor(m.x), y: Math.floor(m.y) }] : []);
 }
 function updateRemotes(dt) {
