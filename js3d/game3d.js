@@ -145,6 +145,8 @@ class Avatar {
   setPose(p) {
     this.poseName = p;
     let view = this.back ? 'back' : 'front', frame = 'idle';
+    const gymBench = p.startsWith('gym_bench'), gymLift = p.startsWith('gym_lift');
+    if (gymBench || gymLift) { frame = (gymBench ? 'bench' : 'lift') + p.slice(-1); view = 'front'; }
     const moving = p.match(/^(face|dos)([1-4])$/);
     if (moving) { view = moving[1] === 'dos' ? 'back' : 'front'; frame = 'w' + (Number(moving[2]) - 1); }
     else if (p === 'walk' || p === 'run') frame = 'w0';
@@ -154,7 +156,8 @@ class Avatar {
     if (this.pose === key) return;
     this.pose = key;
     this.mesh.material.uniforms.map.value = generatedAvatarTexture(this.look, view, frame);
-    this.mesh.scale.set((flip ? -1 : 1) * .7, 1.6, 1);
+    const lying = gymBench;
+    this.mesh.scale.set((flip ? -1 : 1) * (lying ? 1.38 : .7), lying ? .77 : 1.6, 1);
   }
   get visible() { return this.root.visible; }
   set visible(v) { this.root.visible = v; this.shadow.visible = v; }
@@ -180,7 +183,10 @@ class Avatar {
       else if (this.modular) this.setPose('face' + (1 + Math.floor(this.dist / (this.run ? .36 : .3)) % 4));   // 4 cadres de face
       else { const ph = Math.floor(this.dist / (this.run ? .5 : .42)) % 2; this.setPose(this.run ? (ph ? 'run' : 'walk') : (ph ? 'walk' : 'normal')); }
     } else if (this.action) {
-      this.setPose(this.action);
+      if (this.action === 'gym_bench' || this.action === 'gym_lift') {
+        const phase = Math.floor((this.t % 1.6) / .4);
+        this.setPose(this.action + phase);
+      } else this.setPose(this.action);
       if (this.action === 'saut') lift = Math.max(0, Math.sin(this.t * 6)) * .35;
       if (this.action === 'danse') lift = Math.abs(Math.sin(this.t * 7)) * .06;
     } else { this.setPose(this.back ? 'dos2' : 'normal'); this.dist = 0; }
