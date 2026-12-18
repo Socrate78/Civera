@@ -5,7 +5,7 @@ import { MAP_SIZE, isMapCoordinate } from './validation.js';
 test('accepts valid map coordinates', () => {
   assert.equal(isMapCoordinate(0), true);
   assert.equal(isMapCoordinate(42.5), true);
-  assert.equal(isMapCoordinate(MAP_SIZE - Number.EPSILON), true);
+  assert.equal(isMapCoordinate(MAP_SIZE - 0.001), true);
 });
 
 test('rejects coordinates outside the map', () => {
