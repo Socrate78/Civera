@@ -54,6 +54,19 @@
   #carbtn[hidden]{display:none}
   #talkbtn{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 100px);padding:11px 20px;border-radius:12px;border:2px solid #1d1a1e;background:linear-gradient(#fff0a8,#f0c85c);font-weight:900;color:#2a1a08;z-index:6}
   #talkbtn[hidden]{display:none}
+  #shopbtn{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 148px);padding:11px 20px;border-radius:12px;border:2px solid #1d1a1e;background:linear-gradient(#b8f1dc,#64c9a2);font-weight:900;color:#123629;z-index:6}
+  #shopbtn[hidden]{display:none}
+  #shoppanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100vw - 28px));max-height:min(72vh,560px);overflow:auto;padding:15px;box-sizing:border-box;z-index:30;color:#fff}
+  #shoppanel[hidden]{display:none}
+  .shophead{display:flex;align-items:center;gap:8px}.shophead h2{font-size:18px;margin:0;flex:1}
+  #shopclose{border:0;border-radius:8px;background:#fff;color:#211b2a;font-weight:900;padding:7px 10px}
+  #shopbalance{color:#ffcf7a;font-weight:900;margin:8px 0}
+  .shopproduct{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 0;border-top:1px solid #ffffff24}
+  .shopproduct div{display:flex;flex-direction:column;gap:3px}.shopproduct small{font-size:11px;color:#c9c4d2}
+  .shopproduct button{border:1px solid #1d1a1e;border-radius:9px;padding:8px 10px;background:#ffcf4a;color:#241a0b;font-weight:900;white-space:nowrap}
+  .shopproduct button:disabled{opacity:.45}
+  #shopinventory{font-size:11px;color:#b9e8ff;margin-top:12px;line-height:1.4}
+  #shopfeedback{font-size:12px;color:#a8efb5;min-height:18px;margin:8px 0 0}
   #residentpanel{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 230px);transform:translateX(-50%);width:min(360px,calc(100vw - 32px));padding:14px;box-sizing:border-box;z-index:20;color:#fff}
   #residentpanel[hidden]{display:none}
   #residenttitle{font-size:18px;font-weight:900}#residentrole{font-size:12px;color:#ffcf7a;margin:2px 0 9px}
@@ -96,7 +109,7 @@
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span><span id="progresslabel">Niveau 1 · 0 XP</span><span id="questlabel">Mission : rencontrer 3 habitants · 0/3</span><span id="net" class="off">Solo</span></div>
+<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span><span id="progresslabel">Niveau 1 · 0 XP</span><span id="questlabel">Mission : rencontrer 3 habitants · 0/3</span><span id="cashlabel">C$ 500</span><span id="net" class="off">Solo</span></div>
 <a id="back" class="glass" href="./">← Version actuelle</a>
 <div id="mmwrap"><canvas id="mm" width="300" height="300"></canvas></div>
 <div id="zoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
@@ -105,6 +118,12 @@
 <div id="actions" class="glass" hidden></div>
 <button id="carbtn" hidden>🚗 Monter</button>
 <button id="talkbtn" hidden>💬 Parler</button>
+ <button id="shopbtn" hidden>🛒 Acheter</button>
+ <section id="shoppanel" class="glass" hidden>
+  <div class="shophead"><h2 id="shoptitle">Commerce</h2><button id="shopclose">Fermer</button></div>
+  <div id="shopbalance">Solde : C$ 500</div><div id="shopproducts"></div>
+  <div id="shopinventory">Ton inventaire est vide.</div><p id="shopfeedback"></p>
+ </section>
 <section id="residentpanel" class="glass" hidden>
   <div id="residenttitle"></div><div id="residentrole"></div>
   <p id="residenttext"></p>
@@ -152,6 +171,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=18"></script>
+<script type="module" src="js3d/game3d.js?v=19"></script>
 </body>
 </html>
