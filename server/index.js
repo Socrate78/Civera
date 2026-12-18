@@ -11,7 +11,7 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { ROOMS } from '../js3d/rooms-data.js';
 import { cleanAvatar } from '../js3d/looks.js';
-import { MAP_SIZE, isMapCoordinate } from './validation.js';
+import { MAP_SIZE, isMapCoordinate, isMovementWithinLimit } from './validation.js';
 import { SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES, DEFAULT_LOOK } from '../js3d/habbo.js';
 
 const PORT = +process.env.PORT || 8790;
@@ -82,7 +82,7 @@ function login(ws, conn, name) {
   // une seule connexion par compte : l'ancienne est fermée
   for (const p of players.values()) if (p.name.toLowerCase() === row.name.toLowerCase()) { send(p.ws, { t: 'kicked', msg: 'Connecté depuis un autre appareil.' }); p.ws.close(); }
   const prof = JSON.parse(row.profile);
-  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: isMapCoordinate(prof.x) ? prof.x + .5 : 158.5, y: isMapCoordinate(prof.y) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look };
+  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: isMapCoordinate(prof.x) ? prof.x + .5 : 158.5, y: isMapCoordinate(prof.y) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), posInit: true, chatAt: 0, chatBurst: 0, hasLook: !!prof.look };
   conn.player = p;
   players.set(p.id, p);
   // Un seul appareil/session par compte : invalide aussi les anciens jetons
@@ -129,13 +129,13 @@ function handle(ws, conn, m) {
     case 'pos': {
       if (!isMapCoordinate(m.x) || !isMapCoordinate(m.y)) return;
       // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
-      const dt = Math.max(.05, (now - p.last) / 1000), maxD = (m.car ? 7 : 3.2) * dt + 2;
+      const dt = Math.max(.05, (now - p.last) / 1000), maxSpeed = (m.car ? 7 : 3.2);
       // passage par une porte : de la rue devant la porte vers l'entrée de la pièce, ou l'inverse
       const R = typeof m.warp === 'string' && ROOMS[m.warp], out = m.warp === 'out';
       const near = (a, b, c, d, r) => Math.hypot(a - c, b - d) < r;
       const warped = (R && near(p.x, p.y, R.door.x + .5, R.door.y + .5, 3) && near(m.x, m.y, R.exit.x + .5, R.exit.y + 1.5, 1.5)) ||
         (out && Object.values(ROOMS).some(Q => near(p.x, p.y, Q.exit.x + .5, Q.exit.y + .5, 3) && near(m.x, m.y, Q.door.x + .5, Q.door.y + .5, 1.5)));
-      if (!warped && Math.hypot(m.x - p.x, m.y - p.y) > maxD && p.posInit) { send(ws, { t: 'correct', x: p.x, y: p.y }); p.last = now; return; }
+      if (!warped && !isMovementWithinLimit(p.x, p.y, m.x, m.y, dt, maxSpeed) && p.posInit) { send(ws, { t: 'correct', x: p.x, y: p.y }); p.last = now; return; }
       p.x = m.x; p.y = m.y; p.last = now; p.posInit = true;
       p.path = cleanPath(m.path);
       p.car = m.car && CAR_TYPES.includes(m.car.type) ? { type: m.car.type, color: String(m.car.color || 'blanc').slice(0, 12), rot: num(m.car.rot, -20, 20) ? m.car.rot : 0 } : null;
