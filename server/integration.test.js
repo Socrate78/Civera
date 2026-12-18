@@ -113,4 +113,12 @@ test('two clients authenticate, synchronize movement and exchange global chat', 
   const chat = waitMessage(second, m => m.t === 'chat' && m.text === 'Hello CIVORA');
   first.send(JSON.stringify({ t: 'chat', scope: 'global', text: 'Hello CIVORA' }));
   assert.equal((await chat).name, 'TestPlayerOne');
+
+  const privateLimit = waitMessage(first, m => m.t === 'sys' && m.text.includes('messages privés'));
+  for (let i = 0; i < 9; i++) first.send(JSON.stringify({ t: 'pm', to: 'TestPlayerTwo', text: 'Private ' + i }));
+  assert.match((await privateLimit).text, /Trop de messages privés/);
+
+  const reportLimit = waitMessage(first, m => m.t === 'sys' && m.text.includes('signalements'));
+  for (let i = 0; i < 4; i++) first.send(JSON.stringify({ t: 'report', target: 'TestPlayerTwo', reason: 'Test report' }));
+  assert.match((await reportLimit).text, /Limite de signalements atteinte/);
 });
