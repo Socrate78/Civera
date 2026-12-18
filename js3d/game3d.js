@@ -221,6 +221,12 @@ const residentText = document.getElementById('residenttext');
 const residentClose = document.getElementById('residentclose');
 const residentMeet = document.getElementById('residentmeet');
 const progressLabel = document.getElementById('progresslabel');
+let nearbyResident = null;
+talkBtn.addEventListener('click', () => {
+  if (!nearbyResident) return;
+  residentPanel.dataset.npcId = nearbyResident.npcId;
+  openResident(nearbyResident);
+});
 function updateProgressUI() {
   progressLabel.textContent = 'Niveau ' + playerLevel() + ' · ' + progression.xp + ' XP';
 }
@@ -501,9 +507,8 @@ function frame(now) {
   const nearCar = Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
   carBtn.hidden = driving ? false : !nearCar;
   carBtn.textContent = driving ? '🚶 Descendre' : '🚗 Monter';
-  const nearbyResident = !driving && !inRoom ? npcs.find(n => Math.hypot(n.x - player.x, n.y - player.y) < 2.4) : null;
+  nearbyResident = !driving && !inRoom ? npcs.find(n => Math.hypot(n.x - player.x, n.y - player.y) < 2.4) : null;
   talkBtn.hidden = !nearbyResident || !player.name;
-  talkBtn.onclick = () => { if (!nearbyResident) return; residentPanel.dataset.npcId = nearbyResident.npcId; openResident(nearbyResident); };
   updateRoom();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
   updateRemotes(dt);
