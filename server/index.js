@@ -193,5 +193,25 @@ wss.on('connection', ws => {
     console.log(`- ${p.name} (${players.size} en ligne)`);
   });
 });
-setInterval(() => { for (const p of players.values()) persist(p); }, 30000);
+const saveTimer = setInterval(() => { for (const p of players.values()) persist(p); }, 30000);
+
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`CIVORA arrêt demandé (${signal}) : sauvegarde des joueurs...`);
+  clearInterval(saveTimer);
+  for (const p of players.values()) persist(p);
+  for (const ws of wss.clients) ws.terminate();
+  wss.close(() => {
+    http.close(() => {
+      db.close();
+      console.log('CIVORA arrêté proprement.');
+      process.exit(0);
+    });
+  });
+}
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+process.once('SIGINT', () => shutdown('SIGINT'));
+
 http.listen(PORT, () => console.log(`CIVORA serveur sur le port ${PORT}`));
