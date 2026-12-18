@@ -16,9 +16,10 @@ export function kitTex(key) {
   const t = loader.load('assets/kit/' + key + '.png?v=1');
   t.colorSpace = THREE.SRGBColorSpace;
   // Sprites pixel art : conserver les contours nets au zoom, sans interpolation floue.
-  t.minFilter = THREE.NearestMipmapNearestFilter;
+  // Pas de mipmaps : conserver la résolution native des façades au zoom rapproché.
+  t.minFilter = THREE.NearestFilter;
   t.magFilter = THREE.NearestFilter;
-  t.generateMipmaps = true;
+  t.generateMipmaps = false;
   texCache.set(key, t);
   return t;
 }
