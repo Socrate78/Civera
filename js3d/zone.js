@@ -3,7 +3,9 @@
 // Les deux se rejoignent au carrefour du boulevard (x 32-35) et de la rue (y 30-33).
 import { NavGrid } from '../js/core/pathfinding.js';
 
-export const W = 144, H = 144;
+export const W = 700, H = 700;
+// Échelle de la grande carte CIVORA : 700 × 700 cases de 10 m = 7 × 7 km (49 km²).
+export const GRID_METERS = 10, MAP_WIDTH_METERS = W * GRID_METERS, MAP_HEIGHT_METERS = H * GRID_METERS;
 export const T = { SIDEWALK: 0, ROAD: 1, SAND: 2, WATER: 3, GRASS: 4, DOCK: 5, PATH: 6, SHALLOW: 7, LOT: 8, BRIDGE: 9, PLAZA: 10, POOL: 11, TERRACE: 12, DECK: 13 };
 export const MAFIA_X = 32;          // à l'ouest : quartier mafia
 
@@ -33,6 +35,13 @@ export const FLAT = new Set(['piscine', 'bassin', 'plaque_egout', 'ponton']);
 export const WALKABLE = new Set(['plaque_egout', 'ponton', 'neon_miami', 'lampadaire_borne', 'reverbere_double', 'buissons', 'arbuste_fleurs']);
 
 export function districtAt(x, y) {
+  if (x >= 144) {
+    if (y < 160) return 'North Miami';
+    if (y < 320) return x < 360 ? 'Wynwood' : 'Downtown East';
+    if (y < 480) return x < 360 ? 'Little Haiti' : 'Brickell';
+    if (y < 640) return x < 360 ? 'Coral Gables' : 'Port of Miami';
+    return 'South Miami';
+  }
   if (y >= 106 && x < 32) return 'Little Havana';
   if (y >= 106 && x < 72) return 'Downtown Miami';
   if (y >= 106 && x < 112) return 'Art Deco District';
@@ -167,6 +176,42 @@ export function buildZone(kit) {
     ['palmier_royal', 124, 119], ['arbuste_fleurs', 136, 121]
   ];
   for (const [k, x, y] of southProps) put(k, x, y);
+
+  // ================= GRANDE EXTENSION URBAINE : 7 × 7 KM =================
+  // Le quartier historique reste intact. Un pont relie la côte de Vice Beach
+  // à une vaste métropole générée en blocs, avec avenues, parcs et quartiers distincts.
+  fill(144, 0, W - 1, H - 1, T.SIDEWALK);
+  fill(68, 52, 143, 55, T.DECK);
+  fill(144, 52, 155, 55, T.ROAD);
+  for (let x = 144; x < W; x += 40) fill(x, 0, Math.min(W - 1, x + 3), H - 1, T.ROAD);
+  for (let y = 0; y < H; y += 40) fill(144, y, W - 1, Math.min(H - 1, y + 3), T.ROAD);
+  // Boulevard de liaison avec le quartier historique.
+  fill(144, 102, W - 1, 105, T.ROAD);
+  const cityBlocks = [
+    ['maison_pastel', 'commerce', 'tenement'],
+    ['villa_deco', 'boutique', 'maison_quartier'],
+    ['tenement2', 'commerce', 'motel'],
+    ['villa_moderne', 'maison_pastel', 'commerce'],
+    ['vice_hotel', 'boutique', 'tenement'],
+    ['entrepot', 'commerce', 'maison_quartier']
+  ];
+  for (let by = 0, rowIndex = 0; by <= 640; by += 40, rowIndex++) {
+    for (let bx = 150, colIndex = 0; bx <= 630; bx += 40, colIndex++) {
+      const park = (rowIndex * 3 + colIndex * 5) % 13 === 0;
+      if (park) {
+        fill(bx + 3, by + 7, bx + 36, by + 35, T.GRASS);
+        put('palmier2', bx + 10, by + 31);
+        put('palmier_royal', bx + 25, by + 30);
+        put('banc', bx + 17, by + 34);
+      } else {
+        const style = cityBlocks[(rowIndex + colIndex) % cityBlocks.length];
+        row(style, bx + 1, by + 28, .5);
+        put('palmier_pot', bx + 3, by + 34);
+        put('lampadaire_rue', bx + 34, by + 34);
+        if ((rowIndex + colIndex) % 3 === 0) put('poubelle', bx + 29, by + 34);
+      }
+    }
+  }
 
   // Collisions solides : la grille initiale suit l'emprise au sol calculée des sprites.
   // On ajoute une petite marge pour empêcher le joueur de couper les façades en diagonale.
