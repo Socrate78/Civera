@@ -566,7 +566,57 @@ function updateRoom() {
   }
   doorBtn.hidden = !doorAction;
 }
+
 doorBtn.addEventListener('click', () => { if (doorAction) doorAction(); });
+// ---------- Vice Fitness : séances animées ----------
+const gymUI = document.createElement('section');
+gymUI.id = 'gympanel';
+gymUI.style.cssText = 'position:fixed;z-index:25;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:min(360px,calc(100vw - 24px));padding:14px;border:2px solid #e58aa1;border-radius:14px;background:rgba(18,16,25,.96);color:#fff;font:700 14px system-ui;display:none;text-align:center;box-shadow:0 8px 30px #0009';
+gymUI.innerHTML = '<div id="gymtitle" style="font-size:17px;margin-bottom:5px">VICE FITNESS</div><div id="gymhint" style="font-weight:500;margin-bottom:10px">Choisis ton exercice.</div><div id="gymstats" style="margin-bottom:10px;color:#f5c2d0"></div><button id="gympress" style="padding:11px 16px;border:0;border-radius:9px;background:#e58aa1;color:#17131a;font-weight:900;margin:3px">Commencer</button><button id="gymstop" style="padding:11px 16px;border:1px solid #888;border-radius:9px;background:#333;color:#fff;margin:3px">Terminer</button>';
+document.body.appendChild(gymUI);
+const gymHint = gymUI.querySelector('#gymhint'), gymStats = gymUI.querySelector('#gymstats'), gymPress = gymUI.querySelector('#gympress');
+let gymMode = null, gymReps = 0, gymCue = 0, gymLastCue = -1;
+const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Santé '+fitness.health+'/100';
+function gymStop() { gymMode = null; player.action = null; gymUI.style.display = 'none'; gymPress.textContent = 'Commencer'; save(); }
+gymUI.querySelector('#gymstop').onclick = gymStop;
+gymPress.onclick = () => {
+  if (!gymMode) {
+    const dBench = Math.hypot(player.x - 181, player.y - 92.2), dLift = Math.hypot(player.x - 179, player.y - 94.2);
+    gymMode = dBench <= dLift ? 'bench' : 'lift'; gymReps = 0; gymCue = performance.now(); gymLastCue = -1;
+    player.action = gymMode === 'bench' ? 'gym_bench' : 'gym_lift'; player.t = 0;
+    gymPress.textContent = 'APPUYER';
+    gymHint.textContent = gymMode === 'bench' ? 'Développé couché : appuie quand la barre est en haut !' : 'Haltères : appuie quand les poids arrivent en haut !';
+    return;
+  }
+  const elapsed = ((performance.now() - gymCue) % 1600) / 1600;
+  const cycle = Math.floor((performance.now() - gymCue) / 1600);
+  if (cycle === gymLastCue) { gymHint.textContent = 'Attends la prochaine répétition…'; return; }
+  gymLastCue = cycle;
+  if (elapsed >= .40 && elapsed <= .78) {
+    gymReps++;
+    gymHint.textContent = 'Bonne répétition ! '+gymReps+'/5';
+    if (gymReps % 5 === 0) {
+      if (fitness.strength < 20) fitness.strength++;
+      if (gymReps % 10 === 0 && fitness.endurance < 20) fitness.endurance++;
+      if (fitness.endurance && fitness.health < 100 && gymReps % 15 === 0) fitness.health = Math.min(100, fitness.health + 1);
+      player.setLook({ ...player.look, physique: physiqueFor(fitness.strength) });
+      save(); gymStats.textContent = gymStatsText();
+      if (online && net) net.send({ t: 'profile', birthDate, fitness });
+      gymHint.textContent = 'Série validée ! Force '+fitness.strength+'/20 · Continue !';
+    }
+  } else gymHint.textContent = 'Raté ! Synchronise ton appui avec le mouvement.';
+};
+function updateGymInteraction() {
+  if (!inRoom || inRoom !== 'gym' || driving) { if (!gymMode) gymUI.style.display = 'none'; return; }
+  if (gymMode) { gymUI.style.display = 'block'; return; }
+  const dBench = Math.hypot(player.x - 181, player.y - 92.2), dLift = Math.hypot(player.x - 179, player.y - 94.2);
+  if (Math.min(dBench,dLift) < 3.2) {
+    gymUI.style.display = 'block'; gymPress.textContent = 'Commencer la séance';
+    gymHint.textContent = dBench <= dLift ? 'Développé couché · allonge-toi sur le banc.' : 'Haltères · soulève les poids en rythme.';
+    gymStats.textContent = gymStatsText();
+  } else gymUI.style.display = 'none';
+}
+
 function goSit(seat) {
   if (player.seated) standUp();
   const ap = inter.approach(seat); if (!ap) return;
@@ -616,6 +666,7 @@ function frame(now) {
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
   carBtn.hidden = true;   // voitures = décor (achat et garage plus tard)
   updateRoom();
+  updateGymInteraction();
   updateResidentInteraction();
   updateJobShift();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
