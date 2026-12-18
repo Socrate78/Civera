@@ -163,9 +163,9 @@ export function buildGround(scene, zone) {
     scene.add(new THREE.Mesh(g, groundMaterial(solTex(key))));
   }
   // mer : tuile « eau de mer calme » répétée, qui défile doucement
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundMaterial(solTex('mer')));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(W / 2 + 150, -.03, H / 2);
-  const pos = sea.geometry.attributes.uv; for (let i = 0; i < pos.count; i++) pos.setXY(i, pos.getX(i) * 400 / 3, pos.getY(i) * 400 / 3);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 800), groundMaterial(solTex('mer')));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(100, -.03, H / 2);
+  const pos = sea.geometry.attributes.uv; for (let i = 0; i < pos.count; i++) pos.setXY(i, pos.getX(i) * 400 / 3, pos.getY(i) * 800 / 3);
   scene.add(sea);
   // flaques de lumière des lampadaires
   const c = document.createElement('canvas'); c.width = c.height = 128; const x2 = c.getContext('2d');
