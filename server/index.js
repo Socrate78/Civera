@@ -50,7 +50,7 @@ function cleanLook(l) {
   return out;
 }
 const MAP = 700, CAR_TYPES = ['citadine', 'berline', 'suv', 'sport', 'taxi', 'cabrio4', 'berline4'];
-const POSES = ['salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat', 'blesse', 'gym_bench', 'gym_lift'];
+const POSES = ['normal', 'salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat', 'blesse', 'gym_bench', 'gym_lift'];
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
 function cleanPath(p) {
   if (!Array.isArray(p)) return [];
@@ -77,7 +77,7 @@ function login(ws, conn, name) {
   // une seule connexion par compte : l'ancienne est fermée
   for (const p of players.values()) if (p.name.toLowerCase() === row.name.toLowerCase()) { send(p.ws, { t: 'kicked', msg: 'Connecté depuis un autre appareil.' }); p.ws.close(); }
   const prof = JSON.parse(row.profile);
-  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 158.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look, birthDate: typeof prof.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prof.birthDate) ? prof.birthDate : '', fitness: { strength: Math.max(0, Math.min(20, Number(prof.fitness?.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(prof.fitness?.endurance) || 0)), health: Math.max(50, Math.min(100, Number(prof.fitness?.health) || 100)) } };
+  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 158.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look, birthDate: typeof prof.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prof.birthDate) ? prof.birthDate : '', fitness: { strength: Math.max(0, Math.min(20, Number(prof.fitness?.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(prof.fitness?.endurance) || 0)), health: Math.max(50, Math.min(120, Number(prof.fitness?.health) || 100)) } };
   conn.player = p;
   players.set(p.id, p);
   const token = randomBytes(24).toString('hex');
