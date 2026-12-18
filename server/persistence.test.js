@@ -37,6 +37,9 @@ async function startServer(port, dataDir) {
     await new Promise(resolveWait => setTimeout(resolveWait, 100));
   }
   assert.equal(ready, true, 'Server did not start: ' + output);
+  const health = await fetch('http://127.0.0.1:' + port + '/health');
+  assert.equal(health.status, 200);
+  assert.equal((await health.json()).status, 'ok');
   return child;
 }
 
