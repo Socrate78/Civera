@@ -26,12 +26,15 @@ function spriteKey(L, anim, t) {
 }
 const srcOf = key => key.includes('_') && key.split('_').length > 3 ? 'assets/chars/mod/' + key + '.png?v=1' : 'assets/chars/' + key + '.png?v=2';
 
-export function openCreator({ look, name, first, onDone, unlocked = ['classique'], onBuy = () => false }) {
+export function openCreator({ look, name, birthDate = '', first, onDone, unlocked = ['classique'], onBuy = () => false }) {
   const L = cleanAvatar(look);
   let flip = false, anim = 'debout', t = 0, raf = 0;
   const root = $('#creator');
   root.hidden = false;
   $('#crname').value = name || '';
+  let birth = $('#crbirth');
+  if (!birth) { const wrap = document.createElement('label'); wrap.id = 'crbirthwrap'; wrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;color:#302a34'; wrap.textContent = 'Date de naissance'; birth = document.createElement('input'); birth.id = 'crbirth'; birth.type = 'date'; birth.max = new Date().toISOString().slice(0,10); birth.style.cssText = 'padding:10px;border:2px solid #1d1a1e;border-radius:9px;font:700 15px system-ui'; wrap.appendChild(birth); $('#crname').insertAdjacentElement('beforebegin', wrap); }
+  birth.value = birthDate || ''; birth.disabled = false;
   $('#crclose').hidden = !!first;
   for (const id of ['#crglasses', '#crchain', '#crrandom']) $(id).hidden = true;
 
@@ -92,8 +95,10 @@ export function openCreator({ look, name, first, onDone, unlocked = ['classique'
     const n = $('#crname').value.trim();
     if (!/^[A-Za-z0-9._-]{3,16}$/.test(n) && !$('#crname').disabled) { $('#crerr').textContent = 'Pseudo : 3 à 16 caractères (lettres, chiffres, . _ -)'; return; }
     $('#crerr').textContent = '';
+    const bd = $('#crbirth').value;
+    if (!bd || Number.isNaN(Date.parse(bd)) || new Date(bd) > new Date()) { $('#crerr').textContent = 'Indique une date de naissance valide.'; return; }
     close();
-    onDone(cleanAvatar(L), n);
+    onDone(cleanAvatar(L), n, bd);
   };
   build();
 }
