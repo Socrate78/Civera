@@ -190,7 +190,11 @@ const SAVE = 'civora3d-save';
 let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { /* rien */ }
 const start = saved && saved.pos && map.nav.inside(saved.pos.x, saved.pos.y) && !map.nav.isStaticBlocked(saved.pos.x, saved.pos.y) ? saved.pos : map.spawn;
 const player = new Avatar(saved ? saved.look : DEFAULT_LOOK, start.x, start.y, saved ? saved.name : '');
-function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); } catch (e) { /* stockage plein */ } }
+let progression = { xp: 0, talkedTo: [], welcomeQuestClaimed: false };
+try { const p = JSON.parse(localStorage.getItem('civora3d-progression') || 'null'); if (p && Number.isFinite(p.xp)) progression = { ...progression, ...p, talkedTo: Array.isArray(p.talkedTo) ? p.talkedTo : [] }; } catch (e) { /* progression absente */ }
+const playerLevel = () => Math.floor(progression.xp / 100) + 1;
+function saveProgression() { try { localStorage.setItem('civora3d-progression', JSON.stringify(progression)); } catch (e) { /* stockage plein */ } }
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); saveProgression(); } catch (e) { /* stockage plein */ } }
 setInterval(save, 5000); addEventListener('pagehide', save);
 function showName() { document.getElementById('pseudo').textContent = player.name ? '♛ ' + player.name : ''; }
 const editor = first => {
@@ -209,6 +213,42 @@ document.getElementById('me').addEventListener('click', () => editor(false));
   document.getElementById('actbtn').addEventListener('click', () => { box.hidden = !box.hidden; });
 }
 showName();
+const talkBtn = document.getElementById('talkbtn');
+const residentPanel = document.getElementById('residentpanel');
+const residentTitle = document.getElementById('residenttitle');
+const residentRole = document.getElementById('residentrole');
+const residentText = document.getElementById('residenttext');
+const residentClose = document.getElementById('residentclose');
+const residentMeet = document.getElementById('residentmeet');
+const progressLabel = document.getElementById('progresslabel');
+function updateProgressUI() {
+  progressLabel.textContent = 'Niveau ' + playerLevel() + ' · ' + progression.xp + ' XP';
+}
+function openResident(npc) {
+  residentTitle.textContent = npc.name;
+  residentRole.textContent = npc.role;
+  residentText.textContent = npc.greeting;
+  const known = progression.talkedTo.includes(npc.npcId);
+  residentMeet.textContent = known ? 'Déjà rencontré' : 'Faire connaissance · +25 XP';
+  residentMeet.disabled = known;
+  residentPanel.hidden = false;
+}
+residentClose.addEventListener('click', () => { residentPanel.hidden = true; });
+residentMeet.addEventListener('click', () => {
+  const npc = npcs.find(n => n.npcId === residentPanel.dataset.npcId);
+  if (!npc || progression.talkedTo.includes(npc.npcId)) return;
+  progression.talkedTo.push(npc.npcId);
+  progression.xp += 25;
+  if (progression.talkedTo.length >= 3 && !progression.welcomeQuestClaimed) {
+    progression.welcomeQuestClaimed = true;
+    progression.xp += 100;
+    residentText.textContent = 'Ravi de t’avoir rencontré ! Tu as terminé « Bienvenue dans le quartier » et gagné 100 XP bonus.';
+  } else residentText.textContent = 'Enchanté ! Tu gagnes 25 XP. Continue à rencontrer les habitants.';
+  residentMeet.textContent = 'Rencontre enregistrée';
+  residentMeet.disabled = true;
+  saveProgression(); updateProgressUI();
+});
+updateProgressUI();
 
 // passants (PNJ, clairement des habitants : pas de faux joueurs)
 const R = (() => { let s = 99; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
@@ -216,10 +256,25 @@ const pick = o => { const k = Object.keys(o); return k[Math.floor(R() * k.length
 const npcs = [];
 const walkable = (x, y) => map.nav.inside(x, y) && !map.nav.isStaticBlocked(x, y);
 function randomLook() { return { gender: R() < .5 ? 'f' : 'm' }; }
-for (let k = 0; k < 8; k++) {
+const RESIDENTS = [
+  ['Maya','Serveuse du Don’s Bar','Salut ! Tu découvres le quartier ? Ici, tout le monde finit par se connaître.'],
+  ['Enzo','Mécanicien','Les voitures attirent les ennuis… mais elles rendent service. Bienvenue à Miami !'],
+  ['Lina','Habitante','Tu devrais prendre le temps de visiter les rues. Il y a toujours quelque chose à découvrir.'],
+  ['Noah','Livreur','Je connais toutes les petites rues du quartier. Si tu cherches une adresse, demande-moi.'],
+  ['Sofia','Étudiante','La ville est plus sympa quand on prend le temps de rencontrer ses habitants.'],
+  ['Diego','Barman','Le Don’s Bar est un bon endroit pour faire connaissance. À bientôt !'],
+  ['Inès','Commerçante','Un conseil : retiens les visages. Ici, les rencontres comptent.'],
+  ['Lucas','Habitant','Bienvenue dans le quartier ! On se recroisera sûrement.']
+];
+for (let k = 0; k < RESIDENTS.length; k++) {
   let x, y, tries = 0;
-  do { x = Math.floor(R() * 60); y = Math.floor(R() * H); } while (!walkable(x, y) && ++tries < 80);
-  if (walkable(x, y)) npcs.push(new Avatar(randomLook(), x, y, 'Passant'));
+  do { x = Math.floor(R() * 60); y = Math.floor(R() * H); tries++; } while (!walkable(x, y) && tries < 80);
+  if (walkable(x, y)) {
+    const [name, role, greeting] = RESIDENTS[k];
+    const npc = new Avatar(randomLook(), x, y, name);
+    npc.npcId = 'resident-' + k; npc.role = role; npc.greeting = greeting;
+    npcs.push(npc);
+  }
 }
 // ---------- Véhicules : sprites des planches de référence ----------
 const isRoad = (x, y) => map.at(x, y) === T.ROAD;
@@ -444,9 +499,11 @@ function frame(now) {
   if (driving) { updateCar(dt); if (!myCar.path.length) marker.visible = false; }
   else { player.update(dt); sitTick(); if (!player.path.length) marker.visible = false; }
   const nearCar = Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
-  // Le bouton reste accessible en voiture pour pouvoir en sortir, et apparaît à proximité du véhicule à pied.
   carBtn.hidden = driving ? false : !nearCar;
   carBtn.textContent = driving ? '🚶 Descendre' : '🚗 Monter';
+  const nearbyResident = !driving && !inRoom ? npcs.find(n => Math.hypot(n.x - player.x, n.y - player.y) < 2.4) : null;
+  talkBtn.hidden = !nearbyResident || !player.name;
+  talkBtn.onclick = () => { if (!nearbyResident) return; residentPanel.dataset.npcId = nearbyResident.npcId; openResident(nearbyResident); };
   updateRoom();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
   updateRemotes(dt);
