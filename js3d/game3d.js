@@ -202,7 +202,19 @@ try {
 const editor = first => {
   openCreator({ look: player.look, name: player.name, first, unlocked: wardrobe, onBuy: (key, price) => {
     if (wardrobe.includes(key)) return true;
-    if (career.cash < price) { document.getElementById('crnote').textContent = 'Solde insuffisant : il te faut 
+    if (career.cash < price) { document.getElementById('crnote').textContent = 'Solde insuffisant : il te faut ' + price + '.'; return false; }
+    career.cash -= price;
+    wardrobe = [...wardrobe, key];
+    try { localStorage.setItem(WARDROBE_KEY, JSON.stringify(wardrobe)); } catch (e) { /* stockage indisponible */ }
+    saveCareer();
+    document.getElementById('crnote').textContent = 'Tenue débloquée ! Elle est maintenant dans ton vestiaire.';
+    return true;
+  }, onDone: (look, name) => {
+    player.setLook(look); if (!online) player.name = name; showName(); save();
+    if (online) net.send({ t: 'look', look });
+  } });
+  const inp = document.getElementById('crname'); inp.disabled = online; if (online) inp.value = player.name;
+};
 document.getElementById('me').addEventListener('click', () => editor(false));
 // Actions (poses des planches de référence)
 {
