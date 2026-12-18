@@ -662,9 +662,25 @@ function updateRoom() {
   if (driving) { doorBtn.hidden = true; return; }
   if (inRoom) {
     const R = ROOMS[inRoom];
-    if (Math.hypot(player.x - R.exit.x - .5, player.y - R.exit.y - .5) < 1.3) doorAction = () => warp(R.door.x, R.door.y, null), doorBtn.textContent = '🚪 Sortir';
-  } else for (const [id, R] of Object.entries(ROOMS))
-    if (Math.hypot(player.x - R.door.x - .5, player.y - R.door.y - .5) < 1.6) { doorAction = () => warp(R.exit.x, R.exit.y + 1, id); doorBtn.textContent = '🚪 Entrer — ' + R.name; }
+    const distance = Math.hypot(player.x - R.exit.x - .5, player.y - R.exit.y - .5);
+    if (distance < 2.2) {
+      doorAction = () => warp(R.door.x, R.door.y, null);
+      doorBtn.textContent = '🚪 Sortir';
+    }
+  } else {
+    // Choisir uniquement la porte la plus proche : évite les ambiguïtés entre façades voisines.
+    let nearest = null, nearestDistance = Infinity;
+    for (const [id, R] of Object.entries(ROOMS)) {
+      const distance = Math.hypot(player.x - R.door.x - .5, player.y - R.door.y - .5);
+      if (distance < nearestDistance) { nearest = { id, room: R }; nearestDistance = distance; }
+    }
+    // Zone d'interaction élargie pour les commandes tactiles et les cases devant les façades.
+    if (nearest && nearestDistance < 3.2) {
+      const { id, room: R } = nearest;
+      doorAction = () => warp(R.exit.x, R.exit.y + 1, id);
+      doorBtn.textContent = '🚪 Entrer — ' + R.name;
+    }
+  }
   doorBtn.hidden = !doorAction;
 }
 doorBtn.addEventListener('click', () => { if (doorAction) doorAction(); });
