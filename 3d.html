@@ -52,6 +52,15 @@
   #me{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 122px);width:46px;height:46px;border-radius:12px;font-size:22px;border:1px solid rgba(255,255,255,.15);background:rgba(18,16,28,.8);color:#fff}
   #carbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);padding:13px 22px;border-radius:14px;border:2px solid #1d1a1e;background:linear-gradient(#ffd86b,#e0a83a);font-weight:900;font-size:16px;color:#2a1a08}
   #carbtn[hidden]{display:none}
+  #talkbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);padding:11px 20px;border-radius:12px;border:2px solid #1d1a1e;background:linear-gradient(#fff0a8,#f0c85c);font-weight:900;color:#2a1a08;z-index:6}
+  #talkbtn[hidden]{display:none}
+  #residentpanel{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 230px);transform:translateX(-50%);width:min(360px,calc(100vw - 32px));padding:14px;box-sizing:border-box;z-index:20;color:#fff}
+  #residentpanel[hidden]{display:none}
+  #residenttitle{font-size:18px;font-weight:900}#residentrole{font-size:12px;color:#ffcf7a;margin:2px 0 9px}
+  #residenttext{font-size:14px;line-height:1.4;margin:0 0 12px}
+  .residentactions{display:flex;gap:8px}.residentactions button{flex:1;padding:9px;border-radius:9px;border:1px solid #fff3;background:#ffcf4a;color:#241a0b;font-weight:900}
+  .residentactions button:disabled{opacity:.55}
+  #progresslabel{font-size:11px;color:#b9e8ff;font-weight:800}
   #doorbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 132px);padding:13px 22px;border-radius:14px;border:2px solid #1d1a1e;background:linear-gradient(#ffd86b,#e0a83a);font-weight:900;font-size:16px;color:#2a1a08;z-index:5}
   #doorbtn[hidden]{display:none}
   #actbtn{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 176px);width:46px;height:46px;border-radius:12px;font-size:22px;border:1px solid rgba(255,255,255,.15);background:rgba(18,16,28,.8);color:#fff}
@@ -95,6 +104,13 @@
 <button id="actbtn" aria-label="Actions">🎭</button>
 <div id="actions" class="glass" hidden></div>
 <button id="carbtn" hidden>🚗 Monter</button>
+<button id="talkbtn" hidden>💬 Parler</button>
+<section id="residentpanel" class="glass" hidden>
+  <div id="residenttitle"></div><div id="residentrole"></div>
+  <p id="residenttext"></p>
+  <div class="residentactions"><button id="residentmeet">Faire connaissance</button><button id="residentclose">Fermer</button></div>
+</section>
+
 <button id="doorbtn" hidden>🚪 Entrer</button>
 <div id="creator" hidden>
   <div class="crbox">
@@ -136,6 +152,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=15"></script>
+<script type="module" src="js3d/game3d.js?v=16"></script>
 </body>
 </html>
