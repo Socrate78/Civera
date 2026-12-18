@@ -361,48 +361,102 @@ for (let k = 0; k < RESIDENTS.length; k++) {
   }
 }
 
-// ---------- Activité illégale RP : livraison de contrebande ----------
-// Mission fictive de jeu. L'état est local à cet appareil jusqu'à la mise en place du serveur.
+// ---------- Métiers clandestins RP : contrebande, chauffeur et recel ----------
 const CRIME_KEY = 'civora3d-crime-job';
-let crimeJob = { status: 'idle', targetId: null };
+const CRIME_REP_KEY = 'civora3d-crime-reputation';
+let crimeJob = { status: 'idle', type: null, targetId: null };
+let crimeRep = 0;
 try {
-  const storedCrime = JSON.parse(localStorage.getItem(CRIME_KEY) || 'null');
-  if (storedCrime && ['idle', 'active', 'done'].includes(storedCrime.status) &&
-      (storedCrime.targetId === null || typeof storedCrime.targetId === 'string')) crimeJob = storedCrime;
-} catch (e) { /* nouvelle mission */ }
+  const savedJob = JSON.parse(localStorage.getItem(CRIME_KEY) || 'null');
+  if (savedJob && ['idle', 'active', 'done'].includes(savedJob.status) &&
+      (savedJob.targetId === null || typeof savedJob.targetId === 'string') &&
+      (savedJob.type === null || ['courier', 'driver'].includes(savedJob.type))) crimeJob = savedJob;
+  const savedRep = Number(localStorage.getItem(CRIME_REP_KEY));
+  if (Number.isFinite(savedRep) && savedRep >= 0) crimeRep = Math.floor(savedRep);
+} catch (e) { /* progression clandestine vierge */ }
 const crimeBtn = document.getElementById('crimebtn');
+const driverBtn = document.getElementById('driverbtn');
+const fenceBtn = document.getElementById('fencebtn');
 const crimeLabel = document.getElementById('crimelabel');
+const crimeRank = document.getElementById('crimerank');
+const DRIVER_DROP = { x: MAFIA_X + 1.5, y: 62.5 };
 let nearbyCrimeContact = null;
 function saveCrimeJob() {
-  try { localStorage.setItem(CRIME_KEY, JSON.stringify(crimeJob)); } catch (e) { /* stockage indisponible */ }
+  try {
+    localStorage.setItem(CRIME_KEY, JSON.stringify(crimeJob));
+    localStorage.setItem(CRIME_REP_KEY, String(crimeRep));
+  } catch (e) { /* stockage indisponible */ }
+}
+function crimeRankName() {
+  if (crimeRep >= 20) return 'Caïd';
+  if (crimeRep >= 10) return 'Figure du réseau';
+  if (crimeRep >= 4) return 'Associé';
+  return 'Inconnu';
+}
+function addCrimeRep(points) {
+  crimeRep += points;
+  saveCrimeJob();
+  crimeRank.textContent = 'Réseau : ' + crimeRankName() + ' · ' + crimeRep + ' réputation';
 }
 function updateCrimeUI() {
-  if (crimeJob.status === 'active') {
+  if (crimeJob.status === 'active' && crimeJob.type === 'courier') {
     const target = npcs.find(n => n.npcId === crimeJob.targetId);
     crimeLabel.textContent = target ? 'Contrebande : livrer le colis à ' + target.name : 'Contrebande : retrouver le contact';
-  } else if (crimeJob.status === 'done') crimeLabel.textContent = 'Contrebande : livraison terminée';
+  } else if (crimeJob.status === 'active' && crimeJob.type === 'driver') {
+    crimeLabel.textContent = 'Chauffeur : rejoindre le point de dépôt en voiture';
+  } else if (crimeJob.status === 'done') crimeLabel.textContent = 'Dernière mission clandestine terminée';
   else crimeLabel.textContent = 'Réseau clandestin : aucune mission';
+  crimeRank.textContent = 'Réseau : ' + crimeRankName() + ' · ' + crimeRep + ' réputation';
 }
 crimeBtn.addEventListener('click', () => {
-  if (crimeJob.status === 'active') {
+  if (crimeJob.status === 'active' && crimeJob.type === 'courier') {
     if (!nearbyCrimeContact) return;
     const target = npcs.find(n => n.npcId === crimeJob.targetId);
     if (!target || target !== nearbyCrimeContact) return;
     crimeJob.status = 'done';
     economy.cash += 180;
+    economy.inventory.sealed_package = (Number.isInteger(economy.inventory.sealed_package) ? economy.inventory.sealed_package : 0) + 1;
     progression.xp += 50;
-    saveEconomy(); saveProgression(); saveCrimeJob();
+    saveEconomy(); saveProgression(); addCrimeRep(1);
     updateProgressUI(); updateCrimeUI();
+    crimeLabel.textContent = 'Livraison réussie : +180 C$ · +50 XP · colis récupéré';
     crimeBtn.hidden = true;
-    crimeLabel.textContent = 'Contrebande réussie : +180 C$ · +50 XP';
     return;
   }
   if (!nearbyShop || inRoom !== 'pawnshop') return;
   const candidates = npcs.filter(n => n.npcId !== 'resident-0');
   if (!candidates.length) { crimeLabel.textContent = 'Aucun contact disponible pour le moment.'; return; }
   const target = candidates[Math.floor(R() * candidates.length)];
-  crimeJob = { status: 'active', targetId: target.npcId };
+  crimeJob = { status: 'active', type: 'courier', targetId: target.npcId };
   saveCrimeJob(); updateCrimeUI();
+});
+driverBtn.addEventListener('click', () => {
+  if (crimeJob.status === 'active' && crimeJob.type === 'driver') {
+    if (!driving || Math.hypot(myCar.x - DRIVER_DROP.x, myCar.y - DRIVER_DROP.y) > 2.8) return;
+    crimeJob.status = 'done';
+    economy.cash += 260;
+    progression.xp += 70;
+    economy.inventory.sealed_package = (Number.isInteger(economy.inventory.sealed_package) ? economy.inventory.sealed_package : 0) + 1;
+    saveEconomy(); saveProgression(); addCrimeRep(2);
+    updateProgressUI(); updateCrimeUI();
+    crimeLabel.textContent = 'Course terminée : +260 C$ · +70 XP';
+    driverBtn.hidden = true;
+    return;
+  }
+  if (!nearbyShop || inRoom !== 'pawnshop' || driving) return;
+  crimeJob = { status: 'active', type: 'driver', targetId: null };
+  saveCrimeJob(); updateCrimeUI();
+});
+fenceBtn.addEventListener('click', () => {
+  if (!nearbyShop || inRoom !== 'pawnshop') return;
+  const count = Number.isInteger(economy.inventory.sealed_package) ? economy.inventory.sealed_package : 0;
+  if (count < 1) { crimeLabel.textContent = 'Aucun colis à écouler pour le moment.'; return; }
+  economy.inventory.sealed_package = count - 1;
+  economy.cash += 140;
+  progression.xp += 20;
+  saveEconomy(); saveProgression(); addCrimeRep(1);
+  updateProgressUI();
+  crimeLabel.textContent = 'Recel effectué : +140 C$ · +20 XP';
 });
 updateCrimeUI();
 
@@ -640,7 +694,15 @@ function frame(now) {
     : null;
   const canStartCrime = crimeJob.status !== 'active' && nearbyShop && inRoom === 'pawnshop';
   crimeBtn.hidden = !player.name || (!canStartCrime && !nearbyCrimeContact);
-  crimeBtn.textContent = crimeJob.status === 'active' ? '📦 Livrer le colis' : '🕶️ Mission clandestine';
+  crimeBtn.textContent = '📦 Livrer le colis';
+  const canStartDriver = crimeJob.status !== 'active' && nearbyShop && inRoom === 'pawnshop' && !driving;
+  const canFinishDriver = crimeJob.status === 'active' && crimeJob.type === 'driver' && driving &&
+    Math.hypot(myCar.x - DRIVER_DROP.x, myCar.y - DRIVER_DROP.y) < 2.8;
+  driverBtn.hidden = !player.name || (!canStartDriver && !canFinishDriver);
+  driverBtn.textContent = canFinishDriver ? '📍 Déposer le colis' : '🚘 Chauffeur clandestin';
+  const canFence = nearbyShop && inRoom === 'pawnshop' &&
+    Number.isInteger(economy.inventory.sealed_package) && economy.inventory.sealed_package > 0;
+  fenceBtn.hidden = !player.name || !canFence;
   if (!nearbyShop && !shopPanel.hidden) shopPanel.hidden = true;
   updateRoom();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
