@@ -22,3 +22,16 @@ jobs:
             node --input-type=module --check < "$file"
           done
 
+      - name: Smoke-test avatar rules and map rooms
+        run: |
+          node --input-type=module <<'NODE'
+          import { cleanAvatar } from './js3d/looks.js';
+          import { ROOMS, roomAt } from './js3d/rooms-data.js';
+          import { W, H } from './js3d/zone.js';
+          const male = cleanAvatar({ gender: 'm', bottom: 'jupe', physique: 'muscle' });
+          const female = cleanAvatar({ gender: 'f', hairStyle: 'tresses', beard: 'pleine' });
+          if (male.bottom !== 'jean' || male.physique !== 'muscle') throw new Error('Male avatar validation failed');
+          if (female.hairStyle !== 'tresses' || female.beard !== 'aucune') throw new Error('Female avatar validation failed');
+          if (W !== 700 || H !== 700 || !ROOMS.gym || roomAt(178, 90) !== 'gym') throw new Error('Miami map or gym room is missing');
+          console.log('Avatar rules and 700x700 gym map smoke tests passed.');
+          NODE
