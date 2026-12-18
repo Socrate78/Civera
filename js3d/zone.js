@@ -188,12 +188,12 @@ export function buildZone(kit) {
   // Boulevard de liaison avec le quartier historique.
   fill(144, 102, W - 1, 105, T.ROAD);
   const cityBlocks = [
-    ['maison_pastel', 'commerce', 'tenement'],
-    ['villa_deco', 'boutique', 'maison_quartier'],
-    ['tenement2', 'commerce', 'motel'],
-    ['villa_moderne', 'maison_pastel', 'commerce'],
+    ['maison_pastel', 'commerce'],
+    ['villa_deco', 'boutique'],
+    ['tenement2', 'commerce', 'maison_quartier'],
+    ['villa_moderne', 'boutique'],
     ['vice_hotel', 'boutique', 'tenement'],
-    ['entrepot', 'commerce', 'maison_quartier']
+    ['entrepot', 'boutique', 'tenement2']
   ];
   for (let by = 0, rowIndex = 0; by <= 640; by += 40, rowIndex++) {
     for (let bx = 150, colIndex = 0; bx <= 630; bx += 40, colIndex++) {
@@ -205,10 +205,10 @@ export function buildZone(kit) {
         put('banc', bx + 17, by + 34);
       } else {
         const style = cityBlocks[(rowIndex + colIndex) % cityBlocks.length];
-        row(style, bx + 1, by + 28, .5);
-        put('palmier_pot', bx + 3, by + 34);
-        put('lampadaire_rue', bx + 34, by + 34);
-        if ((rowIndex + colIndex) % 3 === 0) put('poubelle', bx + 29, by + 34);
+        row(style, bx + 1, by + 35, .5);
+        put('palmier_pot', bx + 3, by + 37);
+        put('lampadaire_rue', bx + 34, by + 37);
+        if ((rowIndex + colIndex) % 3 === 0) put('poubelle', bx + 29, by + 37);
       }
     }
   }
