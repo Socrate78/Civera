@@ -61,7 +61,7 @@
   #driverbtn{top:calc(env(safe-area-inset-top) + 244px);background:linear-gradient(#d7c6ff,#9a80db);color:#24153e}
   #fencebtn{top:calc(env(safe-area-inset-top) + 292px);background:linear-gradient(#ffe2a6,#d9a64d);color:#3b2505}
   #crimebtn[hidden],#driverbtn[hidden],#fencebtn[hidden]{display:none}
-  #crimelabel,#crimerank{font-size:11px;color:#ffb49e;font-weight:800}
+  #crimelabel,#crimerank{font-size:11px;color:#ffb49e;font-weight:800}\n  #wantedlabel{font-size:11px;color:#ffd28a;font-weight:900}
   #shoppanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100vw - 28px));max-height:min(72vh,560px);overflow:auto;padding:15px;box-sizing:border-box;z-index:30;color:#fff}
   #shoppanel[hidden]{display:none}
   .shophead{display:flex;align-items:center;gap:8px}.shophead h2{font-size:18px;margin:0;flex:1}
@@ -115,7 +115,7 @@
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span><span id="progresslabel">Niveau 1 · 0 XP</span><span id="questlabel">Mission : rencontrer 3 habitants · 0/3</span><span id="cashlabel">C$ 500</span><span id="crimelabel">Réseau clandestin : aucune mission</span><span id="crimerank">Réseau : Inconnu · 0 réputation</span><span id="net" class="off">Solo</span></div>
+<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span><span id="progresslabel">Niveau 1 · 0 XP</span><span id="questlabel">Mission : rencontrer 3 habitants · 0/3</span><span id="cashlabel">C$ 500</span><span id="crimelabel">Réseau clandestin : aucune mission</span><span id="crimerank">Réseau : Inconnu · 0 réputation</span><span id="wantedlabel">🚓 Recherche : aucune</span><span id="net" class="off">Solo</span></div>
 <a id="back" class="glass" href="./">← Version actuelle</a>
 <div id="mmwrap"><canvas id="mm" width="300" height="300"></canvas></div>
 <div id="zoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
@@ -180,6 +180,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=21"></script>
+<script type="module" src="js3d/game3d.js?v=22"></script>
 </body>
 </html>
