@@ -99,6 +99,7 @@ function drawFrame(out, look, view, frame) {
   // --- bras ---
   const arm = (x0, swing, near) => c => {
     const y0 = TY + 1, len = 14;
+    const sleeve = L.top === 'tshirt' ? 5 : L.top === 'debardeur' ? 0 : len - 1, armW = muscular && !fem ? 6 : 5;
     if (lift) {
       const raised = exercisePhase === 1 || exercisePhase === 2, handY = raised ? TY - 7 : TY + 13;
       const ax = x0 + (near ? 1 : 0);
@@ -115,7 +116,6 @@ function drawFrame(out, look, view, frame) {
       R(c, ax - 3, raised ? TY - 7 : TY + 11, armW + 6, 2, '#c7cbd4'); R(c, ax - 4, raised ? TY - 9 : TY + 9, 2, 6, '#555b69'); R(c, ax + armW + 2, raised ? TY - 9 : TY + 9, 2, 6, '#555b69');
       return;
     }
-    const sleeve = L.top === 'tshirt' ? 5 : L.top === 'debardeur' ? 0 : len - 1, armW = muscular && !fem ? 6 : 5;
     for (let r = 0; r < len; r++) {
       const x = x0 + Math.round(swing * r / len);
       const col = r < sleeve ? (near ? top : topD) : (near ? skin : skinD);
