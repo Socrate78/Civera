@@ -70,19 +70,19 @@ let nextId = 1;
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const pub = p => ({ id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, path: p.path, car: p.car, pose: p.pose });
 function broadcast(m, except) { const s = JSON.stringify(m); for (const p of players.values()) if (p !== except && p.ws.readyState === 1) p.ws.send(s); }
-function persist(p) { q.save.run(JSON.stringify({ look: p.look, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
+function persist(p) { q.save.run(JSON.stringify({ look: p.look, birthDate: p.birthDate || '', x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
 
 function login(ws, conn, name) {
   const row = q.get.get(name);
   // une seule connexion par compte : l'ancienne est fermée
   for (const p of players.values()) if (p.name.toLowerCase() === row.name.toLowerCase()) { send(p.ws, { t: 'kicked', msg: 'Connecté depuis un autre appareil.' }); p.ws.close(); }
   const prof = JSON.parse(row.profile);
-  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 158.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look };
+  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 158.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look, birthDate: typeof prof.birthDate === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(prof.birthDate) ? prof.birthDate : '' };
   conn.player = p;
   players.set(p.id, p);
   const token = randomBytes(24).toString('hex');
   q.sess.run(token, row.name, Date.now());
-  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { look: prof.look ? p.look : null, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
+  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { look: prof.look ? p.look : null, birthDate: p.birthDate, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
   send(ws, { t: 'snap', players: [...players.values()].filter(o => o !== p).map(pub) });
   broadcast({ t: 'join', p: pub(p) }, p);
   console.log(`+ ${p.name} (${players.size} en ligne)`);
@@ -118,6 +118,7 @@ function handle(ws, conn, m) {
   const now = Date.now();
   switch (m.t) {
     case 'look': p.look = cleanLook(m.look); p.hasLook = true; broadcast({ t: 'look', id: p.id, look: p.look }, p); persist(p); break;
+    case 'profile': if (typeof m.birthDate === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(m.birthDate) && Date.parse(m.birthDate) <= Date.now()) { p.birthDate = m.birthDate; persist(p); } break;
     case 'pos': {
       if (!num(m.x, 0, MAP) || !num(m.y, 0, MAP)) return;
       // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
