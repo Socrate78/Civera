@@ -28,3 +28,5 @@ qui fournit une adresse `wss://` (obligatoire car la page est en https). Une foi
 `js3d/config.js` (`SERVER_URL`).
 
 Variables : `PORT` (port d'écoute), `DATA_DIR` (dossier de la base SQLite ; doit être sur un disque persistant).
+
+Pour comparer les hébergements gratuits et suivre la procédure Oracle Cloud Always Free, voir [docs/HEBERGEMENT-GRATUIT.md](../docs/HEBERGEMENT-GRATUIT.md).
