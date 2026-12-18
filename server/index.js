@@ -11,7 +11,7 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { ROOMS } from '../js3d/rooms-data.js';
 import { cleanAvatar } from '../js3d/looks.js';
-import { isMapCoordinate } from './validation.js';
+import { MAP_SIZE, isMapCoordinate } from './validation.js';
 import { SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES, DEFAULT_LOOK } from '../js3d/habbo.js';
 
 const PORT = +process.env.PORT || 8790;
@@ -59,7 +59,7 @@ const POSES = ['salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat'
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
 function cleanPath(p) {
   if (!Array.isArray(p)) return [];
-  return p.slice(0, 200).filter(s => Array.isArray(s) && Number.isInteger(s[0]) && Number.isInteger(s[1]) && s[0] >= 0 && s[1] >= 0 && s[0] < MAP && s[1] < MAP);
+  return p.slice(0, 200).filter(s => Array.isArray(s) && Number.isInteger(s[0]) && Number.isInteger(s[1]) && s[0] >= 0 && s[1] >= 0 && s[0] < MAP_SIZE && s[1] < MAP_SIZE);
 }
 // filtre simple des insultes (modération de base, à compléter)
 const BAD = ['connard', 'connasse', 'salope', 'pute', 'enculé', 'encule', 'nique', 'fdp', 'pd ', 'negro', 'bougnoule'];
