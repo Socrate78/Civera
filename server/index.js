@@ -218,12 +218,13 @@ function shutdown(signal) {
   clearInterval(saveTimer);
   for (const p of players.values()) persist(p);
   for (const ws of wss.clients) ws.terminate();
-  wss.close(() => {
-    http.close(() => {
-      db.close();
-      console.log('CIVORA arrêté proprement.');
-      process.exit(0);
-    });
+  // Le serveur HTTP est fourni de l'extérieur à WebSocketServer :
+  // fermer le WSS avec un callback avant http.close créerait une attente circulaire.
+  wss.close();
+  http.close(() => {
+    db.close();
+    console.log('CIVORA arrêté proprement.');
+    process.exit(0);
   });
 }
 process.once('SIGTERM', () => shutdown('SIGTERM'));
