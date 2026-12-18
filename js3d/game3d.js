@@ -10,6 +10,7 @@ import { Net } from './net.js';
 import { buildInteriors } from './interiors.js?v=4';
 import { ROOMS, roomAt } from './rooms-data.js?v=2';
 import { cleanAvatar } from './looks.js';
+import { makeFrame, lookKey } from './habbo.js';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
 
 // ---------- Rendu ----------
@@ -101,6 +102,16 @@ const CHARS = await (await fetch('assets/chars/chars.json?v=2')).json();
 const MOD = await (await fetch('assets/chars/mod/mod.json?v=1')).json();
 Object.assign(CHARS, MOD);
 const texLoader = new THREE.TextureLoader(), texCache = {};
+const generatedAvatarCache = new Map();
+function generatedAvatarTexture(look, view, frame) {
+  const key = lookKey(look) + '|' + view + '|' + frame;
+  if (!generatedAvatarCache.has(key)) {
+    const texture = new THREE.CanvasTexture(makeFrame(look, view, frame));
+    texture.colorSpace = THREE.SRGBColorSpace; texture.magFilter = THREE.NearestFilter; texture.minFilter = THREE.NearestFilter; texture.generateMipmaps = false;
+    generatedAvatarCache.set(key, texture);
+  }
+  return generatedAvatarCache.get(key);
+}
 const charTex = new Proxy({}, { get(_, key) {
   if (!texCache[key]) {
     const t = texLoader.load('assets/chars/' + (MOD[key] ? 'mod/' + key + '.png?v=1' : key + '.png?v=2'));
@@ -129,24 +140,21 @@ class Avatar {
     this.place();
   }
   setLook(look) { this.look = cleanAvatar(look); this.pose = ''; this.setPose(this.poseName || 'normal'); }
-  get modular() { return this.look.tenue !== 'classique'; }
+  get modular() { return false; }
   // les sprites de face regardent vers la droite, ceux de dos vers la gauche : miroir selon la direction
   setPose(p) {
     this.poseName = p;
-    // certains sprites des planches regardent vers la gauche (dos, debout, salut…) : on les retourne pour garder la direction de marche
-    let key, flip;
-    if (this.modular) {   // planche modulaire : de face vers la droite, de dos vers la gauche
-      key = 'm_' + this.look.tenue + '_' + this.look.coupe + '_' + (MOD_FRAME[p] || 'debout');
-      flip = p.startsWith('dos') ? !this.flip : this.flip;
-    } else {
-      if (p.startsWith('face')) p = +p[4] % 2 ? 'walk' : 'normal';
-      key = this.look.gender + '_' + p; flip = (p.startsWith('dos') || FACE_LEFT.has(p)) ? !this.flip : this.flip;
-    }
-    if (this.pose === key + flip) return;
-    this.pose = key + flip;
-    const [w, h, ppu] = CHARS[key];
-    this.mesh.material.uniforms.map.value = charTex[key];
-    this.mesh.scale.set((flip ? -1 : 1) * w / ppu, h / ppu, 1);
+    let view = this.back ? 'back' : 'front', frame = 'idle';
+    const moving = p.match(/^(face|dos)([1-4])$/);
+    if (moving) { view = moving[1] === 'dos' ? 'back' : 'front'; frame = 'w' + (Number(moving[2]) - 1); }
+    else if (p === 'walk' || p === 'run') frame = 'w0';
+    else if (p === 'chaise') frame = 'sit';
+    const flip = view === 'back' ? !this.flip : this.flip;
+    const key = lookKey(this.look) + '|' + view + '|' + frame + '|' + flip;
+    if (this.pose === key) return;
+    this.pose = key;
+    this.mesh.material.uniforms.map.value = generatedAvatarTexture(this.look, view, frame);
+    this.mesh.scale.set((flip ? -1 : 1) * .7, 1.6, 1);
   }
   get visible() { return this.root.visible; }
   set visible(v) { this.root.visible = v; this.shadow.visible = v; }
