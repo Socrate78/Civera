@@ -7,7 +7,7 @@
 <title>CIVORA 3D — Miami (prototype)</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#141a33;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
-  #view{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+  #view{display:block}
   .glass{background:rgba(18,16,28,.78);border:1px solid rgba(255,255,255,.12);border-radius:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;padding:8px 14px;display:flex;flex-direction:column;gap:2px}
   #top b{font-size:15px;letter-spacing:.5px}#top span{font-size:12px;color:#ffcf7a;font-weight:700}
@@ -36,7 +36,11 @@
   .tri.ghost{display:inline-block;border:0;background:none}
   .sw{width:46px;height:30px;border:2px solid #1d1a1e;border-radius:8px;display:inline-block}
   .crside{display:flex;flex-direction:column;gap:8px;align-items:stretch}
-  #crprev{width:100%;height:250px;background:linear-gradient(#f7f5f1,#dcd6cc);border:2px solid #1d1a1e;border-radius:12px;image-rendering:pixelated}
+  #crprev{width:100%;height:280px;background:linear-gradient(#f7f5f1,#dcd6cc);border:2px solid #1d1a1e;border-radius:12px}
+  .crpick{display:flex;gap:10px}.crpick button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:12px;border:2px solid #1d1a1e;background:#fff;cursor:pointer;font-size:15px}
+  .crpick button.on{background:#ffcf4a}.crpick img{height:150px}
+  .crposes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .crnote{font-size:12px;color:#5a5460;margin:8px 2px 0}
   .crbtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
   .pill{padding:7px 10px;border-radius:9px;border:2px solid #1d1a1e;background:#fff;font-weight:800;font-size:13px;color:#1d1a1e;cursor:pointer}
   .pill.on{background:#ffcf4a}
@@ -88,7 +92,7 @@
     <div class="crgrid">
       <div id="crrows"></div>
       <div class="crside">
-        <canvas id="crprev" width="230" height="250"></canvas>
+        <canvas id="crprev" width="460" height="560"></canvas>
         <div class="crbtns"><button class="pill" id="crrotl">⟲</button><button class="pill" id="crwalk">Marcher</button><button class="pill" id="crrotr">⟳</button></div>
         <div class="crbtns"><button class="pill" data-gender="m">Homme</button><button class="pill" data-gender="f">Femme</button></div>
         <div class="crbtns"><button class="pill" id="crglasses">Lunettes</button><button class="pill" id="crchain">Chaîne</button><button class="pill" id="crrandom">Au hasard</button></div>
@@ -122,6 +126,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=5"></script>
+<script type="module" src="js3d/game3d.js?v=6"></script>
 </body>
 </html>

@@ -51,6 +51,7 @@ function mergeGeos(list) {
 const carMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export function makeCar(type, color) {
   const m = new THREE.Mesh(carGeometry(type, color), carMat);
+  m.scale.set(1.45, 1.6, 1.25);
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
