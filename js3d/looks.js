@@ -14,6 +14,7 @@ export function cleanAvatar(l) {
   out.glasses = !!l.glasses; out.chain = !!l.chain;
   if (!HAIRSTYLES[out.gender][out.hairStyle]) out.hairStyle = out.gender === 'f' ? 'longs' : 'courts';
   if (out.gender === 'f') out.beard = 'aucune';
+  if (out.gender === 'm' && out.bottom === 'jupe') out.bottom = 'jean';
   // Compatibilité avec les anciens profils CIVORA.
   out.tenue = l.tenue && TENUES[l.tenue] ? l.tenue : 'classique';
   out.coupe = l.coupe && COUPES[l.coupe] ? l.coupe : 'chauve';
