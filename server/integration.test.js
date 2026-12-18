@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import WebSocket from 'ws';
 
 async function freePort() {
@@ -49,7 +49,7 @@ test('two clients authenticate, synchronize movement and exchange global chat', 
   const port = await freePort();
   const dataDir = mkdtempSync(join(tmpdir(), 'civora-integration-')) + '/';
   const server = spawn(process.execPath, ['index.js'], {
-    cwd: resolve('server'),
+    cwd: process.cwd(),
     env: { ...process.env, PORT: String(port), DATA_DIR: dataDir },
     stdio: ['ignore', 'pipe', 'pipe']
   });
