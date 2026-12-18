@@ -210,9 +210,9 @@ const editor = first => {
     saveCareer();
     document.getElementById('crnote').textContent = 'Tenue débloquée ! Elle est maintenant dans ton vestiaire.';
     return true;
-  }, onDone: (look, name) => {
-    player.setLook(look); if (!online) player.name = name; showName(); save();
-    if (online) net.send({ t: 'look', look });
+  }, onDone: (look, name, dob) => {
+    player.setLook(look); if (!online) player.name = name; birthDate = dob || birthDate; showName(); save();
+    if (online) { net.send({ t: 'look', look }); net.send({ t: 'profile', birthDate }); }
   } });
   const inp = document.getElementById('crname'); inp.disabled = online; if (online) inp.value = player.name;
 };
@@ -725,6 +725,7 @@ function onNet(m) {
       localStorage.setItem('civora-token', m.token);
       online = true; myId = m.id; player.name = m.name; showName(); $('login').hidden = true; setNet('● En ligne', true);
       if (m.profile.look) {
+        birthDate = m.profile.birthDate || birthDate;
         player.setLook(m.profile.look);
         if (walkable(m.profile.x, m.profile.y)) { player.x = m.profile.x + .5; player.y = m.profile.y + .5; player.path = []; player.place(); }
         if (m.profile.car && walkable(m.profile.car.x, m.profile.car.y)) { myCar.x = m.profile.car.x + .5; myCar.y = m.profile.car.y + .5; myCar.rot = m.profile.car.rot || 0; placeCar(); }
