@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=6';
 import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=5';
-import { openCreator } from './creator.js?v=2';
+import { openCreator } from './creator.js?v=3';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
