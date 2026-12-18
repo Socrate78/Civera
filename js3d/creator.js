@@ -20,6 +20,7 @@ export function openCreator({ look, name, birthDate = '', first, onDone, unlocke
   for (const id of ['#crglasses','#crchain','#crrandom']) $(id).hidden = true;
   const rows = $('#crrows');
   rows.innerHTML = '<div class="crpick"><button data-pick="m"><b>Homme</b></button><button data-pick="f"><b>Femme</b></button></div><div id="crmod"></div><div class="crposes" id="crposes"></div><p class="crnote" id="crnote"></p>';
+  rows.querySelector('.crpick').hidden = context !== 'creator';
   const prev = $('#crprev'), px = prev.getContext('2d');
   const note = $('#crnote');
   function draw() {
