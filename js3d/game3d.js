@@ -330,7 +330,46 @@ function saveCareer() {
   renderCareer();
 }
 function renderCareer() {
-  document.getElementById('jobcash').textContent = 'const isRoad = (x, y) => map.at(x, y) === T.ROAD;
+  document.getElementById('jobcash').textContent = '$' + career.cash.toLocaleString('fr-FR');
+  document.getElementById('jobcount').textContent = career.completed + ' services';
+  if (career.active) {
+    jobStatus.textContent = career.active.task + ' Destination : ' + career.active.place + '.';
+    jobStart.textContent = 'Service en cours';
+    jobStart.disabled = true;
+  } else {
+    jobStatus.textContent = 'Aucun service en cours. Parle à un habitant pour travailler.';
+    jobStart.textContent = 'Prendre un service';
+    jobStart.disabled = false;
+  }
+}
+function beginResidentJob(n) {
+  const spec = jobTargets[n.job] || jobTargets['Habitante'];
+  career.active = { residentId: n.residentId, job: n.job, x: spec.x, y: spec.y, place: spec.place, task: spec.task };
+  saveCareer();
+  document.getElementById('residentgreeting').textContent = 'Service accepté ! ' + spec.task;
+  residentPanel.hidden = true;
+  logLine('Service accepté : ' + esc(spec.task), 'sys');
+}
+jobStart.addEventListener('click', () => {
+  if (!nearbyResident || career.active) return;
+  beginResidentJob(nearbyResident);
+});
+function updateJobShift() {
+  if (!career.active || driving || inRoom) return;
+  const target = career.active;
+  if (Math.hypot(player.x - target.x - .5, player.y - target.y - .5) > 2.15) return;
+  career.cash += 75;
+  career.completed += 1;
+  residentProgress.xp += 20;
+  try { localStorage.setItem(RESIDENT_PROGRESS_KEY, JSON.stringify(residentProgress)); } catch (e) { /* stockage indisponible */ }
+  career.active = null;
+  saveCareer();
+  renderResidentProgress();
+  logLine('Service terminé : +75 $ et +20 XP !', 'sys');
+}
+renderCareer();
+// ---------- Véhicules : sprites des planches de référence ----------
+const isRoad = (x, y) => map.at(x, y) === T.ROAD;
 const roadNav = new NavGrid(W, H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!isRoad(x, y)) roadNav.block(x, y);
 const CAR_S = 64;
