@@ -70,7 +70,7 @@ function drawFrame(out, look, view, frame) {
   // repères (pixels) : tête 20×22, torse 16×17, jambes 15 de haut, chaussures 4
   const HX = 9, HY = 6 + by, HW = 20, HH = 22;
   const muscular = L.physique === 'muscle' || L.physique === 'athletique';
-  const TX = fem ? 12 : (muscular ? 10 : 11), TW = fem ? 14 : (L.physique === 'muscle' ? 20 : muscular ? 18 : 16), TY = 29 + by, TH = 17;
+  const TX = fem ? (muscular ? 11 : 12) : (muscular ? 10 : 11), TW = fem ? (L.physique === 'muscle' ? 18 : muscular ? 16 : 14) : (L.physique === 'muscle' ? 20 : muscular ? 18 : 16), TY = 29 + by, TH = 17;
   const HIP = 46, FOOT = 66;
 
   const parts = [];
@@ -99,7 +99,7 @@ function drawFrame(out, look, view, frame) {
   // --- bras ---
   const arm = (x0, swing, near) => c => {
     const y0 = TY + 1, len = 14;
-    const sleeve = L.top === 'tshirt' ? 5 : L.top === 'debardeur' ? 0 : len - 1, armW = muscular && !fem ? 6 : 5;
+    const sleeve = L.top === 'tshirt' ? 5 : L.top === 'debardeur' ? 0 : len - 1, armW = muscular && (!fem || L.physique === 'muscle') ? 6 : 5;
     if (lift) {
       const raised = exercisePhase === 1 || exercisePhase === 2, handY = raised ? TY - 7 : TY + 13;
       const ax = x0 + (near ? 1 : 0);
