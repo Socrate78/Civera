@@ -28,7 +28,7 @@ export const EYES = { '#2b1a12': 'Marron', '#1c2a4a': 'Bleu foncé', '#3c6a3a': 
 
 export const DEFAULT_LOOK = {
   gender: 'm', skin: 'mat', hair: 'noir', hairStyle: 'boucles', beard: 'courte', eyes: '#2b1a12',
-  top: 'hoodie', topColor: 'noir', bottom: 'jogging', bottomColor: 'noir', shoes: 'baskets', shoesColor: 'blanc', hat: 'aucun', hatColor: 'noir', glasses: false, chain: false
+  top: 'hoodie', topColor: 'noir', bottom: 'jogging', bottomColor: 'noir', shoes: 'baskets', shoesColor: 'blanc', hat: 'aucun', hatColor: 'noir', glasses: false, chain: false, physique: 'normal'
 };
 
 // ---------- couleurs ----------
@@ -68,7 +68,8 @@ function drawFrame(out, look, view, frame) {
 
   // repères (pixels) : tête 20×22, torse 16×17, jambes 15 de haut, chaussures 4
   const HX = 9, HY = 6 + by, HW = 20, HH = 22;
-  const TX = fem ? 12 : 11, TW = fem ? 14 : 16, TY = 29 + by, TH = 17;
+  const muscular = L.physique === 'muscle' || L.physique === 'athletique';
+  const TX = fem ? 12 : (muscular ? 10 : 11), TW = fem ? 14 : (L.physique === 'muscle' ? 20 : muscular ? 18 : 16), TY = 29 + by, TH = 17;
   const HIP = 46, FOOT = 66;
 
   const parts = [];
@@ -97,14 +98,14 @@ function drawFrame(out, look, view, frame) {
   // --- bras ---
   const arm = (x0, swing, near) => c => {
     const y0 = TY + 1, len = 14;
-    const sleeve = L.top === 'tshirt' ? 5 : L.top === 'debardeur' ? 0 : len - 1;
+    const sleeve = L.top === 'tshirt' ? 5 : L.top === 'debardeur' ? 0 : len - 1, armW = muscular && !fem ? 6 : 5;
     for (let r = 0; r < len; r++) {
       const x = x0 + Math.round(swing * r / len);
       const col = r < sleeve ? (near ? top : topD) : (near ? skin : skinD);
-      R(c, x, y0 + r, 5, 1, col);
-      if (r < sleeve) R(c, x + (near ? 3 : 1), y0 + r, 1, 1, shade(col, .88));
+      R(c, x, y0 + r, armW, 1, col);
+      if (r < sleeve) R(c, x + (near ? armW - 2 : 1), y0 + r, 1, 1, shade(col, .88));
     }
-    R(c, x0 + swing, y0 + len, 5, 3, near ? skin : skinD);   // main
+    R(c, x0 + swing, y0 + len, armW, 3, near ? skin : skinD);   // main
   };
   // --- torse ---
   const torso = c => {
