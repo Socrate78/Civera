@@ -221,6 +221,7 @@ const residentText = document.getElementById('residenttext');
 const residentClose = document.getElementById('residentclose');
 const residentMeet = document.getElementById('residentmeet');
 const progressLabel = document.getElementById('progresslabel');
+const questLabel = document.getElementById('questlabel');
 let nearbyResident = null;
 talkBtn.addEventListener('click', () => {
   if (!nearbyResident) return;
@@ -229,6 +230,7 @@ talkBtn.addEventListener('click', () => {
 });
 function updateProgressUI() {
   progressLabel.textContent = 'Niveau ' + playerLevel() + ' · ' + progression.xp + ' XP';
+  questLabel.textContent = progression.welcomeQuestClaimed ? 'Mission : Bienvenue dans le quartier · Terminée' : 'Mission : rencontrer 3 habitants · ' + Math.min(3, progression.talkedTo.length) + '/3';
 }
 function openResident(npc) {
   residentTitle.textContent = npc.name;
