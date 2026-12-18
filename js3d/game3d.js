@@ -443,8 +443,10 @@ function frame(now) {
   keyboard();
   if (driving) { updateCar(dt); if (!myCar.path.length) marker.visible = false; }
   else { player.update(dt); sitTick(); if (!player.path.length) marker.visible = false; }
-  const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
-  carBtn.hidden = true;   // voitures = décor (achat et garage plus tard)
+  const nearCar = Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
+  // Le bouton reste accessible en voiture pour pouvoir en sortir, et apparaît à proximité du véhicule à pied.
+  carBtn.hidden = driving ? false : !nearCar;
+  carBtn.textContent = driving ? '🚶 Descendre' : '🚗 Monter';
   updateRoom();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
   updateRemotes(dt);
