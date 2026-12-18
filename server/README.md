@@ -2,13 +2,15 @@
 
 Serveur WebSocket (Node.js 22.13 ou plus) avec base SQLite intégrée. Il gère :
 
-- les comptes (pseudo unique, mot de passe haché avec scrypt, jeton de session 30 jours) ;
+- les comptes (pseudo unique, mot de passe haché avec scrypt, jeton de session 30 jours ; un seul jeton actif par compte, renouvelé à chaque connexion/reprise) ;
 - la synchronisation des joueurs (position, trajet, véhicule, look) ;
 - le chat local (16 cases autour), global (`/g`), privé (`/mp pseudo`), avec limites anti-spam et filtre d'insultes ;
 - la sauvegarde du personnage côté serveur (look, position, voiture) ;
 - les signalements de joueurs (table `reports`).
 
-Le client n'est jamais cru sur parole : looks vérifiés, vitesse maximale contrôlée (anti-téléportation), textes nettoyés, 40 messages/s maximum par connexion.
+Le client n'est jamais cru sur parole : looks vérifiés, vitesse maximale contrôlée (anti-téléportation), textes nettoyés, 40 messages/s maximum par connexion. Les anciens jetons du compte sont invalidés lors d'une connexion réussie ; les sessions expirées sont nettoyées au démarrage.
+
+**Important avant production :** ce serveur est un premier socle, pas une version auditée pour une ouverture publique. Il reste à tester le déploiement, la persistance SQLite, les sauvegardes, les limites anti-abus et les déplacements sur la vraie carte. La limite de débit actuelle est par connexion et ne remplace pas une protection globale contre les inscriptions ou tentatives répétées.
 
 ## Lancer en local
 
