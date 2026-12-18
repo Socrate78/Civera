@@ -38,6 +38,7 @@ export function openCreator({ look, name, birthDate = '', first, onDone, unlocke
   }
   function options(field) {
     if (field === 'hairStyle') return HAIRSTYLES[L.gender];
+    if (field === 'bottom' && L.gender === 'm') { const { jupe, ...masculin } = BOTTOMS; return masculin; }
     if (field === 'beard' && L.gender === 'f') return { aucune:'Aucune' };
     return LABELS[field];
   }
