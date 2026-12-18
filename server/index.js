@@ -129,7 +129,10 @@ function handle(ws, conn, m) {
     case 'pos': {
       if (!isMapCoordinate(m.x) || !isMapCoordinate(m.y)) return;
       // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
-      const dt = Math.max(.05, (now - p.last) / 1000), maxSpeed = (m.car ? 7 : 3.2);
+      // Le client ne décide pas lui-même s'il mérite le plafond voiture : cela éviterait de
+      // transformer un simple champ m.car en autorisation de téléportation.
+      // La marge absorbe les à-coups réseau ; les paquets voiture arrivent toutes les 200 ms.
+      const dt = Math.max(.05, (now - p.last) / 1000), maxSpeed = 3.2;
       // passage par une porte : de la rue devant la porte vers l'entrée de la pièce, ou l'inverse
       const R = typeof m.warp === 'string' && ROOMS[m.warp], out = m.warp === 'out';
       const near = (a, b, c, d, r) => Math.hypot(a - c, b - d) < r;
