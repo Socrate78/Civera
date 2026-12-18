@@ -46,7 +46,8 @@ function cleanLook(l) {
   out.glasses = !!l.glasses; out.chain = !!l.chain;
   return out;
 }
-const MAP = 192, CAR_TYPES = ['citadine', 'berline', 'suv', 'sport', 'taxi'];
+const MAP = 192, CAR_TYPES = ['citadine', 'berline', 'suv', 'sport', 'taxi', 'cabrio4', 'berline4'];
+const POSES = ['salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat', 'blesse'];
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
 function cleanPath(p) {
   if (!Array.isArray(p)) return [];
@@ -64,7 +65,7 @@ function cleanText(t) {
 const players = new Map();    // id -> joueur connecté
 let nextId = 1;
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
-const pub = p => ({ id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, path: p.path, car: p.car });
+const pub = p => ({ id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, path: p.path, car: p.car, pose: p.pose });
 function broadcast(m, except) { const s = JSON.stringify(m); for (const p of players.values()) if (p !== except && p.ws.readyState === 1) p.ws.send(s); }
 function persist(p) { q.save.run(JSON.stringify({ look: p.look, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
 
@@ -123,7 +124,8 @@ function handle(ws, conn, m) {
       p.path = cleanPath(m.path);
       p.car = m.car && CAR_TYPES.includes(m.car.type) ? { type: m.car.type, color: String(m.car.color || 'blanc').slice(0, 12), rot: num(m.car.rot, -20, 20) ? m.car.rot : 0 } : null;
       if (m.ownCar && CAR_TYPES.includes(m.ownCar.type) && num(m.ownCar.x, 0, MAP) && num(m.ownCar.y, 0, MAP)) p.ownCar = { type: m.ownCar.type, color: String(m.ownCar.color).slice(0, 12), x: Math.floor(m.ownCar.x), y: Math.floor(m.ownCar.y), rot: num(m.ownCar.rot, -20, 20) ? m.ownCar.rot : 0 };
-      broadcast({ t: 'pos', id: p.id, x: p.x, y: p.y, path: p.path, car: p.car }, p);
+      p.pose = POSES.includes(m.pose) ? m.pose : null;
+      broadcast({ t: 'pos', id: p.id, x: p.x, y: p.y, path: p.path, car: p.car, pose: p.pose }, p);
       break;
     }
     case 'chat': {

@@ -7,7 +7,7 @@ import { W, H, T, MAFIA_X } from './zone.js';
 
 export const shared = {
   uPlayer: { value: new THREE.Vector3() }, uRadius: { value: 2.4 },
-  uMafia: { value: new THREE.Vector3(.52, .55, .78) }, uMiami: { value: new THREE.Vector3(1.0, .97, .93) }, uSplit: { value: MAFIA_X + 2 }
+  uMafia: { value: new THREE.Vector3(.44, .47, .68) }, uMiami: { value: new THREE.Vector3(1.0, .97, .93) }, uSplit: { value: MAFIA_X + 2 }
 };
 const loader = new THREE.TextureLoader();
 const texCache = new Map();
@@ -100,7 +100,71 @@ export function buildKitScene(scene, zone, kit, CAM_Q, SCR_R, SCR_U) {
   return list;
 }
 
-// ---------- Sol peint : 24 px par case ----------
+// ---------- Sol fait des tuiles de la planche « Sols & tuiles » (redressées en carrés) ----------
+const solCache = new Map();
+function solTex(key) {
+  if (solCache.has(key)) return solCache.get(key);
+  const t = loader.load('assets/sols/' + key + '.png?v=1');
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  solCache.set(key, t); return t;
+}
+export function groundMaterial(map) {
+  return new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { map: { value: map }, uMafia: shared.uMafia, uMiami: shared.uMiami, uSplit: shared.uSplit, uScroll: { value: new THREE.Vector2() } },
+    vertexShader: `varying vec2 vUv; varying float vWX; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vWX = w.x; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 uMafia; uniform vec3 uMiami; uniform float uSplit; uniform vec2 uScroll; varying vec2 vUv; varying float vWX;
+      void main(){ vec3 c = texture2D(map, vUv + uScroll).rgb; float m = smoothstep(uSplit - 3.0, uSplit + 3.0, vWX);
+        gl_FragColor = vec4(c * mix(uMafia, uMiami, m), 1.0);
+        #include <colorspace_fragment>
+      }`
+  });
+}
+// Choix de la tuile pour chaque case + coordonnées de texture (taille de répétition, sens de la route)
+export function buildGround(scene, zone) {
+  const groups = new Map();
+  const add = (key, x, z, rep, swap, ox = 0, oz = 0) => {
+    if (!groups.has(key)) groups.set(key, { p: [], u: [] });
+    const gq = groups.get(key);
+    const corners = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z], [x + 1, z + 1], [x, z + 1]];
+    for (const [cx, cz] of corners) { gq.p.push(cx, 0, cz); const a = (cx - ox) / rep, b = (cz - oz) / rep; gq.u.push(swap ? b : a, swap ? a : b); }
+  };
+  const at = zone.at;
+  const hash = (x, z) => ((x * 73856093) ^ (z * 19349663)) >>> 0;
+  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
+    const t = at(x, z), mafia = x < MAFIA_X;
+    const vRoad = x >= MAFIA_X && x <= MAFIA_X + 3, hRoad = z >= 30 && z <= 33;
+    if (t === T.ROAD) {
+      if (vRoad && hRoad) add('asphalte', x, z, 4, false, MAFIA_X, 30);
+      else if (vRoad) add((z >= 26 && z <= 29) || (z >= 34 && z <= 37) ? 'zebra' : 'route_double', x, z, 4, false, MAFIA_X, 0);
+      else add((x >= MAFIA_X - 4 && x < MAFIA_X) || (x >= MAFIA_X + 4 && x < MAFIA_X + 8) ? 'zebra' : mafia ? 'route_centrale' : 'route_double', x, z, 4, true, 0, 30);
+    } else if (t === T.SIDEWALK) add(hash(x >> 1, z >> 1) % 5 === 0 ? 'dalles_grises' : 'trottoir_fissure', x, z, 2, false);
+    else if (t === T.TERRACE) add('dalles_claires', x, z, 3, false);
+    else if (t === T.GRASS) add('paves_deco', x, z, 3, false);
+    else if (t === T.DECK) add(x >= 66 ? 'bois_use' : 'ponton', x, z, 2, true);
+    else if (t === T.SAND) { const v = hash(Math.floor(x / 3), Math.floor(z / 3)) % 7; add(v === 0 ? 'sable_coquillages' : v === 1 ? 'sable_pas' : 'sable', x, z, 3, false); }
+    else if (t === T.SHALLOW) add('rivage', x, z, 2, false, 66, 0);
+  }
+  for (const [key, gq] of groups) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(gq.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(gq.u, 2));
+    scene.add(new THREE.Mesh(g, groundMaterial(solTex(key))));
+  }
+  // mer : tuile « eau de mer calme » répétée, qui défile doucement
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundMaterial(solTex('mer')));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(W / 2 + 150, -.03, H / 2);
+  const pos = sea.geometry.attributes.uv; for (let i = 0; i < pos.count; i++) pos.setXY(i, pos.getX(i) * 400 / 3, pos.getY(i) * 400 / 3);
+  scene.add(sea);
+  // flaques de lumière des lampadaires
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x2 = c.getContext('2d');
+  const gr = x2.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,205,130,.6)'); gr.addColorStop(1, 'rgba(255,205,130,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 128, 128);
+  const lt = new THREE.CanvasTexture(c), lm = new THREE.MeshBasicMaterial({ map: lt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const l of zone.lamps) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), lm); m.rotation.x = -Math.PI / 2; m.position.set(l.x, .02, l.y); scene.add(m); }
+  return sea;
+}
+
+// ---------- (ancien) sol peint : 24 px par case ----------
 const GP = 24;
 export function groundTexture(zone) {
   const c = document.createElement('canvas'); c.width = W * GP; c.height = H * GP;

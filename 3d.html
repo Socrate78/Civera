@@ -51,6 +51,10 @@
   #me{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 122px);width:46px;height:46px;border-radius:12px;font-size:22px;border:1px solid rgba(255,255,255,.15);background:rgba(18,16,28,.8);color:#fff}
   #carbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);padding:13px 22px;border-radius:14px;border:2px solid #1d1a1e;background:linear-gradient(#ffd86b,#e0a83a);font-weight:900;font-size:16px;color:#2a1a08}
   #carbtn[hidden]{display:none}
+  #actbtn{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 176px);width:46px;height:46px;border-radius:12px;font-size:22px;border:1px solid rgba(255,255,255,.15);background:rgba(18,16,28,.8);color:#fff}
+  #actions{position:absolute;right:64px;bottom:calc(env(safe-area-inset-bottom) + 122px);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;width:250px}
+  #actions[hidden]{display:none}
+  #actions button{padding:9px 8px;border-radius:10px;border:2px solid #1d1a1e;background:#fff;color:#1d1a1e;font-weight:800;font-size:13px}
   #pseudo{font-size:12px;color:#c8c0ff;font-weight:700}
   @media (max-width:640px){.crgrid{grid-template-columns:1fr}.crside{order:-1}#crprev{height:190px}.cricon{width:86px}}
   /* Connexion */
@@ -74,7 +78,7 @@
   #chatlog div{background:rgba(18,16,28,.78);border-radius:9px;padding:5px 9px;font-size:12px;transition:opacity .6s}
   #chatlog .g b{color:#7fe0ff}#chatlog .pm b{color:#ff9ad0}#chatlog .sys{color:#ffcf7a}
   #net{font-size:11px;font-weight:700;color:#9be29b}#net.off{color:#ffb070}
-  @media (max-width:640px){#chatbar{width:calc(100vw - 20px);bottom:calc(env(safe-area-inset-bottom) + 172px)}#chatlog{bottom:calc(env(safe-area-inset-bottom) + 226px)}}
+  @media (max-width:640px){#actbtn{bottom:calc(env(safe-area-inset-bottom) + 232px)}#actions{bottom:calc(env(safe-area-inset-bottom) + 232px)}#chatbar{width:calc(100vw - 20px);bottom:calc(env(safe-area-inset-bottom) + 172px)}#chatlog{bottom:calc(env(safe-area-inset-bottom) + 226px)}}
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }</script>
 </head>
@@ -85,6 +89,8 @@
 <div id="mmwrap"><canvas id="mm" width="300" height="300"></canvas></div>
 <div id="zoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
 <button id="me" aria-label="Mon personnage">👕</button>
+<button id="actbtn" aria-label="Actions">🎭</button>
+<div id="actions" class="glass" hidden></div>
 <button id="carbtn" hidden>🚗 Monter</button>
 <div id="creator" hidden>
   <div class="crbox">
@@ -126,6 +132,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=8"></script>
+<script type="module" src="js3d/game3d.js?v=10"></script>
 </body>
 </html>

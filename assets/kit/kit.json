@@ -670,5 +670,233 @@
 "w": 84,
 "h": 76,
 "fx": 0.5014
+},
+"berline4_ad": {
+"sheet": "vehang",
+"w": 534,
+"h": 316,
+"fx": 0.6948
+},
+"berline4_ag": {
+"sheet": "vehang",
+"w": 537,
+"h": 316,
+"fx": 0.3026
+},
+"berline4_ard": {
+"sheet": "vehang",
+"w": 523,
+"h": 314,
+"fx": 0.2954
+},
+"berline4_arg": {
+"sheet": "vehang",
+"w": 523,
+"h": 315,
+"fx": 0.6969
+},
+"cabrio4_ad": {
+"sheet": "vehang",
+"w": 522,
+"h": 327,
+"fx": 0.7098
+},
+"cabrio4_ag": {
+"sheet": "vehang",
+"w": 523,
+"h": 328,
+"fx": 0.2868
+},
+"cabrio4_ard": {
+"sheet": "vehang",
+"w": 518,
+"h": 306,
+"fx": 0.3311
+},
+"cabrio4_arg": {
+"sheet": "vehang",
+"w": 516,
+"h": 307,
+"fx": 0.3372
+},
+"yacht4_ad": {
+"sheet": "vehang",
+"w": 565,
+"h": 439,
+"fx": 0.6142
+},
+"yacht4_ag": {
+"sheet": "vehang",
+"w": 564,
+"h": 439,
+"fx": 0.3848
+},
+"yacht4_ard": {
+"sheet": "vehang",
+"w": 563,
+"h": 377,
+"fx": 0.3837
+},
+"yacht4_arg": {
+"sheet": "vehang",
+"w": 563,
+"h": 376,
+"fx": 0.6146
+},
+"dons_bar": {
+"sheet": "bmafia",
+"w": 575,
+"h": 584,
+"fx": 0.353
+},
+"billards": {
+"sheet": "bmafia",
+"w": 593,
+"h": 567,
+"fx": 0.6231
+},
+"tenement2": {
+"sheet": "bmafia",
+"w": 724,
+"h": 1024,
+"fx": 0.5822
+},
+"pawn_shop": {
+"sheet": "bmafia",
+"w": 587,
+"h": 559,
+"fx": 0.6133
+},
+"club_notte": {
+"sheet": "bmafia",
+"w": 587,
+"h": 556,
+"fx": 0.638
+},
+"vice_hotel": {
+"sheet": "bmiami",
+"w": 966,
+"h": 608,
+"fx": 0.367
+},
+"miami_club": {
+"sheet": "bmiami",
+"w": 758,
+"h": 618,
+"fx": 0.4466
+},
+"boutique": {
+"sheet": "bmiami",
+"w": 663,
+"h": 506,
+"fx": 0.4977
+},
+"villa_luxe": {
+"sheet": "bmiami",
+"w": 1017,
+"h": 570,
+"fx": 0.471
+},
+"marina": {
+"sheet": "bmiami",
+"w": 779,
+"h": 526,
+"fx": 0.5058
+},
+"bar_plage": {
+"sheet": "bmiami",
+"w": 626,
+"h": 419,
+"fx": 0.5024
+},
+"palmier2": {
+"sheet": "mobilier",
+"w": 331,
+"h": 492,
+"fx": 0.4366
+},
+"transat2": {
+"sheet": "mobilier",
+"w": 286,
+"h": 241,
+"fx": 0.6818
+},
+"parasol": {
+"sheet": "mobilier",
+"w": 282,
+"h": 348,
+"fx": 0.5124
+},
+"bassin": {
+"sheet": "mobilier",
+"w": 668,
+"h": 347,
+"fx": 0.4858
+},
+"bar_tiki2": {
+"sheet": "mobilier",
+"w": 459,
+"h": 504,
+"fx": 0.5404
+},
+"lampadaire_rue": {
+"sheet": "mobilier",
+"w": 140,
+"h": 315,
+"fx": 0.2163
+},
+"poubelle": {
+"sheet": "mobilier",
+"w": 235,
+"h": 216,
+"fx": 0.6064
+},
+"baril2": {
+"sheet": "mobilier",
+"w": 149,
+"h": 273,
+"fx": 0.47
+},
+"conteneur": {
+"sheet": "mobilier",
+"w": 323,
+"h": 282,
+"fx": 0.3066
+},
+"caisses2": {
+"sheet": "mobilier",
+"w": 324,
+"h": 282,
+"fx": 0.659
+},
+"grillage": {
+"sheet": "mobilier",
+"w": 236,
+"h": 301,
+"fx": 0.0381
+},
+"bouche": {
+"sheet": "mobilier",
+"w": 101,
+"h": 201,
+"fx": 0.495
+},
+"poker": {
+"sheet": "mobilier",
+"w": 320,
+"h": 236,
+"fx": 0.5284
+},
+"banc": {
+"sheet": "mobilier",
+"w": 270,
+"h": 252,
+"fx": 0.3037
+},
+"distrib": {
+"sheet": "mobilier",
+"w": 181,
+"h": 286,
+"fx": 0.393
 }
 }

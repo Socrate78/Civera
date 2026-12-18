@@ -2,7 +2,7 @@
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
 import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js';
-import { buildKitScene, groundTexture, billboard, spriteMaterial, shared, kitTex } from './kit3d.js';
+import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js';
 import { openCreator } from './creator.js';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
@@ -58,31 +58,9 @@ const kit = await (await fetch('assets/kit/kit.json?v=1')).json();
 const map = buildZone(kit);
 const cut = shared;   // le joueur reste visible derrière les bâtiments (trou en damier)
 
-// eau animée
-const waterMat = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 } },
-  vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `uniform float uTime; varying vec3 vW;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-    void main(){
-      vec2 p = floor(vW.xz * 6.0);
-      vec3 deep = vec3(0.13,0.52,0.72), mid = vec3(0.22,0.66,0.80);
-      vec3 c = mix(deep, mid, step(0.5, h(floor(vW.xz * 1.5) + floor(uTime * 0.6))));
-      float wave = step(0.985, h(p + floor(uTime * 3.0)));
-      float line = step(0.94, fract(vW.x * 0.3 + vW.z * 0.15 + uTime * 0.1));
-      c += vec3(0.6,0.65,0.6) * max(wave, line * 0.4);
-      gl_FragColor = vec4(c, 1.0);
-      #include <colorspace_fragment>
-    }`
-});
-const water = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), waterMat);
-water.rotation.x = -Math.PI / 2; water.position.set(W / 2, -0.05, H / 2);
-scene.add(water);
-// sol peint
-const gtex = new THREE.CanvasTexture(groundTexture(map)); gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 4;
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(W, H), spriteMaterial(gtex));
-ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, 0, H / 2);
-scene.add(ground);
+// sol et mer faits des tuiles de référence
+const sea = buildGround(scene, map);
+const waterMat = { uniforms: { uTime: { value: 0 } } };
 // la ville noire autour du quartier mafia (bord de carte)
 const edge = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: '#15151c' }));
 edge.rotation.x = -Math.PI / 2; edge.position.set(MAFIA_X - 200 - .01, -.02, H / 2); scene.add(edge);
@@ -111,23 +89,22 @@ const shadowGeo = new THREE.CircleGeometry(.36, 16); shadowGeo.rotateX(-Math.PI 
 const shadowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .32, depthWrite: false });
 
 // Sprites des personnages : découpés tels quels dans les planches de référence (assets/chars/).
-const CHAR_POSES = ['normal', 'walk', 'run', 'arme'];
+// chars.json : [largeur, hauteur, pixels par case] de chaque image (normal, marche, course, arme, dos1-4, poses).
+const CHARS = await (await fetch('assets/chars/chars.json?v=2')).json();
 const charTex = {};
 const texLoader = new THREE.TextureLoader();
-for (const g of ['m', 'f']) for (const p of CHAR_POSES) {
-  const t = texLoader.load('assets/chars/' + g + '_' + p + '.png?v=1', tt => { tt.userData.ready = true; });
+for (const key of Object.keys(CHARS)) {
+  const t = texLoader.load('assets/chars/' + key + '.png?v=2');
   t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
-  charTex[g + '_' + p] = t;
+  charTex[key] = t;
 }
-// taille d'origine (px) de chaque pose ; 301 px de haut = 1,6 case
-const CHAR_PX = { m_normal: [120, 301], m_walk: [157, 298], m_run: [202, 289], m_arme: [203, 301], f_normal: [122, 305], f_walk: [147, 301], f_run: [197, 290], f_arme: [216, 303] };
-const CHAR_H = 1.6, PX_PER_UNIT = 301 / CHAR_H;
+export const POSES = { salut: 'Saluer', danse: 'Danser', chaise: 'S’asseoir', terre: 'Assis par terre', accroupi: 'Accroupi', saut: 'Sauter', combat: 'Combat', blesse: 'Blessé' };
 const unitPlane = new THREE.PlaneGeometry(1, 1); unitPlane.translate(0, .5, 0);
 
 class Avatar {
   constructor(look, x, y, name) {
     this.look = { gender: look && look.gender === 'f' ? 'f' : 'm' }; this.name = name;
-    this.x = x + .5; this.y = y + .5; this.path = []; this.dist = 0; this.flip = false; this.run = false;
+    this.x = x + .5; this.y = y + .5; this.path = []; this.dist = 0; this.flip = false; this.back = false; this.run = false; this.action = null; this.t = 0;
     this.root = new THREE.Object3D(); this.root.quaternion.copy(CAM_Q);
     this.mesh = new THREE.Mesh(unitPlane, spriteMaterial(charTex.m_normal));
     this.root.add(this.mesh);
@@ -137,35 +114,42 @@ class Avatar {
     this.place();
   }
   setLook(look) { this.look = { gender: look && look.gender === 'f' ? 'f' : 'm' }; this.pose = ''; this.setPose(this.poseName || 'normal'); }
+  // les sprites de face regardent vers la droite, ceux de dos vers la gauche : miroir selon la direction
   setPose(p) {
     this.poseName = p;
-    const key = this.look.gender + '_' + p;
-    if (this.pose === key + this.flip) return;
-    this.pose = key + this.flip;
-    const [w, h] = CHAR_PX[key];
+    const key = this.look.gender + '_' + p, flip = p.startsWith('dos') ? !this.flip : this.flip;
+    if (this.pose === key + flip) return;
+    this.pose = key + flip;
+    const [w, h, ppu] = CHARS[key];
     this.mesh.material.uniforms.map.value = charTex[key];
-    this.mesh.scale.set((this.flip ? -1 : 1) * w / PX_PER_UNIT, h / PX_PER_UNIT, 1);
+    this.mesh.scale.set((flip ? -1 : 1) * w / ppu, h / ppu, 1);
   }
   get visible() { return this.root.visible; }
   set visible(v) { this.root.visible = v; this.shadow.visible = v; }
-  // les planches montrent le personnage tourné vers la droite : miroir quand il va vers la gauche de l'écran
-  faceDelta(dx, dy) { if (!dx && !dy) return; const sx = dx - dy; if (sx) this.flip = sx < 0; }
+  faceDelta(dx, dy) { if (!dx && !dy) return; this.back = dx + dy < 0; const sx = dx - dy; if (sx) this.flip = this.back ? sx > 0 : sx < 0; else this.flip = dx < 0; }
   walkTo(tx, ty) {
     const p = map.nav.findPath(Math.floor(this.x), Math.floor(this.y), tx, ty, 'x');
-    if (p) { this.path = p; this.run = p.length > 10; }
+    if (p) { this.path = p; this.run = p.length > 10; this.action = null; }
     return !!p;
   }
+  doAction(a) { this.action = a; this.t = 0; this.path = []; }
   update(dt) {
+    this.t += dt; let lift = 0;
     if (this.path.length) {
+      this.action = null;
       const sp = this.run ? SPEED * 1.75 : SPEED;
       const t = this.path[0], tx = t.x + .5, ty = t.y + .5, vx = tx - this.x, vy = ty - this.y, d = Math.hypot(vx, vy), st = sp * dt;
       this.faceDelta(Math.sign(Math.round(vx * 10)), Math.sign(Math.round(vy * 10)));
       if (d <= st) { this.x = tx; this.y = ty; this.path.shift(); } else { this.x += vx / d * st; this.y += vy / d * st; }
       this.dist += Math.min(st, d);
-      const ph = Math.floor(this.dist / (this.run ? .5 : .42)) % 2;
-      this.setPose(this.run ? (ph ? 'run' : 'walk') : (ph ? 'walk' : 'normal'));
-      this.bob = ph ? .03 : 0;
-    } else { this.setPose('normal'); this.bob = 0; this.dist = 0; }
+      if (this.back) this.setPose('dos' + (1 + Math.floor(this.dist / .32) % 4));       // marche de dos : 4 cadres
+      else { const ph = Math.floor(this.dist / (this.run ? .5 : .42)) % 2; this.setPose(this.run ? (ph ? 'run' : 'walk') : (ph ? 'walk' : 'normal')); }
+    } else if (this.action) {
+      this.setPose(this.action);
+      if (this.action === 'saut') lift = Math.max(0, Math.sin(this.t * 6)) * .35;
+      if (this.action === 'danse') lift = Math.abs(Math.sin(this.t * 7)) * .06;
+    } else { this.setPose(this.back ? 'dos2' : 'normal'); this.dist = 0; }
+    this.bob = lift;
     this.place();
   }
   place() { this.root.position.set(this.x, this.bob || 0, this.y); this.shadow.position.set(this.x, .02, this.y); }
@@ -187,6 +171,13 @@ const editor = first => {
   const inp = document.getElementById('crname'); inp.disabled = online; if (online) inp.value = player.name;
 };
 document.getElementById('me').addEventListener('click', () => editor(false));
+// Actions (poses des planches de référence)
+{
+  const box = document.getElementById('actions');
+  box.innerHTML = Object.entries(POSES).map(([k, n]) => `<button data-pose="${k}">${n}</button>`).join('');
+  box.addEventListener('click', e => { const b = e.target.closest('[data-pose]'); if (!b) return; player.doAction(b.dataset.pose); box.hidden = true; if (typeof sendT !== 'undefined') sendT = 99; });
+  document.getElementById('actbtn').addEventListener('click', () => { box.hidden = !box.hidden; });
+}
 showName();
 
 // passants (PNJ, clairement des habitants : pas de faux joueurs)
@@ -206,18 +197,32 @@ const roadNav = new NavGrid(W, H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!isRoad(x, y)) roadNav.block(x, y);
 const CAR_S = 64;
 // voiture : la planche la montre de 3/4, nez vers le bas à gauche ; miroir quand elle roule vers la droite de l'écran
+// Voiture : si la planche existe sous 4 angles (berline4, cabrio4), on prend la vue qui correspond à la direction ;
+// sinon l'unique vue (nez vers le bas à gauche) est retournée en miroir.
+const VIEW_OF = rot => { const dx = Math.round(Math.cos(rot)), dz = Math.round(-Math.sin(rot)); return dx > 0 ? 'ad' : dx < 0 ? 'arg' : dz > 0 ? 'ag' : 'ard'; };
 function carSprite(key) {
-  const meta = kit[key], b = billboard(key, meta, CAR_S, CAM_Q, { cut: false });
-  const w = meta.fx * meta.w / (.7071 * CAR_S), d = (1 - meta.fx) * meta.w / (.7071 * CAR_S);
-  scene.add(b.root);
-  return { key, ...b, w, d, set(x, z, rot) { const flip = Math.cos(rot) + Math.sin(rot) > 0; b.mesh.scale.x = flip ? -1 : 1; b.root.position.set(x + (flip ? d : w) / 2, 0, z + (flip ? w : d) / 2); } };
+  const multi = !!kit[key + '_ad'];
+  const parts = {};
+  const make = k => { const meta = kit[k], sc = (kit[k].sheet === 'vehang') ? 126 : CAR_S, b = billboard(k, meta, sc, CAM_Q, { cut: false });
+    b.w = meta.fx * meta.w / (.7071 * sc); b.d = (1 - meta.fx) * meta.w / (.7071 * sc); b.root.visible = false; scene.add(b.root); return b; };
+  if (multi) for (const v of ['ad', 'ag', 'ard', 'arg']) parts[v] = make(key + '_' + v); else parts.one = make(key);
+  let cur = null;
+  return { key, get root() { return cur ? cur.root : parts.one ? parts.one.root : parts.ad.root; },
+    remove() { for (const p of Object.values(parts)) scene.remove(p.root); },
+    set(x, z, rot) {
+      let b, flip = false;
+      if (multi) b = parts[VIEW_OF(rot)]; else { b = parts.one; flip = Math.cos(rot) + Math.sin(rot) > 0; b.mesh.scale.x = flip ? -1 : 1; }
+      if (cur && cur !== b) cur.root.visible = false;
+      cur = b; b.root.visible = true;
+      b.root.position.set(x + (flip ? b.d : b.w) / 2, 0, z + (flip ? b.w : b.d) / 2);
+    } };
 }
 // circulation : boucles sur le boulevard (nord-sud) et la rue (est-ouest)
 const LANES = [
   { axis: 'z', fixed: MAFIA_X + 1, dir: -1, lo: -6, hi: H + 6 }, { axis: 'z', fixed: MAFIA_X + 3, dir: 1, lo: -6, hi: H + 6 },
   { axis: 'x', fixed: 31, dir: -1, lo: -8, hi: 62 }, { axis: 'x', fixed: 33, dir: 1, lo: -8, hi: 62 }
 ];
-const TRAFFIC_KEYS = ['berline_noire', 'police', 'break', 'van_noir', 'limousine', 'sport_blanche', 'pickup', 'fourgon_blinde', 'van_surf'];
+const TRAFFIC_KEYS = ['berline4', 'police', 'break', 'berline4', 'limousine', 'van_noir', 'pickup', 'fourgon_blinde', 'van_surf'];
 const traffic = { cars: [], occ: { has: () => false } };
 TRAFFIC_KEYS.forEach((k, i) => {
   const lane = LANES[i % 4], pos = lane.lo + ((i * 23) % (lane.hi - lane.lo));
@@ -247,11 +252,11 @@ function curbNear(x0, y0) {
   }
   return null;
 }
-const carSave = (saved && saved.car && saved.car.type === 'cabriolet_rouge') ? saved.car : null;
-const myCar = { type: 'cabriolet_rouge', color: 'rouge', path: [], rot: -Math.PI / 2 };
-{ const p = carSave && walkable(carSave.x, carSave.y) ? carSave : { x: 44, y: 36 };
+const carSave = (saved && saved.car && saved.car.type === 'cabrio4') ? saved.car : null;
+const myCar = { type: 'cabrio4', color: 'blanc', path: [], rot: -Math.PI / 2 };
+{ const p = carSave && walkable(carSave.x, carSave.y) ? carSave : { x: 50, y: 34 };
   myCar.x = p.x + .5; myCar.y = p.y + .5; myCar.rot = carSave ? carSave.rot || 0 : -Math.PI / 2; }
-myCar.spr = carSprite('cabriolet_rouge');
+myCar.spr = carSprite('cabrio4');
 const placeCar = () => myCar.spr.set(myCar.x, myCar.y, myCar.rot);
 placeCar();
 let driving = false;
@@ -379,7 +384,7 @@ function frame(now) {
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
   updateRemotes(dt);
   netTick(dt);
-  waterMat.uniforms.uTime.value = now / 1000;
+  sea.material.uniforms.uScroll.value.set(now / 40000, now / 60000);
   // caméra : suit le joueur, alignée sur la grille de pixels (pas de scintillement)
   const tgt = new THREE.Vector3(player.x, .8, player.y);
   const a = tgt.dot(SCR_R), b = tgt.dot(SCR_U);
@@ -411,20 +416,21 @@ function addRemote(p) {
 function removeRemote(id) {
   const r = remotes.get(id); if (!r) return;
   scene.remove(r.av.root, r.av.shadow); r.av.mesh.material.dispose();
-  if (r.car) scene.remove(r.car.root);
+  if (r.car) r.car.remove();
   remotes.delete(id);
 }
 function applyPos(r, m) {
   if (m.car) {
-    const key = kit[m.car.type] ? m.car.type : 'cabriolet_rouge';
-    if (!r.car || r.carKey !== key) { if (r.car) scene.remove(r.car.root); r.car = carSprite(key); r.carKey = key; r.cx = m.x; r.cy = m.y; }
+    const key = (kit[m.car.type] || kit[m.car.type + '_ad']) ? m.car.type : 'cabrio4';
+    if (!r.car || r.carKey !== key) { if (r.car) r.car.remove(); r.car = carSprite(key); r.carKey = key; r.cx = m.x; r.cy = m.y; }
     r.tgt = { x: m.x, y: m.y, rot: m.car.rot };
     r.av.visible = false; r.av.x = m.x; r.av.y = m.y;
     return;
   }
-  if (r.car) { scene.remove(r.car.root); r.car = null; r.av.visible = true; }
+  if (r.car) { r.car.remove(); r.car = null; r.av.visible = true; }
   if (Math.hypot(r.av.x - m.x, r.av.y - m.y) > 3) { r.av.x = m.x; r.av.y = m.y; r.av.place(); }
   const path = (m.path || []).map(([x, y]) => ({ x, y }));
+  if (!path.length && m.pose && POSES[m.pose]) { r.av.doAction(m.pose); return; }
   r.av.path = path.length ? path : (Math.hypot(r.av.x - m.x, r.av.y - m.y) > .6 ? [{ x: Math.floor(m.x), y: Math.floor(m.y) }] : []);
 }
 function updateRemotes(dt) {
@@ -442,7 +448,7 @@ function netTick(dt) {
   if (pathChanged || sendT > (driving ? .2 : 1.5)) {
     lastPathRef = player.path; sendT = 0;
     net.send({ t: 'pos', x: driving ? myCar.x : player.x, y: driving ? myCar.y : player.y, path: driving ? [] : player.path.map(s => [s.x, s.y]),
-      car: driving ? { type: myCar.type, color: myCar.color, rot: myCar.rot } : null,
+      car: driving ? { type: myCar.type, color: myCar.color, rot: myCar.rot } : null, pose: driving ? null : player.action,
       ownCar: { type: myCar.type, color: myCar.color, x: myCar.x, y: myCar.y, rot: myCar.rot } });
   }
 }

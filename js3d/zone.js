@@ -10,16 +10,25 @@ export const MAFIA_X = 32;          // à l'ouest : quartier mafia
 // Échelle de chaque élément (pixels de la planche par case), réglée sur les scènes de référence :
 // un personnage = 1,6 case de haut ; un immeuble de brique ≈ 7 personnages ; une berline ≈ 2,5 personnages.
 export const SCALE = {
-  batiments: 24, vehicules: 64, arbres: 46, decor1: 58, decor2: 58,
-  piscine: 28, lampadaire_borne: 36, reverbere_double: 58, facade_escalier: 34, porte_club: 34, porte_garage: 34,
+  batiments: 24, vehicules: 64, arbres: 46, decor1: 58, decor2: 58, bmafia: 62, bmiami: 62, mobilier: 72, vehang: 126,
+  bassin: 93, yacht4_ad: 52, yacht4_ag: 52, yacht4_ard: 52, yacht4_arg: 52, lampadaire_rue: 76, banc: 80, marina: 56, bar_plage: 66,
+  piscine: 28, lampadaire_borne: 44, reverbere_double: 58, facade_escalier: 34, porte_club: 34, porte_garage: 34,
   bateau: 46, jetski: 60, ponton: 30, neon_miami: 52, fontaine: 46, villa_deco: 21, villa_moderne: 21, motel: 22, entrepot: 22,
   bar_tiki: 52, cabana: 52, stand_surf: 48, dj_booth: 52, cabane_sauveteur: 50, echafaudage: 48, plaque_egout: 52, hamac: 44
 };
+// Hauteur à l'écran (en cases) mesurée sur les scènes de référence ; le personnage debout = 1,6.
+// Prioritaire sur SCALE : les planches ne dessinent pas tous les objets à la même échelle.
+export const TARGET = {
+  tenement2: 11, dons_bar: 6.4, billards: 5.2, pawn_shop: 5.2, club_notte: 5.2,
+  vice_hotel: 7.5, miami_club: 9, boutique: 4.8, villa_luxe: 7.5, marina: 7.5, bar_plage: 4.6,
+  poubelle: .95, bouche: .8, baril2: 1.3, conteneur: 1.6, caisses2: 1.7, grillage: 2.3, poker: 1.4, banc: 1.05, distrib: 2.1,
+  lampadaire_rue: 4.6, palmier2: 5.6, transat2: 1.45, parasol: 2.4, bar_tiki2: 3.8, bassin: 3.2
+};
 // Éléments « pleins » (bâtiments, murs) : posés sur leurs deux façades visibles pour un bon ordre d'affichage.
-export const SOLID = new Set(['villa_deco', 'bungalow', 'villa_moderne', 'maison_pastel', 'tenement', 'commerce', 'motel', 'entrepot', 'maison_quartier',
+export const SOLID = new Set(['tenement2', 'dons_bar', 'billards', 'pawn_shop', 'club_notte', 'vice_hotel', 'miami_club', 'boutique', 'villa_luxe', 'marina', 'bar_plage', 'conteneur', 'distrib', 'villa_deco', 'bungalow', 'villa_moderne', 'maison_pastel', 'tenement', 'commerce', 'motel', 'entrepot', 'maison_quartier',
   'facade_escalier', 'porte_club', 'porte_garage', 'lierre_mur', 'haie', 'cabana', 'bar_tiki', 'stand_surf', 'cabane_sauveteur', 'poste_garde', 'cabine_tel', 'benne', 'dj_booth', 'echafaudage']);
 // Éléments posés à plat sur le sol (on marche dessus / autour)
-export const FLAT = new Set(['piscine', 'plaque_egout', 'ponton']);
+export const FLAT = new Set(['piscine', 'bassin', 'plaque_egout', 'ponton']);
 // Éléments qu'on peut traverser (ne bloquent pas la marche)
 export const WALKABLE = new Set(['plaque_egout', 'ponton', 'neon_miami', 'lampadaire_borne', 'reverbere_double', 'buissons', 'arbuste_fleurs']);
 
@@ -46,14 +55,14 @@ export function buildZone(kit) {
   fill(MAFIA_X, 0, MAFIA_X + 3, H - 1, T.ROAD);        // boulevard nord-sud
   fill(0, 30, 59, 33, T.ROAD);                         // rue est-ouest
   fill(56, 0, 59, 29, T.DECK); fill(56, 34, 59, H - 1, T.DECK); // promenade en bois le long de la plage
-  fill(37, 2, 54, 4, T.GRASS); fill(37, 22, 54, 28, T.GRASS);   // pelouses des villas
+  fill(36, 0, 55, 2, T.GRASS); fill(36, 28, 55, 29, T.GRASS);   // pavés art déco devant les bâtiments Miami
 
   const nav = new NavGrid(W, H);
   const objects = [];
   const occ = new Uint8Array(W * H);
   // pose un élément : (fx, fz) = pointe avant de son emprise au sol
   const fp = (key) => {
-    const m = kit[key], s = SCALE[key] || SCALE[m.sheet] || 50, k = .7071 * s;
+    const m = kit[key], s = TARGET[key] ? m.h / TARGET[key] : (SCALE[key] || SCALE[m.sheet] || 50), k = .7071 * s;
     return { w: (m.fx * m.w) / k, d: ((1 - m.fx) * m.w) / k, s };
   };
   function put(key, fx, fz, opts = {}) {
@@ -61,58 +70,57 @@ export function buildZone(kit) {
     const { w, d, s } = fp(key);
     const x0 = Math.floor(fx - w + .3), x1 = Math.ceil(fx - .3) - 1, z0 = Math.floor(fz - d + .3), z1 = Math.ceil(fz - .3) - 1;
     if (!opts.force) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (x < 0 || z < 0 || x >= W || z >= H || occ[z * W + x] || at(x, z) === T.ROAD && !opts.onRoad) return false;
-    const walk = WALKABLE.has(key) || (FLAT.has(key) && key !== 'piscine') || opts.walk;
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { if (!opts.noOcc) occ[z * W + x] = 1; if (!walk) nav.block(x, z); }
+    const walk = WALKABLE.has(key) || (FLAT.has(key) && key !== 'piscine' && key !== 'bassin') || opts.walk;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { if (x < 0 || z < 0 || x >= W || z >= H) continue; if (!opts.noOcc) occ[z * W + x] = 1; if (!walk) nav.block(x, z); }
     objects.push({ key, fx, fz, w, d, s, flip: !!opts.flip, solid: SOLID.has(key), flat: FLAT.has(key) });
     return true;
   }
 
+  // pose une rangée de bâtiments côte à côte, façades alignées sur fz
+  function row(keys, x0, fz, gap = 1) { let x = x0; for (const k of keys) { const { w } = fp(k); if (put(k, x + w, fz, { force: true })) x += w + gap; } return x; }
+
   // ================= QUARTIER MAFIA =================
-  // rangée le long de la rue (côté nord)
-  put('tenement', 8, 27); put('commerce', 16.5, 27); put('maison_quartier', 23.5, 27); put('porte_club', 30.5, 27, { force: true });
-  // seconde rangée
-  put('entrepot', 13, 16); put('motel', 30, 16);
-  put('facade_escalier', 5, 16, { force: true }); put('tenement', 8, 8); put('porte_garage', 22, 6, { force: true });
-  // côté sud de la rue : place avec table de jeu, puis immeubles
-  put('tenement', 9, 52); put('commerce', 18, 52); put('lierre_mur', 22, 47); put('maison_quartier', 29, 52);
-  put('entrepot', 14, 68); put('tenement', 28, 68); put('porte_club', 4, 60, { force: true });
-  // mobilier urbain et ruelles
+  row(['tenement2', 'dons_bar', 'billards', 'pawn_shop', 'club_notte'], 0, 27.2, .3);
+  row(['entrepot', 'motel', 'maison_quartier'], 0, 12.5, 1);
+  row(['commerce', 'tenement', 'facade_escalier', 'porte_garage'], 1, 70.5, .5);
+  row(['club_notte', 'pawn_shop', 'tenement2'], 2, 54, .5);
   const mafiaProps = [
-    ['table_jeu', 9, 41], ['baril_feu', 15, 40], ['caisses', 4, 44], ['benne', 22, 38], ['cloture', 27, 44], ['cloture', 28.6, 42.4],
-    ['lampadaire_borne', 3, 36], ['lampadaire_borne', 24, 36], ['reverbere_double', 13, 36], ['lampadaire_borne', 30.5, 29], ['lampadaire_borne', 30.5, 36],
-    ['benne', 20, 20], ['tonneaux', 18, 22], ['pneus', 3, 24], ['caisses', 26, 20], ['clim', 22, 22], ['ventilation', 27, 23],
-    ['cabine_tel', 30, 22], ['distributeur', 30, 45], ['arcade', 25, 57], ['police_epave', 7, 60], ['baril_feu', 12, 59], ['caisses', 20, 60],
-    ['poste_garde', 22, 64], ['barriere_beton', 6, 30.5], ['echafaudage', 31, 61], ['arbre_grille', 11, 36], ['arbre_mort', 2, 52], ['buissons', 5, 66],
-    ['plaque_egout', 20, 32], ['plaque_egout', 10, 32], ['rack_armes', 4, 12], ['coffre', 10, 12], ['pneus', 24, 12], ['berline_noire', 28, 37.6]
+    ['poker', 9, 41], ['baril2', 15, 40], ['caisses2', 4, 44], ['conteneur', 22, 39], ['grillage', 27, 44], ['grillage', 28.8, 41.8],
+    ['reverbere_double', 13, 36.4], ['lampadaire_borne', 3, 36.4], ['lampadaire_borne', 24, 36.4], ['lampadaire_borne', 30.6, 29.4], ['lampadaire_borne', 30.6, 36.4],
+    ['poubelle', 6, 29.2], ['bouche', 18, 29.4], ['distrib', 30.5, 47], ['cabine_tel', 26, 29.2], ['baril_feu', 12, 47], ['caisses', 20, 47],
+    ['police_epave', 7, 58], ['pneus', 3, 15], ['conteneur', 22, 15], ['tonneaux', 27, 15.2], ['arbre_grille', 11, 36.4], ['arbre_mort', 2, 50], ['buissons', 5, 62],
+    ['plaque_egout', 20, 32], ['plaque_egout', 10, 32], ['barriere_beton', 31, 70], ['berline_noire', 28, 37.6]
   ];
   for (const [k, x, z, o] of mafiaProps) put(k, x, z, o);
 
   // ================= MIAMI VICE =================
-  put('villa_deco', 54, 21); put('villa_moderne', 47, 12); put('maison_pastel', 41, 21);
-  put('neon_miami', 42, 29); put('fontaine', 47, 29);
-  // piscine et terrasse
-  put('piscine', 50, 50);
+  row(['vice_hotel', 'miami_club'], 36.5, 27.2, .5);
+  row(['villa_luxe', 'boutique'], 36.5, 13, .5);
+  put('bassin', 50, 50);
+  row(['villa_moderne', 'maison_pastel'], 36.5, 71, 1);
   const miamiProps = [
-    ['transat', 40, 43], ['transat', 42.5, 43], ['transat', 45, 43], ['divan', 40, 53], ['table_terrasse', 44, 55], ['table_terrasse', 39, 60],
-    ['bar_tiki', 56, 62], ['cabana', 41, 68], ['dj_booth', 53, 69], ['plantes_tropicales', 38, 47], ['plantes_tropicales', 54, 39],
-    ['palmier_pot', 37, 38], ['palmier_pot', 55, 45], ['palmier_main_pot', 37, 64], ['arbuste_fleurs', 47, 58], ['chaises_bar', 50, 63],
-    ['palmier_plage', 39, 35], ['palmier_royal', 55, 35], ['palmier_double', 38, 10], ['palmier_elance', 55, 3], ['palmier_vente', 36, 4],
-    ['bananier', 44, 28], ['bambou', 51, 28], ['haie', 40, 2], ['glaciere', 45, 61],
-    ['limousine', 39, 13.6], ['sport_blanche', 52, 37.6],
+    ['transat2', 41, 44], ['transat2', 43.6, 44], ['transat2', 46.2, 44], ['parasol', 39.4, 43], ['divan', 40, 54], ['table_terrasse', 44, 56],
+    ['bar_tiki2', 57, 61], ['cabana', 39, 62], ['dj_booth', 53, 58], ['plantes_tropicales', 38, 48], ['plantes_tropicales', 55, 40],
+    ['palmier_pot', 37, 38.5], ['palmier_pot', 55.5, 46], ['palmier_main_pot', 37, 58], ['arbuste_fleurs', 47, 58.5], ['glaciere', 45, 61],
+    ['palmier2', 40, 36.2], ['palmier2', 49, 36.2], ['palmier_royal', 56, 36.2], ['lampadaire_rue', 44, 36.4], ['lampadaire_rue', 53, 36.4],
+    ['lampadaire_rue', 44, 29.4], ['banc', 47.5, 36.6], ['poubelle', 51, 29.3], ['fontaine', 57, 30],
+    ['limousine', 58, 16], ['sport_blanche', 58, 25.5],
     // plage
-    ['cabane_sauveteur', 64, 16], ['stand_surf', 64, 50], ['hamac', 65, 28], ['kayak', 64, 40], ['rack_planches', 62, 58], ['douche', 61, 8],
-    ['panneau', 61, 33], ['palmier_plage', 62, 24], ['palmier_elance', 63, 44], ['palmier_double', 64, 66], ['transat', 63, 36], ['transat', 63, 62],
-    ['van_surf', 61, 71], ['pickup', 58, 32.5],
-    // océan
-    ['ponton', 72, 40, { force: true }], ['bateau', 73, 34, { force: true, walk: true }], ['jetski', 71, 52, { force: true, walk: true }]
+    ['bar_plage', 65.6, 52], ['cabane_sauveteur', 64.5, 16], ['stand_surf', 64.5, 40], ['hamac', 65, 28], ['kayak', 64, 34],
+    ['rack_planches', 62, 58], ['douche', 61.5, 8], ['panneau', 61, 33], ['palmier_plage', 62.5, 22], ['palmier_elance', 63, 44],
+    ['transat2', 63.4, 37], ['transat2', 63.4, 62], ['parasol', 62.4, 61.2], ['van_surf', 61, 71], ['pickup', 58.5, 33],
+    // océan et marina
+    ['marina', 74, 12, { force: true }], ['yacht4_ad', 76, 26, { force: true, walk: true }], ['ponton', 72, 40, { force: true }], ['jetski', 71, 52, { force: true, walk: true }]
   ];
   for (const [k, x, z, o] of miamiProps) put(k, x, z, o || {});
+  // la marina est construite sur l'eau : on peut marcher sur son ponton
+  for (const o of objects) if (o.key === 'marina') for (let z = Math.floor(o.fz - o.d); z < Math.ceil(o.fz); z++) for (let x = 66; x < Math.ceil(o.fx); x++) if (x < W && z >= 0 && z < H) set(x, z, T.DOCK);
 
   // eau : non marchable, sauf ponton
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === T.WATER) nav.block(x, y);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (at(x, y) === T.WATER) nav.block(x, y); else if (at(x, y) === T.DOCK && x >= 66) nav.blocked[y * W + x] = 0; }
   for (const o of objects) if (o.key === 'ponton') for (let z = Math.floor(o.fz - o.d); z < Math.ceil(o.fz); z++) for (let x = Math.floor(o.fx - o.w); x < Math.ceil(o.fx); x++) if (x >= 0 && z >= 0 && x < W && z < H) nav.blocked[z * W + x] = 0;
 
-  const lamps = objects.filter(o => o.key === 'lampadaire_borne' || o.key === 'reverbere_double').map(o => ({ x: o.fx - .4, y: o.fz - .4, key: o.key }));
-  const spawn = { x: 38, y: 35 };
+  const lamps = objects.filter(o => o.key === 'lampadaire_borne' || o.key === 'reverbere_double' || o.key === 'lampadaire_rue').map(o => ({ x: o.fx - .4, y: o.fz - .4, key: o.key }));
+  const spawn = { x: 42, y: 39 };
   return { W, H, ground: g, at, nav, objects, lamps, spawn, palms: [], props: [], buildings: [] };
 }
