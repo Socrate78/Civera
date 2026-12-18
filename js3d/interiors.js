@@ -22,6 +22,12 @@ const LAYOUT = {
     items: [['comptoir', 8.6, 2.0], ['armoire', 1.0, 1.0], ['bibliotheque', 1.0, 5.8], ['table_chaises', 5.0, 6.2], ['fauteuil', 8.0, 6.6], ['plante_int', 8.5, 1.2]] },
   pawnshop: { floor: 'parquet', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [],
     items: [['comptoir', 8.6, 2.0], ['armoire', 1.0, 1.0], ['bibliotheque', 1.0, 5.8], ['table_chaises', 5.0, 6.2], ['fauteuil', 8.0, 6.6], ['plante_int', 8.5, 1.2]] },
+  barber_men: { floor: 'parquet', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [],
+    items: [['comptoir', 8.6, 2.0], ['fauteuil', 3.0, 3.2], ['fauteuil', 6.0, 3.2], ['armoire', 1.0, 6.2], ['plante_int', 8.5, 6.5]] },
+  barber_women: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [],
+    items: [['comptoir', 8.6, 2.0], ['fauteuil', 3.0, 3.2], ['fauteuil', 6.0, 3.2], ['armoire', 1.0, 6.2], ['plante_int', 8.5, 6.5]] },
+  clothing_store: { floor: 'damier', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [],
+    items: [['comptoir', 8.6, 2.0], ['armoire', 1.0, 1.0], ['armoire', 1.0, 5.8], ['table_chaises', 5.0, 6.2], ['plante_int', 8.5, 6.5]] },
   appart: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [['x', 1], ['z', 2]],
     items: [['tapis_salon', 5.6, 5.4], ['lit', 2.9, 3.0], ['armoire', 4.6, 1.0], ['bibliotheque', 1.0, 6.2], ['canape', 7.9, 5.6],
       ['table_basse', 5.2, 5.0], ['tv', 4.2, 6.9], ['fauteuil', 7.8, 2.6], ['plante_int', 7.9, 1.0], ['lampadaire_int', 1.0, 4.4]] }
@@ -39,7 +45,7 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U) {
   const meta = await (await fetch('assets/interieur/meubles.json?v=1')).json();
   const proj = makeProjector(SCR_R, SCR_U);
   // grille de déplacement élargie : la ville (72 cases) + les pièces ; tout est bloqué sauf le sol des pièces
-  const old = map.nav, NW = 140, nav = new NavGrid(NW, old.h);
+  const old = map.nav, NW = Math.max(200, old.w), nav = new NavGrid(NW, old.h);
   nav.blocked.fill(1);
   for (let y = 0; y < old.h; y++) for (let x = 0; x < old.w; x++) nav.blocked[y * NW + x] = old.blocked[y * old.w + x];
   map.nav = nav;
