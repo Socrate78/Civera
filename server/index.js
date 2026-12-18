@@ -128,7 +128,7 @@ function handle(ws, conn, m) {
     case 'look': p.look = cleanLook(m.look); p.hasLook = true; broadcast({ t: 'look', id: p.id, look: p.look }, p); persist(p); break;
     case 'pos': {
       if (!isMapCoordinate(m.x) || !isMapCoordinate(m.y)) return;
-      // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
+      // Anti-téléportation : plafond contrôlé côté serveur, avec marge pour le réseau.
       // Le client ne décide pas lui-même s'il mérite le plafond voiture : cela éviterait de
       // transformer un simple champ m.car en autorisation de téléportation.
       // La marge absorbe les à-coups réseau ; les paquets voiture arrivent toutes les 200 ms.
