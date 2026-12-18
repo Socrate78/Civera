@@ -9,7 +9,8 @@ import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
 import { buildInteriors } from './interiors.js';
 import { ROOMS, roomAt } from './rooms-data.js';
-const DEFAULT_LOOK = { gender: 'm' };
+import { cleanAvatar } from './looks.js';
+const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
 
 // ---------- Rendu ----------
 const canvas = document.getElementById('view');
@@ -96,20 +97,27 @@ const shadowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: t
 // Sprites des personnages : découpés tels quels dans les planches de référence (assets/chars/).
 // chars.json : [largeur, hauteur, pixels par case] de chaque image (normal, marche, course, arme, dos1-4, poses).
 const CHARS = await (await fetch('assets/chars/chars.json?v=2')).json();
-const charTex = {};
-const texLoader = new THREE.TextureLoader();
-for (const key of Object.keys(CHARS)) {
-  const t = texLoader.load('assets/chars/' + key + '.png?v=2');
-  t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
-  charTex[key] = t;
-}
+// tenues modulaires (assets/chars/mod/) : chargées seulement quand quelqu'un les porte
+const MOD = await (await fetch('assets/chars/mod/mod.json?v=1')).json();
+Object.assign(CHARS, MOD);
+const texLoader = new THREE.TextureLoader(), texCache = {};
+const charTex = new Proxy({}, { get(_, key) {
+  if (!texCache[key]) {
+    const t = texLoader.load('assets/chars/' + (MOD[key] ? 'mod/' + key + '.png?v=1' : key + '.png?v=2'));
+    t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+    texCache[key] = t;
+  }
+  return texCache[key];
+} });
+// nom de pose du jeu → cadre de la planche modulaire
+const MOD_FRAME = { normal: 'debout', face1: 'f1', face2: 'f2', face3: 'f3', face4: 'f4', dos1: 'b1', dos2: 'b2', dos3: 'b3', dos4: 'b4', chaise: 'assise' };
 export const POSES = { salut: 'Saluer', danse: 'Danser', chaise: 'S’asseoir', terre: 'Assis par terre', accroupi: 'Accroupi', saut: 'Sauter', combat: 'Combat', blesse: 'Blessé' };
 const FACE_LEFT = new Set(['normal', 'salut', 'terre', 'danse']);
 const unitPlane = new THREE.PlaneGeometry(1, 1); unitPlane.translate(0, .5, 0);
 
 class Avatar {
   constructor(look, x, y, name) {
-    this.look = { gender: look && look.gender === 'f' ? 'f' : 'm' }; this.name = name;
+    this.look = cleanAvatar(look); this.name = name;
     this.x = x + .5; this.y = y + .5; this.path = []; this.dist = 0; this.flip = false; this.back = false; this.run = false; this.action = null; this.t = 0;
     this.root = new THREE.Object3D(); this.root.quaternion.copy(CAM_Q);
     this.mesh = new THREE.Mesh(unitPlane, spriteMaterial(charTex.m_normal));
@@ -120,12 +128,20 @@ class Avatar {
     this.pose = ''; this.setPose('normal');
     this.place();
   }
-  setLook(look) { this.look = { gender: look && look.gender === 'f' ? 'f' : 'm' }; this.pose = ''; this.setPose(this.poseName || 'normal'); }
+  setLook(look) { this.look = cleanAvatar(look); this.pose = ''; this.setPose(this.poseName || 'normal'); }
+  get modular() { return this.look.tenue !== 'classique'; }
   // les sprites de face regardent vers la droite, ceux de dos vers la gauche : miroir selon la direction
   setPose(p) {
     this.poseName = p;
     // certains sprites des planches regardent vers la gauche (dos, debout, salut…) : on les retourne pour garder la direction de marche
-    const key = this.look.gender + '_' + p, flip = (p.startsWith('dos') || FACE_LEFT.has(p)) ? !this.flip : this.flip;
+    let key, flip;
+    if (this.modular) {   // planche modulaire : de face vers la droite, de dos vers la gauche
+      key = 'm_' + this.look.tenue + '_' + this.look.coupe + '_' + (MOD_FRAME[p] || 'debout');
+      flip = p.startsWith('dos') ? !this.flip : this.flip;
+    } else {
+      if (p.startsWith('face')) p = +p[4] % 2 ? 'walk' : 'normal';
+      key = this.look.gender + '_' + p; flip = (p.startsWith('dos') || FACE_LEFT.has(p)) ? !this.flip : this.flip;
+    }
     if (this.pose === key + flip) return;
     this.pose = key + flip;
     const [w, h, ppu] = CHARS[key];
@@ -134,7 +150,8 @@ class Avatar {
   }
   get visible() { return this.root.visible; }
   set visible(v) { this.root.visible = v; this.shadow.visible = v; }
-  faceDelta(dx, dy) { if (!dx && !dy) return; this.back = dx + dy < 0; const sx = dx - dy; if (sx) this.flip = this.back ? sx > 0 : sx < 0; else this.flip = dx < 0; }
+  // direction : de dos si on s'éloigne de la caméra ; un pas purement latéral à l'écran (dx + dy = 0) garde face/dos d'avant
+  faceDelta(dx, dy) { if (!dx && !dy) return; if (dx + dy) this.back = dx + dy < 0; const sx = dx - dy; if (sx) this.flip = this.back ? sx > 0 : sx < 0; else this.flip = dx < 0; }
   walkTo(tx, ty) {
     const p = map.nav.findPath(Math.floor(this.x), Math.floor(this.y), tx, ty, 'x');
     if (p) { this.path = p; this.run = p.length > 10; this.action = null; }
@@ -151,6 +168,7 @@ class Avatar {
       if (d <= st) { this.x = tx; this.y = ty; this.path.shift(); } else { this.x += vx / d * st; this.y += vy / d * st; }
       this.dist += Math.min(st, d);
       if (this.back) this.setPose('dos' + (1 + Math.floor(this.dist / .32) % 4));       // marche de dos : 4 cadres
+      else if (this.modular) this.setPose('face' + (1 + Math.floor(this.dist / (this.run ? .36 : .3)) % 4));   // 4 cadres de face
       else { const ph = Math.floor(this.dist / (this.run ? .5 : .42)) % 2; this.setPose(this.run ? (ph ? 'run' : 'walk') : (ph ? 'walk' : 'normal')); }
     } else if (this.action) {
       this.setPose(this.action);

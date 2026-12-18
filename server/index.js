@@ -10,6 +10,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { ROOMS } from '../js3d/rooms-data.js';
+import { cleanAvatar } from '../js3d/looks.js';
 import { SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES, DEFAULT_LOOK } from '../js3d/habbo.js';
 
 const PORT = +process.env.PORT || 8790;
@@ -45,6 +46,7 @@ function cleanLook(l) {
   if (!l || typeof l !== 'object') return out;
   for (const k of Object.keys(ALLOWED)) if (ALLOWED[k].includes(l[k])) out[k] = l[k];
   out.glasses = !!l.glasses; out.chain = !!l.chain;
+  Object.assign(out, cleanAvatar(l));   // sexe, tenue et coupe de la version 3D
   return out;
 }
 const MAP = 192, CAR_TYPES = ['citadine', 'berline', 'suv', 'sport', 'taxi', 'cabrio4', 'berline4'];
