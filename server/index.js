@@ -50,7 +50,7 @@ function cleanLook(l) {
   return out;
 }
 const MAP = 700, CAR_TYPES = ['citadine', 'berline', 'suv', 'sport', 'taxi', 'cabrio4', 'berline4'];
-const POSES = ['salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat', 'blesse'];
+const POSES = ['salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat', 'blesse', 'gym_bench', 'gym_lift'];
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
 function cleanPath(p) {
   if (!Array.isArray(p)) return [];
