@@ -401,7 +401,7 @@ function updateRoom() {
       const distance = Math.hypot(player.x - R.door.x - .5, player.y - R.door.y - .5);
       if (distance < nearestDistance) { nearest = { id, room: R }; nearestDistance = distance; }
     }
-    if (nearest && nearestDistance < 3.2) {
+    if (nearest && nearestDistance < 5.5) {
       const { id, room: R } = nearest;
       doorAction = () => warp(R.exit.x, R.exit.y + 1, id);
       doorBtn.textContent = '🚪 Entrer — ' + R.name;
