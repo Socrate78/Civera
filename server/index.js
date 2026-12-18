@@ -175,7 +175,22 @@ function handle(ws, conn, m) {
 }
 
 // ---------- réseau ----------
-const http = createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`CIVORA serveur — ${players.size} joueur(s) en ligne\n`); });
+const startedAt = Date.now();
+const http = createServer((req, res) => {
+  if (req.url === '/health') {
+    try {
+      db.prepare('SELECT 1').get();
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ status: 'ok', players: players.size, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) }));
+    } catch {
+      res.writeHead(503, { 'content-type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ status: 'error' }));
+    }
+    return;
+  }
+  res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+  res.end(`CIVORA serveur — ${players.size} joueur(s) en ligne\\n`);
+});
 const wss = new WebSocketServer({ server: http, maxPayload: 16 * 1024 });
 wss.on('connection', ws => {
   const conn = { player: null, tries: 0, msgs: 0, since: Date.now() };
