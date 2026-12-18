@@ -777,6 +777,7 @@ function applyPos(r, m) {
   if (r.car) { r.car.remove(); r.car = null; r.av.visible = true; }
   if (Math.hypot(r.av.x - m.x, r.av.y - m.y) > 3) { r.av.x = m.x; r.av.y = m.y; r.av.place(); }
   const path = (m.path || []).map(([x, y]) => ({ x, y }));
+  if (!path.length && (m.pose === null || m.pose === 'normal')) { r.av.action = null; r.av.setPose('normal'); return; }
   if (!path.length && m.pose && (POSES[m.pose] || m.pose === 'gym_bench' || m.pose === 'gym_lift')) { r.av.doAction(m.pose); return; }
   r.av.path = path.length ? path : (Math.hypot(r.av.x - m.x, r.av.y - m.y) > .6 ? [{ x: Math.floor(m.x), y: Math.floor(m.y) }] : []);
   if (!r.av.path.length) r.av.action = null;
