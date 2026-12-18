@@ -9,7 +9,7 @@ import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
 import { buildInteriors } from './interiors.js?v=5';
 import { ROOMS, roomAt } from './rooms-data.js?v=3';
-import { cleanAvatar } from './looks.js';
+import { cleanAvatar } from './looks.js?v=2';
 import { makeFrame, lookKey } from './habbo.js?v=2';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
 
