@@ -2,7 +2,7 @@
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
 import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js';
-import { buildKitScene, buildGround, billboard, spriteMaterial, ghostMaterial, shared, kitTex } from './kit3d.js';
+import { buildKitScene, buildGround, billboard, spriteMaterial, ghostMaterial, shared, kitTex } from './kit3d.js?v=2';
 import { openCreator } from './creator.js';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
