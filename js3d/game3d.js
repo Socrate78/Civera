@@ -846,14 +846,18 @@ function onNet(m) {
       if (!m.ok) { if (m.expired) { localStorage.removeItem('civora-token'); showLogin(); } else { showLogin(); $('lgerr').textContent = m.err; } return; }
       localStorage.setItem('civora-token', m.token);
       online = true; myId = m.id; player.name = m.name; showName(); $('login').hidden = true; setNet('● En ligne', true);
-      if (m.profile.look) {
-        birthDate = m.profile.birthDate || birthDate;
-        if (m.profile.fitness) fitness = { strength: Math.max(0, Math.min(20, Number(m.profile.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(m.profile.fitness.endurance) || 0)), health: Math.max(50, Math.min(100, Number(m.profile.fitness.health) || 100)) };
-        player.setLook({ ...m.profile.look, physique: physiqueFor(fitness.strength) });
-        if (walkable(m.profile.x, m.profile.y)) { player.x = m.profile.x + .5; player.y = m.profile.y + .5; player.path = []; player.place(); }
-        if (m.profile.car && walkable(m.profile.car.x, m.profile.car.y)) { myCar.x = m.profile.car.x + .5; myCar.y = m.profile.car.y + .5; myCar.rot = m.profile.car.rot || 0; placeCar(); }
-        save();
-      } else editor(true);
+      birthDate = m.profile.birthDate || birthDate;
+      if (m.profile.fitness) fitness = {
+        strength: Math.max(0, Math.min(20, Number(m.profile.fitness.strength) || 0)),
+        endurance: Math.max(0, Math.min(20, Number(m.profile.fitness.endurance) || 0)),
+        health: Math.max(50, Math.min(120, Number(m.profile.fitness.health) || 100)),
+        reps: Math.max(0, Math.min(1000000, Number(m.profile.fitness.reps) || 0))
+      };
+      if (m.profile.look) player.setLook({ ...m.profile.look, physique: physiqueFor(fitness.strength) });
+      if (walkable(m.profile.x, m.profile.y)) { player.x = m.profile.x + .5; player.y = m.profile.y + .5; player.path = []; player.place(); }
+      if (m.profile.car && walkable(m.profile.car.x, m.profile.car.y)) { myCar.x = m.profile.car.x + .5; myCar.y = m.profile.car.y + .5; myCar.rot = m.profile.car.rot || 0; placeCar(); }
+      save();
+      if (!m.profile.look) editor(true);
       sendT = 99;
       break;
     case 'snap': for (const p of m.players) addRemote(p); break;
