@@ -96,7 +96,7 @@
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span><span id="progresslabel">Niveau 1 · 0 XP</span><span id="net" class="off">Solo</span></div>
+<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span><span id="progresslabel">Niveau 1 · 0 XP</span><span id="questlabel">Mission : rencontrer 3 habitants · 0/3</span><span id="net" class="off">Solo</span></div>
 <a id="back" class="glass" href="./">← Version actuelle</a>
 <div id="mmwrap"><canvas id="mm" width="300" height="300"></canvas></div>
 <div id="zoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
@@ -152,6 +152,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=16"></script>
+<script type="module" src="js3d/game3d.js?v=17"></script>
 </body>
 </html>
