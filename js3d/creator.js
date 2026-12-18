@@ -2,6 +2,7 @@
 import { makeFrame, DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES } from './habbo.js';
 import { cleanAvatar } from './looks.js';
 const $ = s => document.querySelector(s);
+const previewCache = new Map();
 const LABELS = { skin: SKIN, hair: HAIR, hairStyle: null, beard: BEARDS, eyes: EYES, top: TOPS, topColor: CLOTH, bottom: BOTTOMS, bottomColor: CLOTH, shoes: SHOES, shoesColor: CLOTH, hat: HATS, hatColor: CLOTH };
 const TITLES = { skin:'Teint', hair:'Couleur des cheveux', hairStyle:'Coiffure', beard:'Barbe', eyes:'Yeux', top:'Haut', topColor:'Couleur du haut', bottom:'Bas', bottomColor:'Couleur du bas', shoes:'Chaussures', shoesColor:'Couleur des chaussures', hat:'Accessoire', hatColor:'Couleur de l’accessoire' };
 const PRICE = { hairStyle:45, hair:25, beard:30, top:80, topColor:20, bottom:70, bottomColor:20, shoes:55, shoesColor:20, hat:35, hatColor:20, skin:0, eyes:0 };
@@ -10,7 +11,7 @@ export function openCreator({ look, name, birthDate = '', first, onDone, unlocke
   const L = cleanAvatar(look || DEFAULT_LOOK), owned = new Set(unlockedItems);
   let view = 'front', anim = 'debout', t = 0, raf = 0;
   const root = $('#creator'); root.hidden = false;
-  $('#crname').value = name || '';
+  $('#crname').value = name || ''; $('#crname').hidden = context !== 'creator';
   let birth = $('#crbirth');
   if (!birth) { const wrap = document.createElement('label'); wrap.id = 'crbirthwrap'; wrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;color:#302a34'; wrap.textContent = 'Date de naissance'; birth = document.createElement('input'); birth.id = 'crbirth'; birth.type = 'date'; birth.max = new Date().toISOString().slice(0,10); birth.style.cssText = 'padding:10px;border:2px solid #1d1a1e;border-radius:9px;font:700 15px system-ui'; wrap.appendChild(birth); $('#crname').insertAdjacentElement('beforebegin', wrap); }
   birth.value = birthDate || ''; birth.disabled = context !== 'creator';
@@ -24,7 +25,8 @@ export function openCreator({ look, name, birthDate = '', first, onDone, unlocke
   function draw() {
     px.clearRect(0,0,prev.width,prev.height); px.imageSmoothingEnabled = false;
     px.fillStyle = 'rgba(0,0,0,.18)'; px.beginPath(); px.ellipse(prev.width/2,prev.height-16,50,12,0,0,Math.PI*2); px.fill();
-    const sprite = makeFrame(L, view, frameFor(anim,t));
+    const frame = frameFor(anim,t), cacheKey = JSON.stringify(L) + '|' + view + '|' + frame;
+    let sprite = previewCache.get(cacheKey); if (!sprite) { sprite = makeFrame(L, view, frame); previewCache.set(cacheKey, sprite); }
     const scale = Math.min((prev.width-80)/sprite.width,(prev.height-50)/sprite.height);
     const w=sprite.width*scale,h=sprite.height*scale; px.drawImage(sprite,(prev.width-w)/2,prev.height-18-h,w,h);
   }
