@@ -40,17 +40,26 @@ js/ui/hud.js          interface, panneaux, chat, commandes /me /do /ooc
 
 Modules ES natifs : aucun outil de build nécessaire, GitHub Pages sert les fichiers tels quels.
 
-## Serveur multijoueur (à construire — rien n'est simulé côté client)
+## Serveur multijoueur (code présent, déploiement restant)
 
-- **Serveur temps réel autoritaire** : Colyseus (Node.js), un « room » Colyseus par pièce du jeu. Il reçoit les intentions (aller en x,y ; dire ; émote), valide (collisions, distance, anti-spam) et diffuse les états.
-- **Base de données** : PostgreSQL (comptes, personnages, inventaires, monnaies, appartements, mobilier placé, journaux de transactions).
-- **Authentification** : e-mail + mot de passe ou connexion Apple/Google, via un service géré (par exemple Supabase Auth) pour ne pas stocker les mots de passe soi-même.
-- **Économie** : toute transaction (achat, récompense, échange) est validée et enregistrée côté serveur ; le navigateur n'est jamais cru sur parole.
-- **Modération** : filtre de chat, limites de débit, signalements, sanctions, journaux d'administration.
+Un premier serveur multijoueur Node.js + WebSocket + SQLite existe dans `server/`. Il ne faut pas le confondre avec un service déjà en ligne : aucune adresse WSS de production n'est configurée et `js3d/config.js` laisse `SERVER_URL` vide.
 
-Côté client, `RoomScene` est déjà découpé pour que le joueur local envoie des intentions (`walkTo`, `say`, `playEmote`) : il suffira de les transmettre au serveur et d'afficher les autres joueurs avec la même classe `Avatar`.
+- **Client principal Phaser** : `index.html` et `js/` restent une expérience locale avec sauvegarde navigateur. Ils ne sont pas encore raccordés à ce serveur.
+- **Prototype 3D** : `3d.html` et `js3d/` contiennent le client qui sait se connecter au serveur, créer un compte, reprendre une session, afficher les joueurs distants et échanger des messages.
+- **Serveur** : `server/index.js` gère les comptes, les sessions, la présence, les positions, les looks, les véhicules, le chat et les signalements. SQLite stocke les comptes et profils dans le dossier `DATA_DIR`.
+- **Déploiement** : GitHub Pages sert les fichiers statiques, mais pas le processus Node.js. Le serveur doit être hébergé séparément avec Node.js 22.13+ et un stockage persistant pour SQLite. En production, le client HTTPS doit utiliser une URL `wss://`.
 
-### Coûts à prévoir (ordres de grandeur, à confirmer avant de commander)
+### Points à valider avant d'ouvrir le multijoueur au public
+
+1. Démarrage réel sur l'hébergeur cible, compatibilité Node/SQLite et persistance après redémarrage.
+2. Connexion de deux appareils et tests compte, reprise de session, déplacement, chat, look, véhicule et sauvegarde.
+3. Gestion des déconnexions, sessions expirées, abus, signalements et restauration de sauvegarde.
+4. Vérification des collisions et des limites de déplacement côté serveur : la validation actuelle des coordonnées ne remplace pas encore une validation complète du chemin sur la carte.
+5. Tests de charge et surveillance avant d'annoncer une capacité maximale de joueurs.
+
+Le premier client à connecter et tester est le prototype 3D. Le raccordement du client Phaser principal est un chantier distinct ; il ne faut pas annoncer un monde unique partagé tant que cette intégration n'est pas faite.
+
+## Coûts à prévoir (ordres de grandeur, à confirmer avant de commander)
 
 - Hébergement du jeu (fichiers) : GitHub Pages, gratuit.
 - Serveur temps réel : un petit serveur virtuel (VPS) suffit pour démarrer, de l'ordre de quelques euros à une vingtaine d'euros par mois selon la taille.
