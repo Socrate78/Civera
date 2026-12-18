@@ -1,7 +1,7 @@
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
-import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=5';
+import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=6';
 import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=5';
 import { openCreator } from './creator.js';
 import { NavGrid } from '../js/core/pathfinding.js';
