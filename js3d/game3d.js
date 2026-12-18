@@ -1,20 +1,19 @@
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
-import { buildMiami, districtAt, T, W, H, FLOOR } from './miami.js';
+import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js';
+import { buildKitScene, groundTexture, billboard, spriteMaterial, shared, kitTex } from './kit3d.js';
 import { openCreator } from './creator.js';
-import { Traffic, makeCar, CAR_TYPES } from './vehicles3d.js';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
-import { makeSheet, FW, FH, FRAMES, DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS } from './habbo.js';
-import { groundCanvas, GP, facadeCanvases, shopCanvases, FU, FF, FT_W, FT_H, palmCanvas, lampCanvas, lampGlowCanvas, parasolCanvas, signCanvas, COLORS, SP, shade } from './textures.js';
+const DEFAULT_LOOK = { gender: 'm' };
 
 // ---------- Rendu ----------
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.BasicShadowMap;           // ombres nettes, pixelisées
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -54,156 +53,55 @@ Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, n
 sun.shadow.bias = -0.002;
 scene.add(sun, sun.target);
 
-// ---------- Carte ----------
-const map = buildMiami();
-const tex = (c, rep) => { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; };
+// ---------- Carte : première zone, faite des éléments des planches de référence ----------
+const kit = await (await fetch('assets/kit/kit.json?v=1')).json();
+const map = buildZone(kit);
+const cut = shared;   // le joueur reste visible derrière les bâtiments (trou en damier)
 
-// eau animée (pixels scintillants)
+// eau animée
 const waterMat = new THREE.ShaderMaterial({
   uniforms: { uTime: { value: 0 } },
   vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `uniform float uTime; varying vec3 vW;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
     void main(){
-      vec2 p = floor(vW.xz * 8.0);
-      float n = h(p);
-      vec3 deep = vec3(0.07,0.30,0.48), mid = vec3(0.11,0.45,0.62);
-      vec3 c = mix(deep, mid, step(0.55, h(floor(vW.xz * 2.0) + floor(uTime * 0.7))));
+      vec2 p = floor(vW.xz * 6.0);
+      vec3 deep = vec3(0.13,0.52,0.72), mid = vec3(0.22,0.66,0.80);
+      vec3 c = mix(deep, mid, step(0.5, h(floor(vW.xz * 1.5) + floor(uTime * 0.6))));
       float wave = step(0.985, h(p + floor(uTime * 3.0)));
-      float line = step(0.93, fract(vW.x * 0.25 + vW.z * 0.25 + uTime * 0.12)) * step(0.5, n);
-      c += vec3(0.55,0.65,0.7) * max(wave, line * 0.35);
-      c = mix(c, vec3(0.42,0.26,0.45), 0.18);
+      float line = step(0.94, fract(vW.x * 0.3 + vW.z * 0.15 + uTime * 0.1));
+      c += vec3(0.6,0.65,0.6) * max(wave, line * 0.4);
       gl_FragColor = vec4(c, 1.0);
       #include <colorspace_fragment>
     }`
 });
-const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), waterMat);
-water.rotation.x = -Math.PI / 2; water.position.set(W / 2, -0.25, H / 2);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), waterMat);
+water.rotation.x = -Math.PI / 2; water.position.set(W / 2, -0.05, H / 2);
 scene.add(water);
-
-// sol
-const groundTex = tex(groundCanvas(map));
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: groundTex, alphaTest: 0.5 }));
+// sol peint
+const gtex = new THREE.CanvasTexture(groundTexture(map)); gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 4;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(W, H), spriteMaterial(gtex));
 ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, 0, H / 2);
-ground.receiveShadow = true;
 scene.add(ground);
-
-// ---------- Bâtiments : seules les deux façades visibles (+X et +Z) et le toit sont construits ----------
-// « Rayons X » : les façades entre la caméra et le joueur sont trouées (motif en damier pixel) pour le garder visible.
-const cut = { uPlayer: { value: new THREE.Vector3() }, uRadius: { value: 2.6 } };
-function addCutaway(mat) {
-  mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, cut);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uPlayer; uniform float uRadius;')
-      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        { vec3 vp = -vViewPosition; vec2 d = vp.xy - uPlayer.xy; float r = length(d * vec2(1.0, 0.8));
-          if (vp.z > uPlayer.z + 0.3 && r < uRadius) {
-            vec2 q = floor(gl_FragCoord.xy);
-            if (r < uRadius - 0.6 || mod(q.x + q.y, 2.0) < 1.0) discard;
-          } }`);
-  };
-  return mat;
-}
-
-const groups = new Map(); // matériau -> géométrie en construction
-function groupFor(key, makeMat) {
-  if (!groups.has(key)) groups.set(key, { mat: makeMat(), pos: [], nor: [], uv: [], col: [] });
-  return groups.get(key);
-}
-function quad(gp, a, b, c, d, n, uvs, col) {
-  for (const [p, t] of [[a, uvs[0]], [b, uvs[1]], [c, uvs[2]], [a, uvs[0]], [c, uvs[2]], [d, uvs[3]]]) {
-    gp.pos.push(p[0], p[1], p[2]); gp.nor.push(n[0], n[1], n[2]); gp.uv.push(t[0], t[1]);
-    if (col) gp.col.push(col[0], col[1], col[2]);
+// la ville noire autour du quartier mafia (bord de carte)
+const edge = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: '#15151c' }));
+edge.rotation.x = -Math.PI / 2; edge.position.set(MAFIA_X - 200 - .01, -.02, H / 2); scene.add(edge);
+// bâtiments, décor, végétation, véhicules garés
+buildKitScene(scene, map, kit, CAM_Q, SCR_R, SCR_U);
+// halos des lampadaires et néons (côté mafia, la nuit)
+{
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const gt = new THREE.CanvasTexture(c);
+  const glow = (px, py, pz, col, size, op) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); sp.position.set(px, py, pz); sp.scale.set(size, size, 1); scene.add(sp); };
+  for (const l of map.lamps) glow(l.x, l.key === 'reverbere_double' ? 4.2 : 3.6, l.y, '#ffd38a', 3.2, .55);
+  for (const o of map.objects) {
+    if (o.key === 'porte_club') glow(o.fx - o.w * .4, 3.2, o.fz - .2, '#ff4fa0', 5, .45);
+    if (o.key === 'baril_feu') glow(o.fx - .8, 1.6, o.fz - .8, '#ff8a2a', 3.2, .6);
+    if (o.key === 'neon_miami') glow(o.fx - 1, 1.6, o.fz - 1, '#ff7fd8', 4, .35);
   }
 }
-const facadeCache = new Map();
-function facadeMat(style, color) {
-  const key = style + ':' + color;
-  return groupFor('f:' + key, () => {
-    const [c, e] = facadeCanvases(style, color, key.length * 97 + color.charCodeAt(0));
-    return addCutaway(new THREE.MeshLambertMaterial({ map: tex(c, true), emissiveMap: tex(e, true), emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1 }));
-  });
-}
-const shopGroup = groupFor('shop', () => { const [c, e] = shopCanvases(9); return addCutaway(new THREE.MeshLambertMaterial({ map: tex(c, true), emissiveMap: tex(e, true), emissive: new THREE.Color('#ffffff') })); });
-const roofGroup = groupFor('roof', () => addCutaway(new THREE.MeshLambertMaterial({ vertexColors: true })));
-const rgb = h => { const c = new THREE.Color(h); c.convertSRGBToLinear(); return [c.r, c.g, c.b]; };
-
-function addBox(b, x0, z0, w, d, y0, y1, style, color, withShop, uOff) {
-  const x1 = x0 + w, z1 = z0 + d;
-  const fg = facadeMat(style, color);
-  const fu = 1 / FT_W, fv = 1 / (FT_H * FLOOR);
-  const band = (gp, ya, yb, vA, vB) => {
-    // façade sud (+Z) puis est (+X)
-    quad(gp, [x0, ya, z1], [x1, ya, z1], [x1, yb, z1], [x0, yb, z1], [0, 0, 1], [[uOff, vA], [uOff + w * fu, vA], [uOff + w * fu, vB], [uOff, vB]]);
-    quad(gp, [x1, ya, z1], [x1, ya, z0], [x1, yb, z0], [x1, yb, z1], [1, 0, 0], [[uOff + .37, vA], [uOff + .37 + d * fu, vA], [uOff + .37 + d * fu, vB], [uOff + .37, vB]]);
-  };
-  const hasShop = withShop && y0 === 0;
-  if (hasShop) band(shopGroup, 0, FLOOR, 0, 1);
-  const ya = hasShop ? FLOOR : y0;
-  if (y1 > ya) band(fg, ya, y1, (ya - FLOOR) * fv + uOff * 3, (y1 - FLOOR) * fv + uOff * 3);
-  // toit avec acrotère
-  const rc = rgb(shade(COLORS[color] || '#888888', style === 'glass' ? .55 : .8)), rim = rgb(shade(COLORS[color] || '#888888', style === 'glass' ? .75 : 1.05));
-  quad(roofGroup, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], rc);
-  const e = .12;
-  quad(roofGroup, [x0, y1 + .01, z1], [x1, y1 + .01, z1], [x1, y1 + .01, z1 - e], [x0, y1 + .01, z1 - e], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], rim);
-  quad(roofGroup, [x1 - e, y1 + .01, z1], [x1, y1 + .01, z1], [x1, y1 + .01, z0], [x1 - e, y1 + .01, z0], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], rim);
-  quad(roofGroup, [x0, y1 + .01, z0 + e], [x1, y1 + .01, z0 + e], [x1, y1 + .01, z0], [x0, y1 + .01, z0], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], rim);
-  quad(roofGroup, [x0, y1 + .01, z1], [x0 + e, y1 + .01, z1], [x0 + e, y1 + .01, z0], [x0, y1 + .01, z0], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], rim);
-}
-
-const signs = [];
-const SIGN_NAMES = ['FLAMINGO', 'CORAL', 'OCÉANE', 'PALMS', 'LE SUD', 'MIAMI', 'BREEZE', 'SUNSET', 'NEPTUNE', 'AVALON', 'TIDES', 'LIDO', 'MARLIN', 'CARLYLE'];
-const NEON_NAMES = ['CLUB VICE', 'BAR', 'LOUNGE', 'NEON', 'DISCO', 'KARAOKE', 'MOTEL', 'TACOS', '24/7', 'ARCADE'];
-let signI = 0;
-for (const b of map.buildings) {
-  const h = b.floors * FLOOR;
-  const uOff = ((b.x * 7 + b.y * 13) % 8) / 8;
-  const shop = b.style === 'deco' || b.style === 'neon' || b.style === 'glass';
-  if (b.style === 'container') { addBox(b, b.x + .05, b.y + .05, b.w - .1, b.d - .1, 0, b.floors * 1.2, 'container', b.color, false, uOff); continue; }
-  addBox(b, b.x, b.y, b.w, b.d, 0, h, b.style, b.color, shop, uOff);
-  if (b.style === 'glass' && b.crown) addBox(b, b.x + 1, b.y + 1, b.w - 2, b.d - 2, h, h + FLOOR * 2, 'glass', b.color, false, uOff);
-  if (b.style === 'deco') addBox(b, b.x + b.w / 2 - .6, b.y + b.d - 1.2, 1.2, 1.2, h, h + 1.4, 'deco', b.color, false, uOff); // tourelle art déco
-  if (b.sign) signs.push({ b, h, text: b.style === 'neon' ? NEON_NAMES[signI++ % NEON_NAMES.length] : SIGN_NAMES[signI++ % SIGN_NAMES.length], neon: b.style === 'neon' });
-}
-for (const [, gp] of groups) {
-  if (!gp.pos.length) continue;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(gp.pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(gp.nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(gp.uv, 2));
-  if (gp.col.length) g.setAttribute('color', new THREE.Float32BufferAttribute(gp.col, 3));
-  const m = new THREE.Mesh(g, gp.mat); m.castShadow = true; m.receiveShadow = true;
-  scene.add(m);
-}
-// enseignes lumineuses
-const SIGN_COLORS = ['#ff5fb0', '#4fe7ff', '#ffd35f', '#9b7bff', '#5fff9b'];
-for (const [i, s] of signs.entries()) {
-  const col = SIGN_COLORS[i % SIGN_COLORS.length];
-  const c = signCanvas(s.text, col), t = tex(c);
-  const wU = c.width / 16, hU = c.height / 16;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wU, hU), addCutaway(new THREE.MeshLambertMaterial({ color: '#000000', emissive: new THREE.Color('#ffffff'), emissiveMap: t })));
-  const b = s.b;
-  if (b.x >= 154 || s.neon && (i % 2)) { mesh.rotation.y = Math.PI / 2; mesh.position.set(b.x + b.w + .02, s.h - .6, b.y + b.d / 2); }
-  else { mesh.position.set(b.x + b.w / 2, s.neon ? FLOOR + .55 : s.h - .6, b.y + b.d + .02); }
-  scene.add(mesh);
-}
-
-// ---------- Décor en sprites instanciés (face à la caméra) ----------
-function spriteField(canvasEl, list, unitsW, unitsH, opts = {}) {
-  if (!list.length) return null;
-  const geo = new THREE.PlaneGeometry(unitsW, unitsH); geo.translate(0, unitsH / 2, 0); geo.applyQuaternion(CAM_Q);
-  const mat = new THREE.MeshLambertMaterial({ map: tex(canvasEl), alphaTest: .5, side: THREE.DoubleSide, emissive: opts.emissive ? new THREE.Color('#ffffff') : new THREE.Color('#000000'), emissiveMap: opts.emissive ? tex(opts.emissive) : null });
-  const im = new THREE.InstancedMesh(geo, mat, list.length);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
-  list.forEach((p, i) => { const s = p.s || 1; sc.set(s, s, s); m4.compose(new THREE.Vector3(p.x, 0, p.y), q, sc); im.setMatrixAt(i, m4); });
-  im.castShadow = !!opts.shadow;
-  scene.add(im);
-  return im;
-}
-spriteField(palmCanvas(), map.palms.map(p => ({ ...p, s: p.s * .72 })), 72 / SP, 120 / SP, { shadow: true });
-spriteField(lampCanvas(), map.lamps, 24 / SP, 96 / SP, { emissive: lampGlowCanvas() });
-for (const col of ['rouge', 'bleu', 'jaune', 'menthe']) spriteField(parasolCanvas(col), map.props.filter(p => p.type === 'parasol' && p.c === col).map(p => ({ x: p.x + .5, y: p.y + .5 })), 48 / SP, 60 / SP);
 
 // ---------- Personnages ----------
 const SPEED = 2.4, STEP = 0.24;   // cases par seconde, distance par image de marche
@@ -231,7 +129,7 @@ class Avatar {
     this.look = { gender: look && look.gender === 'f' ? 'f' : 'm' }; this.name = name;
     this.x = x + .5; this.y = y + .5; this.path = []; this.dist = 0; this.flip = false; this.run = false;
     this.root = new THREE.Object3D(); this.root.quaternion.copy(CAM_Q);
-    this.mesh = new THREE.Mesh(unitPlane, new THREE.MeshLambertMaterial({ alphaTest: .5, emissive: new THREE.Color('#3a2c30') }));
+    this.mesh = new THREE.Mesh(unitPlane, spriteMaterial(charTex.m_normal));
     this.root.add(this.mesh);
     this.shadow = new THREE.Mesh(shadowGeo, shadowMat);
     scene.add(this.root, this.shadow);
@@ -245,7 +143,7 @@ class Avatar {
     if (this.pose === key + this.flip) return;
     this.pose = key + this.flip;
     const [w, h] = CHAR_PX[key];
-    this.mesh.material.map = charTex[key]; this.mesh.material.needsUpdate = true;
+    this.mesh.material.uniforms.map.value = charTex[key];
     this.mesh.scale.set((this.flip ? -1 : 1) * w / PX_PER_UNIT, h / PX_PER_UNIT, 1);
   }
   get visible() { return this.root.visible; }
@@ -297,17 +195,51 @@ const pick = o => { const k = Object.keys(o); return k[Math.floor(R() * k.length
 const npcs = [];
 const walkable = (x, y) => map.nav.inside(x, y) && !map.nav.isStaticBlocked(x, y);
 function randomLook() { return { gender: R() < .5 ? 'f' : 'm' }; }
-for (let k = 0; k < 16; k++) {
+for (let k = 0; k < 8; k++) {
   let x, y, tries = 0;
-  do { x = 134 + Math.floor(R() * 46); y = 10 + Math.floor(R() * 170); if (k > 30) { x = 50 + Math.floor(R() * 55); y = 40 + Math.floor(R() * 120); } } while (!walkable(x, y) && ++tries < 50);
+  do { x = Math.floor(R() * 60); y = Math.floor(R() * H); } while (!walkable(x, y) && ++tries < 80);
   if (walkable(x, y)) npcs.push(new Avatar(randomLook(), x, y, 'Passant'));
 }
-// ---------- Véhicules : circulation + voiture du joueur ----------
-const traffic = new Traffic(scene, map, 70);
-const isRoad = (x, y) => { const t = map.at(x, y); return t === T.ROAD || t === T.BRIDGE; };
+// ---------- Véhicules : sprites des planches de référence ----------
+const isRoad = (x, y) => map.at(x, y) === T.ROAD;
 const roadNav = new NavGrid(W, H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!isRoad(x, y)) roadNav.block(x, y);
-// voiture personnelle garée sur le trottoir près du joueur (stationnement)
+const CAR_S = 64;
+// voiture : la planche la montre de 3/4, nez vers le bas à gauche ; miroir quand elle roule vers la droite de l'écran
+function carSprite(key) {
+  const meta = kit[key], b = billboard(key, meta, CAR_S, CAM_Q, { cut: false });
+  const w = meta.fx * meta.w / (.7071 * CAR_S), d = (1 - meta.fx) * meta.w / (.7071 * CAR_S);
+  scene.add(b.root);
+  return { key, ...b, w, d, set(x, z, rot) { const flip = Math.cos(rot) + Math.sin(rot) > 0; b.mesh.scale.x = flip ? -1 : 1; b.root.position.set(x + (flip ? d : w) / 2, 0, z + (flip ? w : d) / 2); } };
+}
+// circulation : boucles sur le boulevard (nord-sud) et la rue (est-ouest)
+const LANES = [
+  { axis: 'z', fixed: MAFIA_X + 1, dir: -1, lo: -6, hi: H + 6 }, { axis: 'z', fixed: MAFIA_X + 3, dir: 1, lo: -6, hi: H + 6 },
+  { axis: 'x', fixed: 31, dir: -1, lo: -8, hi: 62 }, { axis: 'x', fixed: 33, dir: 1, lo: -8, hi: 62 }
+];
+const TRAFFIC_KEYS = ['berline_noire', 'police', 'break', 'van_noir', 'limousine', 'sport_blanche', 'pickup', 'fourgon_blinde', 'van_surf'];
+const traffic = { cars: [], occ: { has: () => false } };
+TRAFFIC_KEYS.forEach((k, i) => {
+  const lane = LANES[i % 4], pos = lane.lo + ((i * 23) % (lane.hi - lane.lo));
+  const spr = carSprite(k);
+  traffic.cars.push({ spr, lane, pos, speed: 4 + (i % 3) * .6 });
+});
+function inCross(x, z) { return x >= MAFIA_X - 1 && x <= MAFIA_X + 5 && z >= 29 && z <= 35; }
+function updateTraffic(dt) {
+  for (const c of traffic.cars) {
+    const L = c.lane, nx = L.axis === 'x' ? c.pos + L.dir * 3 : L.fixed, nz = L.axis === 'z' ? c.pos + L.dir * 3 : L.fixed;
+    let blocked = traffic.cars.some(o => o !== c && o.lane === L && (o.pos - c.pos) * L.dir > 0 && Math.abs(o.pos - c.pos) < 4.5);
+    // au carrefour, la rue cède le passage au boulevard
+    if (!blocked && L.axis === 'x' && inCross(nx, nz) && !inCross(L.dir > 0 ? c.pos : c.pos, L.fixed)) blocked = traffic.cars.some(o => o.lane.axis === 'z' && inCross(o.lane.fixed, o.pos));
+    // piétons et voiture du joueur
+    if (!blocked) { const px = player.x, pz = player.y; const cx = L.axis === 'x' ? c.pos + L.dir * 2 : L.fixed, cz = L.axis === 'z' ? c.pos + L.dir * 2 : L.fixed; if (Math.hypot(px - cx, pz - cz) < 1.6 || Math.hypot(myCar.x - cx, myCar.y - cz) < 2.2) blocked = true; }
+    if (!blocked) c.pos += L.dir * c.speed * dt;
+    if (c.pos > L.hi) c.pos = L.lo; if (c.pos < L.lo) c.pos = L.hi;
+    const x = L.axis === 'x' ? c.pos : L.fixed, z = L.axis === 'z' ? c.pos : L.fixed;
+    c.spr.set(x, z, L.axis === 'x' ? (L.dir > 0 ? 0 : Math.PI) : (L.dir > 0 ? -Math.PI / 2 : Math.PI / 2));
+  }
+}
+// voiture personnelle : cabriolet rouge garé près du resort
 function curbNear(x0, y0) {
   for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const x = x0 + dx, y = y0 + dy;
@@ -315,12 +247,12 @@ function curbNear(x0, y0) {
   }
   return null;
 }
-const carSave = (saved && saved.car) || null;
-const myCar = { type: carSave ? carSave.type : 'sport', color: carSave ? carSave.color : 'rose', path: [], rot: 0 };
-{ const p = carSave && walkable(carSave.x, carSave.y) ? carSave : curbNear(Math.floor(player.x), Math.floor(player.y)) || { x: Math.floor(player.x) + 1, y: Math.floor(player.y) };
-  myCar.x = p.x + .5; myCar.y = p.y + .5; myCar.rot = carSave ? carSave.rot || 0 : 0; }
-myCar.mesh = makeCar(myCar.type, myCar.color); scene.add(myCar.mesh);
-const placeCar = () => { myCar.mesh.position.set(myCar.x, 0, myCar.y); myCar.mesh.rotation.y = myCar.rot; };
+const carSave = (saved && saved.car && saved.car.type === 'cabriolet_rouge') ? saved.car : null;
+const myCar = { type: 'cabriolet_rouge', color: 'rouge', path: [], rot: -Math.PI / 2 };
+{ const p = carSave && walkable(carSave.x, carSave.y) ? carSave : { x: 44, y: 36 };
+  myCar.x = p.x + .5; myCar.y = p.y + .5; myCar.rot = carSave ? carSave.rot || 0 : -Math.PI / 2; }
+myCar.spr = carSprite('cabriolet_rouge');
+const placeCar = () => myCar.spr.set(myCar.x, myCar.y, myCar.rot);
 placeCar();
 let driving = false;
 const carBtn = document.getElementById('carbtn');
@@ -354,7 +286,6 @@ function driveTo(tx, ty) {
 function updateCar(dt) {
   if (!myCar.path.length) return;
   const t = myCar.path[0], tx = t.x + .5, ty = t.y + .5, vx = tx - myCar.x, vy = ty - myCar.y, d = Math.hypot(vx, vy);
-  if (traffic.occ.has(t.x + ',' + t.y) && d < 1.05 && d > .5) return;   // attend derrière une voiture
   const st = 6 * dt;
   if (d <= st) { myCar.x = tx; myCar.y = ty; myCar.path.shift(); } else { myCar.x += vx / d * st; myCar.y += vy / d * st; }
   if (d > .01) { const want = Math.atan2(-vy, vx); let diff = want - myCar.rot; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2; myCar.rot += diff * Math.min(1, dt * 10); }
@@ -419,7 +350,7 @@ const mm = document.getElementById('mm'), mmx = mm.getContext('2d');
 const mmBase = document.createElement('canvas'); mmBase.width = W; mmBase.height = H;
 {
   const x = mmBase.getContext('2d'), img = x.createImageData(W, H);
-  const C = { [T.WATER]: [40, 110, 160], [T.SHALLOW]: [90, 200, 210], [T.SAND]: [235, 212, 156], [T.GRASS]: [80, 150, 72], [T.ROAD]: [60, 62, 70], [T.BRIDGE]: [80, 82, 90], [T.LOT]: [150, 140, 170], [T.DOCK]: [150, 105, 66], [T.POOL]: [70, 195, 234] };
+  const C = { [T.WATER]: [40, 110, 160], [T.SHALLOW]: [90, 200, 210], [T.SAND]: [235, 212, 156], [T.GRASS]: [80, 150, 72], [T.ROAD]: [60, 62, 70], [T.BRIDGE]: [80, 82, 90], [T.LOT]: [150, 140, 170], [T.DOCK]: [150, 105, 66], [T.POOL]: [70, 195, 234], [T.TERRACE]: [240, 226, 205], [T.DECK]: [185, 130, 82], [T.SIDEWALK]: [110, 112, 120] };
   for (let i = 0; i < W * H; i++) { const c = C[map.ground[i]] || [200, 192, 180]; img.data.set([...c, 255], i * 4); }
   x.putImageData(img, 0, 0);
 }
@@ -442,7 +373,7 @@ function frame(now) {
   keyboard();
   if (driving) { updateCar(dt); if (!myCar.path.length) marker.visible = false; }
   else { player.update(dt); if (!player.path.length) marker.visible = false; }
-  traffic.update(dt, (x, y) => (Math.floor(player.x) === x && Math.floor(player.y) === y) || (Math.floor(myCar.x) === x && Math.floor(myCar.y) === y));
+  updateTraffic(dt);
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
   carBtn.hidden = !(near || driving);
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
@@ -480,17 +411,18 @@ function addRemote(p) {
 function removeRemote(id) {
   const r = remotes.get(id); if (!r) return;
   scene.remove(r.av.root, r.av.shadow); r.av.mesh.material.dispose();
-  if (r.car) scene.remove(r.car);
+  if (r.car) scene.remove(r.car.root);
   remotes.delete(id);
 }
 function applyPos(r, m) {
   if (m.car) {
-    if (!r.car || r.carKey !== m.car.type + m.car.color) { if (r.car) scene.remove(r.car); r.car = makeCar(m.car.type, m.car.color); r.carKey = m.car.type + m.car.color; scene.add(r.car); r.car.position.set(m.x, 0, m.y); r.car.rotation.y = m.car.rot; }
+    const key = kit[m.car.type] ? m.car.type : 'cabriolet_rouge';
+    if (!r.car || r.carKey !== key) { if (r.car) scene.remove(r.car.root); r.car = carSprite(key); r.carKey = key; r.cx = m.x; r.cy = m.y; }
     r.tgt = { x: m.x, y: m.y, rot: m.car.rot };
     r.av.visible = false; r.av.x = m.x; r.av.y = m.y;
     return;
   }
-  if (r.car) { scene.remove(r.car); r.car = null; r.av.visible = true; }
+  if (r.car) { scene.remove(r.car.root); r.car = null; r.av.visible = true; }
   if (Math.hypot(r.av.x - m.x, r.av.y - m.y) > 3) { r.av.x = m.x; r.av.y = m.y; r.av.place(); }
   const path = (m.path || []).map(([x, y]) => ({ x, y }));
   r.av.path = path.length ? path : (Math.hypot(r.av.x - m.x, r.av.y - m.y) > .6 ? [{ x: Math.floor(m.x), y: Math.floor(m.y) }] : []);
@@ -499,8 +431,7 @@ function updateRemotes(dt) {
   for (const r of remotes.values()) {
     if (r.car && r.tgt) {
       const k = Math.min(1, dt * 8);
-      r.car.position.x += (r.tgt.x - r.car.position.x) * k; r.car.position.z += (r.tgt.y - r.car.position.z) * k;
-      let d = r.tgt.rot - r.car.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; r.car.rotation.y += d * k;
+      r.cx += (r.tgt.x - r.cx) * k; r.cy += (r.tgt.y - r.cy) * k; r.car.set(r.cx, r.cy, r.tgt.rot);
     } else r.av.update(dt);
   }
 }

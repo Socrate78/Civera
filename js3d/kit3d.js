@@ -1,0 +1,171 @@
+// Affichage des éléments des planches de référence dans la scène 3D (vue isométrique fixe).
+// - Bâtiments / murs : l'image est projetée sur leurs deux façades visibles (ordre d'affichage correct avec les personnages).
+// - Objets : panneau face à la caméra, posé sur sa pointe avant.
+// - Ambiance : teinte nuit bleutée côté Mafia, lumière chaude côté Miami (dégradé au boulevard).
+import * as THREE from 'three';
+import { W, H, T, MAFIA_X } from './zone.js';
+
+export const shared = {
+  uPlayer: { value: new THREE.Vector3() }, uRadius: { value: 2.4 },
+  uMafia: { value: new THREE.Vector3(.52, .55, .78) }, uMiami: { value: new THREE.Vector3(1.0, .97, .93) }, uSplit: { value: MAFIA_X + 2 }
+};
+const loader = new THREE.TextureLoader();
+const texCache = new Map();
+export function kitTex(key) {
+  if (texCache.has(key)) return texCache.get(key);
+  const t = loader.load('assets/kit/' + key + '.png?v=1');
+  t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+  texCache.set(key, t);
+  return t;
+}
+
+// Matériau commun : image du sprite, découpe alpha nette, teinte d'ambiance selon le quartier,
+// et « rayons X » (trou en damier) quand l'objet cache le joueur.
+export function spriteMaterial(map, opts = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: map }, ...shared, uCut: { value: opts.cut ? 1 : 0 }, uGlow: { value: opts.glow || 0 } },
+    vertexShader: `varying vec2 vUv; varying vec3 vView; varying float vWX;
+      void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vWX = w.x; vec4 mv = viewMatrix * w; vView = mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 uPlayer; uniform float uRadius; uniform float uCut; uniform float uGlow;
+      uniform vec3 uMafia; uniform vec3 uMiami; uniform float uSplit;
+      varying vec2 vUv; varying vec3 vView; varying float vWX;
+      void main(){
+        if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;
+        vec4 c = texture2D(map, vUv);
+        if (c.a < 0.5) discard;
+        if (uCut > 0.5 && vView.z > uPlayer.z + 0.4) {
+          float r = length((vView.xy - uPlayer.xy) * vec2(1.0, 0.75));
+          if (r < uRadius) { vec2 q = floor(gl_FragCoord.xy / 2.0); if (r < uRadius - 0.5 || mod(q.x + q.y, 2.0) < 1.0) discard; }
+        }
+        float m = smoothstep(uSplit - 3.0, uSplit + 3.0, vWX);
+        vec3 tint = mix(uMafia, uMiami, m);
+        gl_FragColor = vec4(c.rgb * mix(tint, vec3(1.0), uGlow), 1.0);
+        #include <colorspace_fragment>
+      }`
+  });
+}
+
+// Coordonnées « écran » (plan de vue) d'un point du monde
+export function makeProjector(SCR_R, SCR_U) { return (x, y, z) => [x * SCR_R.x + y * SCR_R.y + z * SCR_R.z, x * SCR_U.x + y * SCR_U.y + z * SCR_U.z]; }
+
+// Bâtiment : image projetée sur ses façades sud (+Z) et est (+X)
+function solidMesh(o, meta, proj) {
+  const s = o.s, Wp = meta.w, Hp = meta.h, ax = meta.fx * Wp;
+  const [aF, bF] = proj(o.fx, 0, o.fz);
+  const Ht = (Hp / s) / .866 + 2;
+  const uv = (x, y, z) => { const [a, b] = proj(x, y, z); return [(ax + (a - aF) * s) / Wp, ((b - bF) * s) / Hp]; };
+  const v = [], u = [];
+  const quad = (p) => { for (const i of [0, 1, 2, 0, 2, 3]) { v.push(...p[i]); u.push(...uv(...p[i])); } };
+  const x0 = o.fx - o.w, z0 = o.fz - o.d;
+  quad([[x0, 0, o.fz], [o.fx, 0, o.fz], [o.fx, Ht, o.fz], [x0, Ht, o.fz]]);
+  quad([[o.fx, 0, o.fz], [o.fx, 0, z0], [o.fx, Ht, z0], [o.fx, Ht, o.fz]]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+  return new THREE.Mesh(g, spriteMaterial(kitTex(o.key), { cut: true }));
+}
+// Objet plat (piscine, plaque, ponton) : image projetée sur le sol
+function flatMesh(o, meta, proj) {
+  const s = o.s, Wp = meta.w, Hp = meta.h, ax = meta.fx * Wp;
+  const [aF, bF] = proj(o.fx, 0, o.fz);
+  const uv = (x, y, z) => { const [a, b] = proj(x, y, z); return [(ax + (a - aF) * s) / Wp, ((b - bF) * s) / Hp]; };
+  const ext = Hp / s * 1.6, x0 = o.fx - o.w - ext, z0 = o.fz - o.d - ext, y = .015;
+  const p = [[x0, y, o.fz + .5], [o.fx + .5, y, o.fz + .5], [o.fx + .5, y, z0], [x0, y, z0]], v = [], u = [];
+  for (const i of [0, 1, 2, 0, 2, 3]) { v.push(...p[i]); u.push(...uv(...p[i])); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+  return new THREE.Mesh(g, spriteMaterial(kitTex(o.key)));
+}
+// Objet debout face à la caméra, posé sur sa pointe avant
+export function billboard(key, meta, s, CAM_Q, opts = {}) {
+  const w = meta.w / s, h = meta.h / s;
+  const geo = new THREE.PlaneGeometry(w, h); geo.translate((.5 - meta.fx) * w, h / 2, 0);
+  const root = new THREE.Object3D(); root.quaternion.copy(CAM_Q);
+  const mesh = new THREE.Mesh(geo, spriteMaterial(kitTex(key), { cut: opts.cut }));
+  if (opts.flip) mesh.scale.x = -1;
+  root.add(mesh);
+  return { root, mesh };
+}
+
+export function buildKitScene(scene, zone, kit, CAM_Q, SCR_R, SCR_U) {
+  const proj = makeProjector(SCR_R, SCR_U);
+  const list = [];
+  for (const o of zone.objects) {
+    const meta = kit[o.key];
+    if (o.flat) { const m = flatMesh(o, meta, proj); scene.add(m); list.push(m); continue; }
+    if (o.solid) { const m = solidMesh(o, meta, proj); scene.add(m); list.push(m); continue; }
+    const b = billboard(o.key, meta, o.s, CAM_Q, { cut: meta.h / o.s > 2.6, flip: o.flip });
+    b.root.position.set(o.fx, 0, o.fz); scene.add(b.root); list.push(b.root);
+  }
+  return list;
+}
+
+// ---------- Sol peint : 24 px par case ----------
+const GP = 24;
+export function groundTexture(zone) {
+  const c = document.createElement('canvas'); c.width = W * GP; c.height = H * GP;
+  const x = c.getContext('2d');
+  let s = 7; const R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const at = zone.at;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const t = at(i, j), px = i * GP, py = j * GP, mafia = i < MAFIA_X;
+    if (t === T.WATER) continue;
+    if (t === T.ROAD) {
+      x.fillStyle = mafia ? '#34363d' : '#4a4c55'; x.fillRect(px, py, GP, GP);
+      for (let k = 0; k < 10; k++) { x.fillStyle = R() < .5 ? 'rgba(0,0,0,.18)' : 'rgba(255,255,255,.05)'; x.fillRect(px + R() * GP, py + R() * GP, 2, 2); }
+    } else if (t === T.SIDEWALK) {
+      x.fillStyle = (i + j) % 2 ? '#7d7f86' : '#85878e'; x.fillRect(px, py, GP, GP);
+      x.fillStyle = '#55575e'; x.fillRect(px, py, GP, 2); x.fillRect(px, py, 2, GP);
+      if (R() < .15) { x.strokeStyle = 'rgba(30,30,35,.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px + R() * GP, py + R() * GP); x.lineTo(px + R() * GP, py + R() * GP); x.stroke(); }
+    } else if (t === T.TERRACE) {
+      x.fillStyle = (i + j) % 2 ? '#f3e7d6' : '#ede0cc'; x.fillRect(px, py, GP, GP);
+      x.fillStyle = '#d8c4a6'; x.fillRect(px, py, GP, 2); x.fillRect(px, py, 2, GP);
+    } else if (t === T.DECK) {
+      x.fillStyle = '#b98252'; x.fillRect(px, py, GP, GP);
+      for (let k = 0; k < GP; k += 6) { x.fillStyle = '#8f5f36'; x.fillRect(px + k, py, 2, GP); }
+      x.fillStyle = '#d09a66'; x.fillRect(px + 2, py, 1, GP);
+    } else if (t === T.SAND) {
+      x.fillStyle = '#f2dca4'; x.fillRect(px, py, GP, GP);
+      for (let k = 0; k < 8; k++) { x.fillStyle = R() < .5 ? '#e6cb8c' : '#f9e8be'; x.fillRect(px + R() * GP, py + R() * GP, 2, 2); }
+    } else if (t === T.SHALLOW) {
+      x.fillStyle = '#6fd6dc'; x.fillRect(px, py, GP, GP);
+      if ((i + j * 3) % 4 === 0) { x.fillStyle = 'rgba(255,255,255,.8)'; x.fillRect(px + 4, py + 10, 12, 2); }
+    } else if (t === T.GRASS) {
+      x.fillStyle = '#68b558'; x.fillRect(px, py, GP, GP);
+      for (let k = 0; k < 10; k++) { x.fillStyle = R() < .5 ? '#559f47' : '#7cc96a'; x.fillRect(px + R() * GP, py + R() * GP, 2, 3); }
+    }
+    // bordure claire du trottoir le long de la route, écume sur le sable
+    for (const [di, dj, rx, ry, rw, rh] of [[1, 0, GP - 3, 0, 3, GP], [-1, 0, 0, 0, 3, GP], [0, 1, 0, GP - 3, GP, 3], [0, -1, 0, 0, GP, 3]]) {
+      const n = at(i + di, j + dj);
+      if (t !== T.ROAD && n === T.ROAD) { x.fillStyle = mafia ? '#9a9ca3' : '#ffffff'; x.fillRect(px + rx, py + ry, rw, rh); }
+      if (t === T.SAND && n === T.SHALLOW) { x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(px + rx, py + ry, rw, rh); }
+    }
+  }
+  // flaques et reflets sur l'asphalte du quartier mafia
+  for (let k = 0; k < 40; k++) {
+    const i = Math.floor(R() * W), j = Math.floor(R() * H);
+    if (at(i, j) !== T.ROAD && at(i, j) !== T.SIDEWALK || i >= MAFIA_X) continue;
+    const cx = i * GP + R() * GP, cy = j * GP + R() * GP, rx = 10 + R() * 26, ry = 5 + R() * 10;
+    x.fillStyle = 'rgba(40,60,95,.65)'; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,90,140,.25)'; x.beginPath(); x.ellipse(cx - rx * .3, cy - 1, rx * .4, ry * .35, 0, 0, 7); x.fill();
+    x.fillStyle = 'rgba(200,220,255,.35)'; x.fillRect(cx - rx * .5, cy - 1, rx * .5, 1);
+  }
+  // marquages : tirets blancs (mafia) / jaunes (Miami), passages piétons au carrefour
+  x.fillStyle = '#f2f2f2';
+  for (let j = 0; j < H; j += 2) { x.fillStyle = '#e9d26a'; x.fillRect((MAFIA_X + 2) * GP - 2, j * GP + 4, 4, GP - 8); }
+  for (let i = 0; i < 60; i += 2) { x.fillStyle = i < MAFIA_X ? '#d9d9d9' : '#e9d26a'; x.fillRect(i * GP + 4, 32 * GP - 2, GP - 8, 4); }
+  for (let k = 0; k < 4; k++) for (let s2 = 0; s2 < 6; s2++) {
+    x.fillStyle = 'rgba(255,255,255,.85)';
+    x.fillRect((MAFIA_X - 2) * GP + s2 * 8, (30 + k) * GP + 3, 5, GP - 6);
+    x.fillRect((MAFIA_X + 4) * GP + s2 * 8, (30 + k) * GP + 3, 5, GP - 6);
+  }
+  // flaques de lumière des lampadaires
+  x.globalCompositeOperation = 'lighter';
+  for (const l of zone.lamps) {
+    const cx = l.x * GP, cy = l.y * GP, gr = x.createRadialGradient(cx, cy, 2, cx, cy, GP * 3.5);
+    gr.addColorStop(0, 'rgba(255,205,120,.55)'); gr.addColorStop(1, 'rgba(255,205,120,0)');
+    x.fillStyle = gr; x.fillRect(cx - GP * 4, cy - GP * 4, GP * 8, GP * 8);
+  }
+  x.globalCompositeOperation = 'source-over';
+  return c;
+}
