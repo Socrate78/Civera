@@ -70,7 +70,7 @@ let nextId = 1;
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const pub = p => ({ id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, path: p.path, car: p.car, pose: p.pose });
 function broadcast(m, except) { const s = JSON.stringify(m); for (const p of players.values()) if (p !== except && p.ws.readyState === 1) p.ws.send(s); }
-function persist(p) { q.save.run(JSON.stringify({ look: p.look, birthDate: p.birthDate || '', x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
+function persist(p) { q.save.run(JSON.stringify({ look: p.look, birthDate: p.birthDate || '', fitness: p.fitness || { strength: 0, endurance: 0, health: 100 }, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
 
 function login(ws, conn, name) {
   const row = q.get.get(name);
@@ -82,7 +82,7 @@ function login(ws, conn, name) {
   players.set(p.id, p);
   const token = randomBytes(24).toString('hex');
   q.sess.run(token, row.name, Date.now());
-  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { look: prof.look ? p.look : null, birthDate: p.birthDate, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
+  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { look: prof.look ? p.look : null, birthDate: p.birthDate, fitness: p.fitness, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
   send(ws, { t: 'snap', players: [...players.values()].filter(o => o !== p).map(pub) });
   broadcast({ t: 'join', p: pub(p) }, p);
   console.log(`+ ${p.name} (${players.size} en ligne)`);
