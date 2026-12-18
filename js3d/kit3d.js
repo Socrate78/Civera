@@ -10,11 +10,17 @@ export const shared = {
   uMafia: { value: new THREE.Vector3(.44, .47, .68) }, uMiami: { value: new THREE.Vector3(1.0, .97, .93) }, uSplit: { value: MAFIA_X + 2 }
 };
 const loader = new THREE.TextureLoader();
+function rendererCapabilitiesMaxAnisotropy() { return 8; }
 const texCache = new Map();
 export function kitTex(key) {
   if (texCache.has(key)) return texCache.get(key);
   const t = loader.load('assets/kit/' + key + '.png?v=1');
-  t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace;
+  // Sprites pixel art : conserver les contours nets au zoom, sans interpolation floue.
+  t.minFilter = THREE.NearestMipmapNearestFilter;
+  t.magFilter = THREE.NearestFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = Math.min(8, rendererCapabilitiesMaxAnisotropy());
   texCache.set(key, t);
   return t;
 }
