@@ -34,9 +34,10 @@ const LAYOUT = {
 };
 
 function tex(key, repX = 1, repY = 1) {
-  const t = new THREE.TextureLoader().load('assets/interieur/' + key + '.png?v=1');
+  const t = new THREE.TextureLoader().load('assets/interieur/' + key + '.png?v=2');
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY);
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4;
+  // Garder les contours pixel art nets dans les murs, sols et meubles.
+  t.minFilter = THREE.NearestMipmapNearestFilter; t.magFilter = THREE.NearestFilter;
   return t;
 }
 const basic = map => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide });
