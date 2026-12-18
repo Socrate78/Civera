@@ -1,5 +1,5 @@
 // Éditeur CIVORA : avatars dessinés avec le générateur pixel art Habbo déjà présent dans le projet.
-import { makeFrame, DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES } from './habbo.js?v=2';
+import { makeFrame, DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES } from './habbo.js?v=3';
 import { cleanAvatar } from './looks.js?v=2';
 const $ = s => document.querySelector(s);
 const previewCache = new Map();
