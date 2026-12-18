@@ -2,6 +2,7 @@ name: Validate CIVORA JavaScript
 on:
   push:
     branches:
+      - main
       - feature/avatar-shops-gym-miami-expansion
 jobs:
   syntax:
@@ -20,3 +21,4 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
+
