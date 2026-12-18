@@ -20,28 +20,34 @@ export function kitTex(key) {
 }
 
 // Matériau commun : image du sprite, découpe alpha nette, teinte d'ambiance selon le quartier,
-// et « rayons X » (trou en damier) quand l'objet cache le joueur.
+// aucun élément du décor ne disparaît jamais (pas de découpe autour du joueur).
 export function spriteMaterial(map, opts = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, ...shared, uCut: { value: opts.cut ? 1 : 0 }, uGlow: { value: opts.glow || 0 } },
+    uniforms: { map: { value: map }, ...shared, uGlow: { value: opts.glow || 0 } },
     vertexShader: `varying vec2 vUv; varying vec3 vView; varying float vWX;
       void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vWX = w.x; vec4 mv = viewMatrix * w; vView = mv.xyz; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform sampler2D map; uniform vec3 uPlayer; uniform float uRadius; uniform float uCut; uniform float uGlow;
+    fragmentShader: `uniform sampler2D map; uniform vec3 uPlayer; uniform float uRadius; uniform float uGlow;
       uniform vec3 uMafia; uniform vec3 uMiami; uniform float uSplit;
       varying vec2 vUv; varying vec3 vView; varying float vWX;
       void main(){
         if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;
         vec4 c = texture2D(map, vUv);
         if (c.a < 0.5) discard;
-        if (uCut > 0.5 && vView.z > uPlayer.z + 0.4) {
-          float r = length((vView.xy - uPlayer.xy) * vec2(1.0, 0.75));
-          if (r < uRadius) { vec2 q = floor(gl_FragCoord.xy / 2.0); if (r < uRadius - 0.5 || mod(q.x + q.y, 2.0) < 1.0) discard; }
-        }
         float m = smoothstep(uSplit - 3.0, uSplit + 3.0, vWX);
         vec3 tint = mix(uMafia, uMiami, m);
         gl_FragColor = vec4(c.rgb * mix(tint, vec3(1.0), uGlow), 1.0);
         #include <colorspace_fragment>
       }`
+  });
+}
+
+// Silhouette d'un personnage caché derrière un décor : dessinée seulement là où quelque chose est devant lui
+// (le décor ne disparaît jamais).
+export function ghostMaterial(map) {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: map } }, transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ if (texture2D(map, vUv).a < 0.5) discard; gl_FragColor = vec4(0.12, 0.10, 0.22, 0.55); }'
   });
 }
 

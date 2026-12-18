@@ -2,7 +2,7 @@
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
 import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js';
-import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js';
+import { buildKitScene, buildGround, billboard, spriteMaterial, ghostMaterial, shared, kitTex } from './kit3d.js';
 import { openCreator } from './creator.js';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
@@ -56,7 +56,6 @@ scene.add(sun, sun.target);
 // ---------- Carte : première zone, faite des éléments des planches de référence ----------
 const kit = await (await fetch('assets/kit/kit.json?v=1')).json();
 const map = buildZone(kit);
-const cut = shared;   // le joueur reste visible derrière les bâtiments (trou en damier)
 
 // sol et mer faits des tuiles de référence
 const sea = buildGround(scene, map);
@@ -107,7 +106,8 @@ class Avatar {
     this.x = x + .5; this.y = y + .5; this.path = []; this.dist = 0; this.flip = false; this.back = false; this.run = false; this.action = null; this.t = 0;
     this.root = new THREE.Object3D(); this.root.quaternion.copy(CAM_Q);
     this.mesh = new THREE.Mesh(unitPlane, spriteMaterial(charTex.m_normal));
-    this.root.add(this.mesh);
+    this.ghost = new THREE.Mesh(unitPlane, ghostMaterial(charTex.m_normal)); this.ghost.renderOrder = 50;
+    this.root.add(this.mesh, this.ghost);
     this.shadow = new THREE.Mesh(shadowGeo, shadowMat);
     scene.add(this.root, this.shadow);
     this.pose = ''; this.setPose('normal');
@@ -121,8 +121,8 @@ class Avatar {
     if (this.pose === key + flip) return;
     this.pose = key + flip;
     const [w, h, ppu] = CHARS[key];
-    this.mesh.material.uniforms.map.value = charTex[key];
-    this.mesh.scale.set((flip ? -1 : 1) * w / ppu, h / ppu, 1);
+    this.mesh.material.uniforms.map.value = charTex[key]; this.ghost.material.uniforms.map.value = charTex[key];
+    this.mesh.scale.set((flip ? -1 : 1) * w / ppu, h / ppu, 1); this.ghost.scale.copy(this.mesh.scale);
   }
   get visible() { return this.root.visible; }
   set visible(v) { this.root.visible = v; this.shadow.visible = v; }
@@ -217,32 +217,20 @@ function carSprite(key) {
       b.root.position.set(x + (flip ? b.d : b.w) / 2, 0, z + (flip ? b.w : b.d) / 2);
     } };
 }
-// circulation : boucles sur le boulevard (nord-sud) et la rue (est-ouest)
-const LANES = [
-  { axis: 'z', fixed: MAFIA_X + 1, dir: -1, lo: -6, hi: H + 6 }, { axis: 'z', fixed: MAFIA_X + 3, dir: 1, lo: -6, hi: H + 6 },
-  { axis: 'x', fixed: 31, dir: -1, lo: -8, hi: 62 }, { axis: 'x', fixed: 33, dir: 1, lo: -8, hi: 62 }
+// Voitures de la ville : garées, immobiles (pas d'animation). Chaque voiture bloque les cases qu'elle occupe.
+const PARKED = [
+  ['berline4', MAFIA_X, 8, Math.PI / 2], ['police', MAFIA_X, 18, Math.PI / 2], ['break', MAFIA_X, 46, Math.PI / 2],
+  ['limousine', MAFIA_X + 3, 12, -Math.PI / 2], ['van_noir', MAFIA_X + 3, 52, -Math.PI / 2], ['berline4', MAFIA_X + 3, 62, -Math.PI / 2],
+  ['pickup', 10, 30, Math.PI], ['fourgon_blinde', 22, 30, Math.PI], ['van_surf', 44, 33, 0]
 ];
-const TRAFFIC_KEYS = ['berline4', 'police', 'break', 'berline4', 'limousine', 'van_noir', 'pickup', 'fourgon_blinde', 'van_surf'];
-const traffic = { cars: [], occ: { has: () => false } };
-TRAFFIC_KEYS.forEach((k, i) => {
-  const lane = LANES[i % 4], pos = lane.lo + ((i * 23) % (lane.hi - lane.lo));
-  const spr = carSprite(k);
-  traffic.cars.push({ spr, lane, pos, speed: 4 + (i % 3) * .6 });
-});
-function inCross(x, z) { return x >= MAFIA_X - 1 && x <= MAFIA_X + 5 && z >= 29 && z <= 35; }
-function updateTraffic(dt) {
-  for (const c of traffic.cars) {
-    const L = c.lane, nx = L.axis === 'x' ? c.pos + L.dir * 3 : L.fixed, nz = L.axis === 'z' ? c.pos + L.dir * 3 : L.fixed;
-    let blocked = traffic.cars.some(o => o !== c && o.lane === L && (o.pos - c.pos) * L.dir > 0 && Math.abs(o.pos - c.pos) < 4.5);
-    // au carrefour, la rue cède le passage au boulevard
-    if (!blocked && L.axis === 'x' && inCross(nx, nz) && !inCross(L.dir > 0 ? c.pos : c.pos, L.fixed)) blocked = traffic.cars.some(o => o.lane.axis === 'z' && inCross(o.lane.fixed, o.pos));
-    // piétons et voiture du joueur
-    if (!blocked) { const px = player.x, pz = player.y; const cx = L.axis === 'x' ? c.pos + L.dir * 2 : L.fixed, cz = L.axis === 'z' ? c.pos + L.dir * 2 : L.fixed; if (Math.hypot(px - cx, pz - cz) < 1.6 || Math.hypot(myCar.x - cx, myCar.y - cz) < 2.2) blocked = true; }
-    if (!blocked) c.pos += L.dir * c.speed * dt;
-    if (c.pos > L.hi) c.pos = L.lo; if (c.pos < L.lo) c.pos = L.hi;
-    const x = L.axis === 'x' ? c.pos : L.fixed, z = L.axis === 'z' ? c.pos : L.fixed;
-    c.spr.set(x, z, L.axis === 'x' ? (L.dir > 0 ? 0 : Math.PI) : (L.dir > 0 ? -Math.PI / 2 : Math.PI / 2));
-  }
+const traffic = { cars: [] };
+for (const [k, x, z, rot] of PARKED) {
+  if (!isRoad(x, z)) continue;
+  const spr = carSprite(k); spr.set(x + .5, z + .5, rot);
+  const along = Math.abs(Math.cos(rot)) > .5;   // voiture orientée selon x
+  for (let i = -1; i <= 1; i++) { const tx = along ? x + i : x, tz = along ? z : z + i;
+    if (map.nav.inside(tx, tz)) { map.nav.block(tx, tz); roadNav.block(tx, tz); } }
+  traffic.cars.push({ spr, key: k, x, z });
 }
 // voiture personnelle : cabriolet rouge garé près du resort
 function curbNear(x0, y0) {
@@ -372,13 +360,11 @@ function drawMinimap() {
 // ---------- Boucle ----------
 const label = document.getElementById('district');
 let last = performance.now(), lastDist = '', mmT = 0;
-const pv = new THREE.Vector3();
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   keyboard();
   if (driving) { updateCar(dt); if (!myCar.path.length) marker.visible = false; }
   else { player.update(dt); if (!player.path.length) marker.visible = false; }
-  updateTraffic(dt);
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
   carBtn.hidden = !(near || driving);
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
@@ -392,7 +378,6 @@ function frame(now) {
   camera.position.copy(tgt).addScaledVector(CAM_DIR, 200);
   camera.updateMatrixWorld();
   sun.position.set(player.x + 30, 22, player.y - 14); sun.target.position.set(player.x, 0, player.y); sun.target.updateMatrixWorld();
-  pv.set(player.x, .75, player.y).applyMatrix4(camera.matrixWorldInverse); cut.uPlayer.value.copy(pv);
   const d = districtAt(Math.floor(player.x), Math.floor(player.y));
   if (d !== lastDist) { lastDist = d; label.textContent = d; }
   if ((mmT += dt) > .1) { mmT = 0; drawMinimap(); }
