@@ -55,7 +55,13 @@
   #talkbtn{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 100px);padding:11px 20px;border-radius:12px;border:2px solid #1d1a1e;background:linear-gradient(#fff0a8,#f0c85c);font-weight:900;color:#2a1a08;z-index:6}
   #talkbtn[hidden]{display:none}
   #shopbtn{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 148px);padding:11px 20px;border-radius:12px;border:2px solid #1d1a1e;background:linear-gradient(#b8f1dc,#64c9a2);font-weight:900;color:#123629;z-index:6}
-  #shopbtn[hidden]{display:none}\n  #crimebtn{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 196px);padding:11px 16px;border-radius:12px;border:2px solid #1d1a1e;background:linear-gradient(#f4c2b5,#d97c69);font-weight:900;color:#35120e;z-index:6}\n  #crimebtn[hidden]{display:none}\n  #crimelabel{font-size:11px;color:#ffb49e;font-weight:800}
+  #shopbtn[hidden]{display:none}
+  #crimebtn,#driverbtn,#fencebtn{position:absolute;left:10px;padding:10px 14px;border-radius:12px;border:2px solid #1d1a1e;font-weight:900;z-index:6}
+  #crimebtn{top:calc(env(safe-area-inset-top) + 196px);background:linear-gradient(#f4c2b5,#d97c69);color:#35120e}
+  #driverbtn{top:calc(env(safe-area-inset-top) + 244px);background:linear-gradient(#d7c6ff,#9a80db);color:#24153e}
+  #fencebtn{top:calc(env(safe-area-inset-top) + 292px);background:linear-gradient(#ffe2a6,#d9a64d);color:#3b2505}
+  #crimebtn[hidden],#driverbtn[hidden],#fencebtn[hidden]{display:none}
+  #crimelabel,#crimerank{font-size:11px;color:#ffb49e;font-weight:800}
   #shoppanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100vw - 28px));max-height:min(72vh,560px);overflow:auto;padding:15px;box-sizing:border-box;z-index:30;color:#fff}
   #shoppanel[hidden]{display:none}
   .shophead{display:flex;align-items:center;gap:8px}.shophead h2{font-size:18px;margin:0;flex:1}
@@ -109,7 +115,7 @@
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span><span id="progresslabel">Niveau 1 · 0 XP</span><span id="questlabel">Mission : rencontrer 3 habitants · 0/3</span><span id="cashlabel">C$ 500</span><span id="crimelabel">Réseau clandestin : aucune mission</span><span id="net" class="off">Solo</span></div>
+<div id="top" class="glass"><b>CIVORA · MIAMI 3D</b><span id="pseudo"></span><span id="district">…</span><span id="progresslabel">Niveau 1 · 0 XP</span><span id="questlabel">Mission : rencontrer 3 habitants · 0/3</span><span id="cashlabel">C$ 500</span><span id="crimelabel">Réseau clandestin : aucune mission</span><span id="crimerank">Réseau : Inconnu · 0 réputation</span><span id="net" class="off">Solo</span></div>
 <a id="back" class="glass" href="./">← Version actuelle</a>
 <div id="mmwrap"><canvas id="mm" width="300" height="300"></canvas></div>
 <div id="zoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button></div>
@@ -118,7 +124,10 @@
 <div id="actions" class="glass" hidden></div>
 <button id="carbtn" hidden>🚗 Monter</button>
 <button id="talkbtn" hidden>💬 Parler</button>
- <button id="shopbtn" hidden>🛒 Acheter</button>\n <button id="crimebtn" hidden>🕶️ Mission clandestine</button>
+ <button id="shopbtn" hidden>🛒 Acheter</button>
+<button id="crimebtn" hidden>📦 Livrer le colis</button>
+<button id="driverbtn" hidden>🚘 Chauffeur clandestin</button>
+<button id="fencebtn" hidden>💰 Écouler le butin</button>
  <section id="shoppanel" class="glass" hidden>
   <div class="shophead"><h2 id="shoptitle">Commerce</h2><button id="shopclose">Fermer</button></div>
   <div id="shopbalance">Solde : C$ 500</div><div id="shopproducts"></div>
@@ -171,6 +180,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=20"></script>
+<script type="module" src="js3d/game3d.js?v=21"></script>
 </body>
 </html>
