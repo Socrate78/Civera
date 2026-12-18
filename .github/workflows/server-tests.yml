@@ -26,3 +26,6 @@ jobs:
       - name: Run server validation tests
         working-directory: server
         run: npm test
+      - name: Check browser client JavaScript syntax
+        run: |
+          for file in js3d/*.js; do node --check "$file"; done
