@@ -7,6 +7,8 @@ import { openCreator } from './creator.js';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
+import { buildInteriors } from './interiors.js';
+import { ROOMS, roomAt } from './rooms-data.js';
 const DEFAULT_LOOK = { gender: 'm' };
 
 // ---------- Rendu ----------
@@ -80,6 +82,10 @@ buildKitScene(scene, map, kit, CAM_Q, SCR_R, SCR_U);
   }
 }
 
+// intérieurs (Don's Bar, appartement) : tout ce qui précède est la ville, masquée quand on est dans une pièce
+const outdoor = scene.children.slice();
+const inter = await buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U);
+
 // ---------- Personnages ----------
 const SPEED = 2.4, STEP = 0.24;   // cases par seconde, distance par image de marche
 const AV_H = 1.6, AV_W = .7;
@@ -152,7 +158,11 @@ class Avatar {
     this.bob = lift;
     this.place();
   }
-  place() { this.root.position.set(this.x, this.bob || 0, this.y); this.shadow.position.set(this.x, .02, this.y); }
+  place() {
+    this.root.position.set(this.x, this.bob || 0, this.y); this.shadow.position.set(this.x, .02, this.y);
+    // assis : on avance le sprite vers la caméra (même place à l'écran) pour qu'il passe devant le canapé ou le tabouret
+    if (this.action === 'chaise') this.root.position.addScaledVector(CAM_DIR, 3);
+  }
 }
 
 // joueur : look sauvegardé (ou par défaut)
@@ -308,7 +318,10 @@ canvas.addEventListener('pointerup', e => {
   if (!down || pinch) { down = null; return; }
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10) {
     const t = tileAt(e.clientX, e.clientY);
+    const seat = t && inRoom ? inter.seatAt(t.x, t.y) : null;
     if (t && driving) driveTo(t.x, t.y);
+    else if (seat) goSit(seat);
+    else if (t && player.seated) { standUp(); if (walkable(t.x, t.y)) player.walkTo(t.x, t.y); }
     else if (t && walkable(t.x, t.y) && player.walkTo(t.x, t.y)) { marker.position.set(t.x + .5, .04, t.y + .5); marker.visible = true; }
   }
   down = null;
@@ -332,11 +345,56 @@ function keyboard() {
   if (keys.has('arrowright') || keys.has('d')) { dx++; dy--; }
   dx = Math.sign(dx); dy = Math.sign(dy);
   if (!dx && !dy) return;
+  if (player.seated) standUp();
   const x = Math.floor(player.x), y = Math.floor(player.y);
   if (map.nav.canStep(x, y, dx, dy, 'x')) player.path = [{ x: x + dx, y: y + dy }];
   else if (dx && map.nav.canStep(x, y, dx, 0, 'x')) player.path = [{ x: x + dx, y }];
   else if (dy && map.nav.canStep(x, y, 0, dy, 'x')) player.path = [{ x, y: y + dy }];
 }
+
+// ---------- Entrer / sortir des bâtiments, s'asseoir ----------
+const doorBtn = document.getElementById('doorbtn');
+let inRoom = null, doorAction = null;
+function setRoom(id) {
+  inRoom = id;
+  for (const o of outdoor) o.visible = !id;
+  inter.show(id);
+  scene.background.set(id ? '#0d0b14' : '#1b2140');
+  document.getElementById('mmwrap').style.display = id ? 'none' : '';
+}
+function warp(x, y, id) {
+  standUp(); player.x = x + .5; player.y = y + .5; player.path = []; player.action = null; player.place();
+  setRoom(id); warpTo = id || 'out'; sendT = 99; save();
+}
+function updateRoom() {
+  doorAction = null;
+  if (driving) { doorBtn.hidden = true; return; }
+  if (inRoom) {
+    const R = ROOMS[inRoom];
+    if (Math.hypot(player.x - R.exit.x - .5, player.y - R.exit.y - .5) < 1.3) doorAction = () => warp(R.door.x, R.door.y, null), doorBtn.textContent = '🚪 Sortir';
+  } else for (const [id, R] of Object.entries(ROOMS))
+    if (Math.hypot(player.x - R.door.x - .5, player.y - R.door.y - .5) < 1.6) { doorAction = () => warp(R.exit.x, R.exit.y + 1, id); doorBtn.textContent = '🚪 Entrer — ' + R.name; }
+  doorBtn.hidden = !doorAction;
+}
+doorBtn.addEventListener('click', () => { if (doorAction) doorAction(); });
+function goSit(seat) {
+  if (player.seated) standUp();
+  const ap = inter.approach(seat); if (!ap) return;
+  const here = Math.floor(player.x) === ap.x && Math.floor(player.y) === ap.y;
+  if (here || player.walkTo(ap.x, ap.y)) player.pendingSeat = { seat, ap };
+}
+function standUp() {
+  if (!player.seated) return;
+  const { ap } = player.seated; player.seated = null; player.action = null;
+  player.x = ap.x + .5; player.y = ap.y + .5; player.place();
+}
+function sitTick() {
+  const ps = player.pendingSeat; if (!ps || player.path.length) return;
+  player.pendingSeat = null;
+  if (Math.floor(player.x) !== ps.ap.x || Math.floor(player.y) !== ps.ap.y) return;
+  player.x = ps.seat.x; player.y = ps.seat.y; player.seated = ps; player.flip = ps.seat.flip; player.back = false; player.doAction('chaise'); sendT = 99;
+}
+setRoom(roomAt(Math.floor(player.x), Math.floor(player.y)));
 
 // ---------- Mini-carte ----------
 const mm = document.getElementById('mm'), mmx = mm.getContext('2d');
@@ -364,9 +422,10 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   keyboard();
   if (driving) { updateCar(dt); if (!myCar.path.length) marker.visible = false; }
-  else { player.update(dt); if (!player.path.length) marker.visible = false; }
+  else { player.update(dt); sitTick(); if (!player.path.length) marker.visible = false; }
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
-  carBtn.hidden = !(near || driving);
+  carBtn.hidden = true;   // voitures = décor (achat et garage plus tard)
+  updateRoom();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
   updateRemotes(dt);
   netTick(dt);
@@ -378,7 +437,7 @@ function frame(now) {
   camera.position.copy(tgt).addScaledVector(CAM_DIR, 200);
   camera.updateMatrixWorld();
   sun.position.set(player.x + 30, 22, player.y - 14); sun.target.position.set(player.x, 0, player.y); sun.target.updateMatrixWorld();
-  const d = districtAt(Math.floor(player.x), Math.floor(player.y));
+  const d = inRoom ? ROOMS[inRoom].name : districtAt(Math.floor(player.x), Math.floor(player.y));
   if (d !== lastDist) { lastDist = d; label.textContent = d; }
   if ((mmT += dt) > .1) { mmT = 0; drawMinimap(); }
   renderer.render(scene, camera);
@@ -387,7 +446,7 @@ function frame(now) {
 }
 // ---------- Multijoueur ----------
 const serverUrl = new URLSearchParams(location.search).get('server') || SERVER_URL;
-let net = null, online = false, myId = 0, lastPathRef = null, sendT = 0;
+let net = null, online = false, myId = 0, lastPathRef = null, sendT = 0, warpTo = null;
 const remotes = new Map();
 const $ = id => document.getElementById(id);
 function setNet(txt, ok) { $('net').textContent = txt; $('net').className = ok ? '' : 'off'; }
@@ -434,7 +493,8 @@ function netTick(dt) {
     lastPathRef = player.path; sendT = 0;
     net.send({ t: 'pos', x: driving ? myCar.x : player.x, y: driving ? myCar.y : player.y, path: driving ? [] : player.path.map(s => [s.x, s.y]),
       car: driving ? { type: myCar.type, color: myCar.color, rot: myCar.rot } : null, pose: driving ? null : player.action,
-      ownCar: { type: myCar.type, color: myCar.color, x: myCar.x, y: myCar.y, rot: myCar.rot } });
+      ownCar: { type: myCar.type, color: myCar.color, x: myCar.x, y: myCar.y, rot: myCar.rot }, warp: warpTo });
+    warpTo = null;
   }
 }
 // --- chat : bulles façon Habbo (elles montent quand un nouveau message arrive) ---
@@ -542,4 +602,4 @@ resize();
 document.getElementById('loader').hidden = true;
 startSession();
 requestAnimationFrame(frame);
-window.civora3d = { remotes, get online() { return online; }, player, map, npcs, camera, renderer, scene, zoom, traffic, myCar, enterCar, leaveCar, driveTo };
+window.civora3d = { THREE, inter, remotes, get online() { return online; }, player, map, npcs, camera, renderer, scene, zoom, traffic, myCar, enterCar, leaveCar, driveTo };

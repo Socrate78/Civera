@@ -71,7 +71,7 @@ function solidMesh(o, meta, proj) {
   return new THREE.Mesh(g, spriteMaterial(kitTex(o.key), { cut: true }));
 }
 // Objet plat (piscine, plaque, ponton) : image projetée sur le sol
-function flatMesh(o, meta, proj) {
+export function flatMesh(o, meta, proj) {
   const s = o.s, Wp = meta.w, Hp = meta.h, ax = meta.fx * Wp;
   const [aF, bF] = proj(o.fx, 0, o.fz);
   const uv = (x, y, z) => { const [a, b] = proj(x, y, z); return [(ax + (a - aF) * s) / Wp, ((b - bF) * s) / Hp]; };

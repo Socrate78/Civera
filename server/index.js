@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { ROOMS } from '../js3d/rooms-data.js';
 import { SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES, DEFAULT_LOOK } from '../js3d/habbo.js';
 
 const PORT = +process.env.PORT || 8790;
@@ -119,7 +120,12 @@ function handle(ws, conn, m) {
       if (!num(m.x, 0, MAP) || !num(m.y, 0, MAP)) return;
       // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
       const dt = Math.max(.05, (now - p.last) / 1000), maxD = (m.car ? 7 : 3.2) * dt + 2;
-      if (Math.hypot(m.x - p.x, m.y - p.y) > maxD && p.posInit) { send(ws, { t: 'correct', x: p.x, y: p.y }); p.last = now; return; }
+      // passage par une porte : de la rue devant la porte vers l'entrée de la pièce, ou l'inverse
+      const R = typeof m.warp === 'string' && ROOMS[m.warp], out = m.warp === 'out';
+      const near = (a, b, c, d, r) => Math.hypot(a - c, b - d) < r;
+      const warped = (R && near(p.x, p.y, R.door.x + .5, R.door.y + .5, 3) && near(m.x, m.y, R.exit.x + .5, R.exit.y + 1.5, 1.5)) ||
+        (out && Object.values(ROOMS).some(Q => near(p.x, p.y, Q.exit.x + .5, Q.exit.y + .5, 3) && near(m.x, m.y, Q.door.x + .5, Q.door.y + .5, 1.5)));
+      if (!warped && Math.hypot(m.x - p.x, m.y - p.y) > maxD && p.posInit) { send(ws, { t: 'correct', x: p.x, y: p.y }); p.last = now; return; }
       p.x = m.x; p.y = m.y; p.last = now; p.posInit = true;
       p.path = cleanPath(m.path);
       p.car = m.car && CAR_TYPES.includes(m.car.type) ? { type: m.car.type, color: String(m.car.color || 'blanc').slice(0, 12), rot: num(m.car.rot, -20, 20) ? m.car.rot : 0 } : null;

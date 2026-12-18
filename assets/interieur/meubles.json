@@ -1,0 +1,104 @@
+{
+"angle": {
+"sheet": "interieur",
+"w": 257,
+"h": 323,
+"fx": 0.529
+},
+"lit": {
+"sheet": "interieur",
+"w": 324,
+"h": 283,
+"fx": 0.534
+},
+"canape": {
+"sheet": "interieur",
+"w": 320,
+"h": 250,
+"fx": 0.2938
+},
+"fauteuil": {
+"sheet": "interieur",
+"w": 200,
+"h": 215,
+"fx": 0.53
+},
+"comptoir": {
+"sheet": "interieur",
+"w": 311,
+"h": 281,
+"fx": 0.5048
+},
+"tabouret": {
+"sheet": "interieur",
+"w": 83,
+"h": 173,
+"fx": 0.5
+},
+"table_chaises": {
+"sheet": "interieur",
+"w": 246,
+"h": 232,
+"fx": 0.486
+},
+"table_basse": {
+"sheet": "interieur",
+"w": 230,
+"h": 176,
+"fx": 0.3761
+},
+"tv": {
+"sheet": "interieur",
+"w": 228,
+"h": 277,
+"fx": 0.7654
+},
+"tapis_salon": {
+"sheet": "interieur",
+"w": 298,
+"h": 163,
+"fx": 0.3507
+},
+"jukebox": {
+"sheet": "interieur",
+"w": 164,
+"h": 265,
+"fx": 0.3537
+},
+"arcade2": {
+"sheet": "interieur",
+"w": 160,
+"h": 276,
+"fx": 0.45
+},
+"billard": {
+"sheet": "interieur",
+"w": 336,
+"h": 259,
+"fx": 0.369
+},
+"armoire": {
+"sheet": "interieur",
+"w": 170,
+"h": 286,
+"fx": 0.3206
+},
+"bibliotheque": {
+"sheet": "interieur",
+"w": 158,
+"h": 289,
+"fx": 0.2975
+},
+"lampadaire_int": {
+"sheet": "interieur",
+"w": 99,
+"h": 241,
+"fx": 0.4899
+},
+"plante_int": {
+"sheet": "interieur",
+"w": 204,
+"h": 263,
+"fx": 0.5008
+}
+}
