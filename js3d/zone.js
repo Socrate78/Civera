@@ -160,6 +160,21 @@ export function buildZone(kit) {
   ];
   for (const [k, x, y] of southProps) put(k, x, y);
 
+  // Collisions solides : la grille initiale suit l'emprise au sol calculée des sprites.
+  // On ajoute une petite marge pour empêcher le joueur de couper les façades en diagonale.
+  for (const o of objects) {
+    if (!o.solid) continue;
+    const x0 = Math.floor(o.fx - o.w - .55);
+    const x1 = Math.ceil(o.fx + .15);
+    const z0 = Math.floor(o.fz - o.d - .55);
+    const z1 = Math.ceil(o.fz + .15);
+    nav.block(x0, z0, x1 - x0, z1 - z0);
+  }
+  // Ouvertures des portes existantes : une case libre devant chaque entrée.
+  for (const [x, y] of [[8, 27], [3, 27], [17, 27], [42, 94], [84, 94], [124, 94]]) {
+    if (nav.inside(x, y)) nav.blocked[y * W + x] = 0;
+  }
+
   // eau : non marchable, sauf ponton
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (at(x, y) === T.WATER) nav.block(x, y); else if (at(x, y) === T.DOCK && x >= 66) nav.blocked[y * W + x] = 0; }
   for (const o of objects) if (o.key === 'ponton') for (let z = Math.floor(o.fz - o.d); z < Math.ceil(o.fz); z++) for (let x = Math.floor(o.fx - o.w); x < Math.ceil(o.fx); x++) if (x >= 0 && z >= 0 && x < W && z < H) nav.blocked[z * W + x] = 0;
