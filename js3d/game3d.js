@@ -188,9 +188,10 @@ class Avatar {
 // joueur : look sauvegardé (ou par défaut)
 const SAVE = 'civora3d-save';
 let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { /* rien */ }
+let birthDate = saved && saved.birthDate || '';
 const start = saved && saved.pos && map.nav.inside(saved.pos.x, saved.pos.y) && !map.nav.isStaticBlocked(saved.pos.x, saved.pos.y) ? saved.pos : map.spawn;
 const player = new Avatar(saved ? saved.look : DEFAULT_LOOK, start.x, start.y, saved ? saved.name : '');
-function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); } catch (e) { /* stockage plein */ } }
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, birthDate, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); } catch (e) { /* stockage plein */ } }
 setInterval(save, 5000); addEventListener('pagehide', save);
 function showName() { document.getElementById('pseudo').textContent = player.name ? '♛ ' + player.name : ''; }
 const WARDROBE_KEY = 'civora3d-wardrobe';
@@ -200,7 +201,7 @@ try {
   if (Array.isArray(owned)) wardrobe = [...new Set(['classique', ...owned.filter(k => ['bomber', 'cuir', 'torse'].includes(k))])];
 } catch (e) { /* vestiaire neuf */ }
 const editor = first => {
-  openCreator({ look: player.look, name: player.name, first, unlocked: wardrobe, onBuy: (key, price) => {
+  openCreator({ look: player.look, name: player.name, birthDate, first, unlocked: wardrobe, onBuy: (key, price) => {
     if (wardrobe.includes(key)) return true;
     if (career.cash < price) { document.getElementById('crnote').textContent = 'Solde insuffisant : il te faut ' + price + '.'; return false; }
     career.cash -= price;
