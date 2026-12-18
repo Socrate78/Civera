@@ -118,7 +118,7 @@ function handle(ws, conn, m) {
   const now = Date.now();
   switch (m.t) {
     case 'look': p.look = cleanLook(m.look); p.hasLook = true; broadcast({ t: 'look', id: p.id, look: p.look }, p); persist(p); break;
-    case 'profile': { if (typeof m.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.birthDate) && Date.parse(m.birthDate) <= Date.now()) p.birthDate = m.birthDate; if (m.fitness && typeof m.fitness === 'object') p.fitness = { strength: Math.max(0, Math.min(20, Number(m.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(m.fitness.endurance) || 0)), health: Math.max(50, Math.min(100, Number(m.fitness.health) || 100)) }; persist(p); break; }
+    case 'profile': { if (typeof m.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.birthDate) && Date.parse(m.birthDate) <= Date.now()) p.birthDate = m.birthDate; if (m.fitness && typeof m.fitness === 'object') p.fitness = { strength: Math.max(0, Math.min(20, Number(m.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(m.fitness.endurance) || 0)), health: Math.max(50, Math.min(120, Number(m.fitness.health) || 100)) }; persist(p); break; }
     case 'pos': {
       if (!num(m.x, 0, MAP) || !num(m.y, 0, MAP)) return;
       // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
