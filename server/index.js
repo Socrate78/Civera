@@ -11,7 +11,7 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { ROOMS } from '../js3d/rooms-data.js';
 import { cleanAvatar } from '../js3d/looks.js';
-import { MAP_SIZE, isMapCoordinate, isMovementWithinLimit } from './validation.js';
+import { MAP_SIZE, isMapCoordinate, isMovementWithinLimit, consumeWindowLimit } from './validation.js';
 import { SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES, DEFAULT_LOOK } from '../js3d/habbo.js';
 
 const PORT = +process.env.PORT || 8790;
@@ -160,6 +160,7 @@ function handle(ws, conn, m) {
       break;
     }
     case 'pm': {
+      if (!consumeWindowLimit(conn.pmLimit, now, 8, 10000)) return send(ws, { t: 'sys', text: 'Trop de messages privés. Attends quelques secondes.' });
       const text = cleanText(m.text); if (!text) return;
       const to = [...players.values()].find(o => o.name.toLowerCase() === String(m.to || '').toLowerCase());
       if (!to) return send(ws, { t: 'sys', text: `${m.to} n’est pas connecté.` });
@@ -167,7 +168,11 @@ function handle(ws, conn, m) {
       break;
     }
     case 'report': {
-      q.report.run(p.name, String(m.target || '').slice(0, 16), cleanText(m.reason), now);
+      if (!consumeWindowLimit(conn.reportLimit, now, 3, 60 * 60 * 1000)) return send(ws, { t: 'sys', text: 'Limite de signalements atteinte. Réessaie plus tard.' });
+      const target = String(m.target || '').trim().slice(0, 16);
+      const reason = cleanText(m.reason);
+      if (!target || !reason) return;
+      q.report.run(p.name, target, reason, now);
       send(ws, { t: 'sys', text: 'Signalement envoyé à la modération. Merci.' });
       break;
     }
@@ -193,7 +198,9 @@ const http = createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server: http, maxPayload: 16 * 1024 });
 wss.on('connection', ws => {
-  const conn = { player: null, tries: 0, msgs: 0, since: Date.now() };
+  const conn = { player: null, tries: 0, msgs: 0, since: Date.now(), pmLimit: {}, reportLimit: {} };
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
   ws.on('message', raw => {
     // limite globale : 40 messages / seconde
     if (Date.now() - conn.since > 1000) { conn.since = Date.now(); conn.msgs = 0; }
@@ -209,6 +216,14 @@ wss.on('connection', ws => {
   });
 });
 const saveTimer = setInterval(() => { for (const p of players.values()) persist(p); }, 30000);
+// Détecte les connexions WebSocket mortes (perte réseau / téléphone en veille).
+const heartbeatTimer = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 30000);
 
 let shuttingDown = false;
 function shutdown(signal) {
@@ -216,6 +231,7 @@ function shutdown(signal) {
   shuttingDown = true;
   console.log(`CIVORA arrêt demandé (${signal}) : sauvegarde des joueurs...`);
   clearInterval(saveTimer);
+  clearInterval(heartbeatTimer);
   for (const p of players.values()) persist(p);
   for (const ws of wss.clients) ws.terminate();
   // Le serveur HTTP est fourni de l'extérieur à WebSocketServer :
