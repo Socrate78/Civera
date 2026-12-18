@@ -11,6 +11,7 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { ROOMS } from '../js3d/rooms-data.js';
 import { cleanAvatar } from '../js3d/looks.js';
+import { isMapCoordinate } from './validation.js';
 import { SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES, DEFAULT_LOOK } from '../js3d/habbo.js';
 
 const PORT = +process.env.PORT || 8790;
@@ -53,8 +54,6 @@ function cleanLook(l) {
   Object.assign(out, cleanAvatar(l));   // sexe, tenue et coupe de la version 3D
   return out;
 }
-const MAP = 192;
-const inMap = v => num(v, 0, MAP) && v < MAP;
 const CAR_TYPES = ['citadine', 'berline', 'suv', 'sport', 'taxi', 'cabrio4', 'berline4'];
 const POSES = ['salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat', 'blesse'];
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
@@ -83,7 +82,7 @@ function login(ws, conn, name) {
   // une seule connexion par compte : l'ancienne est fermée
   for (const p of players.values()) if (p.name.toLowerCase() === row.name.toLowerCase()) { send(p.ws, { t: 'kicked', msg: 'Connecté depuis un autre appareil.' }); p.ws.close(); }
   const prof = JSON.parse(row.profile);
-  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: inMap(prof.x) ? prof.x + .5 : 158.5, y: inMap(prof.y) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look };
+  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: isMapCoordinate(prof.x) ? prof.x + .5 : 158.5, y: isMapCoordinate(prof.y) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look };
   conn.player = p;
   players.set(p.id, p);
   // Un seul appareil/session par compte : invalide aussi les anciens jetons
@@ -128,7 +127,7 @@ function handle(ws, conn, m) {
   switch (m.t) {
     case 'look': p.look = cleanLook(m.look); p.hasLook = true; broadcast({ t: 'look', id: p.id, look: p.look }, p); persist(p); break;
     case 'pos': {
-      if (!inMap(m.x) || !inMap(m.y)) return;
+      if (!isMapCoordinate(m.x) || !isMapCoordinate(m.y)) return;
       // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
       const dt = Math.max(.05, (now - p.last) / 1000), maxD = (m.car ? 7 : 3.2) * dt + 2;
       // passage par une porte : de la rue devant la porte vers l'entrée de la pièce, ou l'inverse
@@ -140,7 +139,7 @@ function handle(ws, conn, m) {
       p.x = m.x; p.y = m.y; p.last = now; p.posInit = true;
       p.path = cleanPath(m.path);
       p.car = m.car && CAR_TYPES.includes(m.car.type) ? { type: m.car.type, color: String(m.car.color || 'blanc').slice(0, 12), rot: num(m.car.rot, -20, 20) ? m.car.rot : 0 } : null;
-      if (m.ownCar && CAR_TYPES.includes(m.ownCar.type) && inMap(m.ownCar.x) && inMap(m.ownCar.y)) p.ownCar = { type: m.ownCar.type, color: String(m.ownCar.color).slice(0, 12), x: Math.floor(m.ownCar.x), y: Math.floor(m.ownCar.y), rot: num(m.ownCar.rot, -20, 20) ? m.ownCar.rot : 0 };
+      if (m.ownCar && CAR_TYPES.includes(m.ownCar.type) && isMapCoordinate(m.ownCar.x) && isMapCoordinate(m.ownCar.y)) p.ownCar = { type: m.ownCar.type, color: String(m.ownCar.color).slice(0, 12), x: Math.floor(m.ownCar.x), y: Math.floor(m.ownCar.y), rot: num(m.ownCar.rot, -20, 20) ? m.ownCar.rot : 0 };
       p.pose = POSES.includes(m.pose) ? m.pose : null;
       broadcast({ t: 'pos', id: p.id, x: p.x, y: p.y, path: p.path, car: p.car, pose: p.pose }, p);
       break;
