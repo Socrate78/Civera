@@ -18,6 +18,8 @@ const LAYOUT = {
   donsbar: { floor: 'damier', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [],
     items: [['comptoir', 9.9, 3.6], ['jukebox', 6.0, 1.2], ['arcade2', 7.6, 1.15], ['billard', 6.2, 6.1], ['table_chaises', 2.9, 7.4],
       ['tabouret', 9.6, 5.0], ['tabouret', 8.5, 5.0], ['plante_int', 1.0, 3.2], ['lampadaire_int', 7.9, 7.8], ['fauteuil', 9.6, 7.7]] },
+  pawnshop: { floor: 'parquet', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [],
+    items: [['comptoir', 8.6, 2.0], ['armoire', 1.0, 1.0], ['bibliotheque', 1.0, 5.8], ['table_chaises', 5.0, 6.2], ['fauteuil', 8.0, 6.6], ['plante_int', 8.5, 1.2]] },
   appart: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [['x', 1], ['z', 2]],
     items: [['tapis_salon', 5.6, 5.4], ['lit', 2.9, 3.0], ['armoire', 4.6, 1.0], ['bibliotheque', 1.0, 6.2], ['canape', 7.9, 5.6],
       ['table_basse', 5.2, 5.0], ['tv', 4.2, 6.9], ['fauteuil', 7.8, 2.6], ['plante_int', 7.9, 1.0], ['lampadaire_int', 1.0, 4.4]] }
