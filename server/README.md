@@ -8,7 +8,7 @@ Serveur WebSocket (Node.js 22.13 ou plus) avec base SQLite intégrée. Il gère 
 - la sauvegarde du personnage côté serveur (look, position, voiture) ;
 - les signalements de joueurs (table `reports`).
 
-Le client n'est jamais cru sur parole : looks vérifiés, vitesse maximale contrôlée (anti-téléportation), textes nettoyés, 40 messages/s maximum par connexion. Les anciens jetons du compte sont invalidés lors d'une connexion réussie ; les sessions expirées sont nettoyées au démarrage.
+Le client n'est jamais cru sur parole : looks vérifiés, coordonnées strictement limitées à la carte (0 inclus, 192 exclu), vitesse maximale contrôlée (anti-téléportation), textes nettoyés, 40 messages/s maximum par connexion. Les anciens jetons du compte sont invalidés lors d'une connexion réussie ; les sessions expirées sont nettoyées au démarrage.
 
 **Important avant production :** ce serveur est un premier socle, pas une version auditée pour une ouverture publique. Il reste à tester le déploiement, la persistance SQLite, les sauvegardes, les limites anti-abus et les déplacements sur la vraie carte. La limite de débit actuelle est par connexion et ne remplace pas une protection globale contre les inscriptions ou tentatives répétées.
 
@@ -17,6 +17,7 @@ Le client n'est jamais cru sur parole : looks vérifiés, vitesse maximale contr
     cd server
     npm install
     npm start            # port 8790 (variable PORT pour le changer)
+    npm test             # tests des validations de coordonnées
 
 Puis ouvrir `3d.html?server=ws://localhost:8790`.
 
