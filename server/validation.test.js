@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAP_SIZE, isMapCoordinate, isMovementWithinLimit } from './validation.js';
+import { MAP_SIZE, isMapCoordinate, isMovementWithinLimit, consumeWindowLimit } from './validation.js';
 
 test('accepts valid map coordinates', () => {
   assert.equal(isMapCoordinate(0), true);
@@ -31,4 +31,17 @@ test('rejects teleporting beyond the speed budget', () => {
 test('rejects invalid movement parameters', () => {
   assert.equal(isMovementWithinLimit(0, 0, 1, 1, NaN, 2.4), false);
   assert.equal(isMovementWithinLimit(0, 0, 1, 1, 1, -1), false);
+});
+
+test('enforces a fixed-window action limit and resets it', () => {
+  const bucket = {};
+  assert.equal(consumeWindowLimit(bucket, 1000, 2, 5000), true);
+  assert.equal(consumeWindowLimit(bucket, 1001, 2, 5000), true);
+  assert.equal(consumeWindowLimit(bucket, 1002, 2, 5000), false);
+  assert.equal(consumeWindowLimit(bucket, 6000, 2, 5000), true);
+});
+
+test('rejects invalid rate-limit settings', () => {
+  assert.equal(consumeWindowLimit({}, 0, 0, 1000), false);
+  assert.equal(consumeWindowLimit({}, NaN, 2, 1000), false);
 });
