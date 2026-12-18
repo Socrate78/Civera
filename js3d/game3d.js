@@ -635,6 +635,27 @@ function updateGymInteraction() {
   } else gymUI.style.display = 'none';
 }
 
+
+ // ---------- Coiffeurs et boutique de vêtements ----------
+ const shopUI = document.createElement('section');
+ shopUI.id = 'shopservice';
+ shopUI.style.cssText = 'position:fixed;z-index:24;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:min(350px,calc(100vw - 24px));padding:14px;border:2px solid #8fc6ee;border-radius:14px;background:rgba(18,16,25,.96);color:#fff;font:700 14px system-ui;display:none;text-align:center;box-shadow:0 8px 30px #0009';
+ shopUI.innerHTML = '<div id="shopservicetitle" style="font-size:17px;margin-bottom:5px">CIVORA STYLE</div><div id="shopservicehint" style="font-weight:500;margin-bottom:10px">Choisis ton service.</div><button id="shopserviceopen" style="padding:11px 16px;border:0;border-radius:9px;background:#8fc6ee;color:#17131a;font-weight:900">Ouvrir le catalogue</button>';
+ document.body.appendChild(shopUI);
+ const shopTitle = shopUI.querySelector('#shopservicetitle'), shopHint = shopUI.querySelector('#shopservicehint');
+ shopUI.querySelector('#shopserviceopen').onclick = () => {
+   if (inRoom === 'barber_men' && player.look.gender !== 'm') { shopHint.textContent = 'Ce salon est réservé aux coupes homme. Va au Salon Élégance.'; return; }
+   if (inRoom === 'barber_women' && player.look.gender !== 'f') { shopHint.textContent = 'Ce salon est réservé aux coupes femme. Va au Barber Club.'; return; }
+   if (inRoom === 'barber_men' || inRoom === 'barber_women' || inRoom === 'clothing_store') editor(false, inRoom);
+ };
+ function updateShopInteraction() {
+   if (!inRoom || !['barber_men','barber_women','clothing_store'].includes(inRoom) || driving) { shopUI.style.display = 'none'; return; }
+   shopUI.style.display = 'block';
+   if (inRoom === 'barber_men') { shopTitle.textContent = 'BARBER CLUB'; shopHint.textContent = player.look.gender === 'm' ? 'Coiffures, couleurs et barbe. Les prestations sont payantes.' : 'Salon homme : utilise le Salon Élégance pour ton personnage.'; }
+   else if (inRoom === 'barber_women') { shopTitle.textContent = 'SALON ÉLÉGANCE'; shopHint.textContent = player.look.gender === 'f' ? 'Coiffures, couleurs et styles. Les prestations sont payantes.' : 'Salon femme : utilise le Barber Club pour ton personnage.'; }
+   else { shopTitle.textContent = 'VICE FASHION'; shopHint.textContent = 'Essaie des hauts, pantalons, chaussures et accessoires. Achète avec ton argent.'; }
+ }
+
 function goSit(seat) {
   if (player.seated) standUp();
   const ap = inter.approach(seat); if (!ap) return;
@@ -685,6 +706,7 @@ function frame(now) {
   carBtn.hidden = true;   // voitures = décor (achat et garage plus tard)
   updateRoom();
   updateGymInteraction();
+  updateShopInteraction();
   updateResidentInteraction();
   updateJobShift();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
