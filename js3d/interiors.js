@@ -3,7 +3,7 @@
 // Les pièces sont construites à l'écart de la ville ; quand on est dedans, la ville est masquée (comme une pièce Habbo).
 import * as THREE from 'three';
 import { NavGrid } from '../js/core/pathfinding.js';
-import { billboard, flatMesh, makeProjector } from './kit3d.js?v=3';
+import { billboard, flatMesh, makeProjector } from './kit3d.js?v=4';
 import { ROOMS, roomAt } from './rooms-data.js';
 
 const DIR = '../interieur/';                 // kitTex lit 'assets/kit/' + clé → assets/interieur/…
