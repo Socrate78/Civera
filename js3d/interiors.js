@@ -20,7 +20,19 @@ const LAYOUT = {
       ['tabouret', 9.6, 5.0], ['tabouret', 8.5, 5.0], ['plante_int', 1.0, 3.2], ['lampadaire_int', 7.9, 7.8], ['fauteuil', 9.6, 7.7]] },
   appart: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [['x', 1], ['z', 2]],
     items: [['tapis_salon', 5.6, 5.4], ['lit', 2.9, 3.0], ['armoire', 4.6, 1.0], ['bibliotheque', 1.0, 6.2], ['canape', 7.9, 5.6],
-      ['table_basse', 5.2, 5.0], ['tv', 4.2, 6.9], ['fauteuil', 7.8, 2.6], ['plante_int', 7.9, 1.0], ['lampadaire_int', 1.0, 4.4]] }
+      ['table_basse', 5.2, 5.0], ['tv', 4.2, 6.9], ['fauteuil', 7.8, 2.6], ['plante_int', 7.9, 1.0], ['lampadaire_int', 1.0, 4.4]] },
+  billards: { floor: 'damier', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [],
+    items: [['billard', 5.5, 3.8], ['table_chaises', 2.3, 6.2], ['fauteuil', 8.4, 6.1], ['jukebox', 8.6, 1.4], ['plante_int', 1.0, 1.5], ['lampadaire_int', 1.2, 7.2]] },
+  pawnshop: { floor: 'parquet', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [],
+    items: [['comptoir', 8.6, 2.0], ['armoire', 1.0, 1.0], ['bibliotheque', 1.0, 5.8], ['table_chaises', 5.0, 6.2], ['fauteuil', 8.0, 6.6], ['plante_int', 8.5, 1.2]] },
+  notte: { floor: 'damier', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [],
+    items: [['comptoir', 8.8, 3.0], ['jukebox', 6.5, 1.2], ['arcade2', 4.8, 1.2], ['fauteuil', 2.0, 6.2], ['table_chaises', 5.2, 6.3], ['lampadaire_int', 1.0, 2.0], ['plante_int', 8.5, 6.8]] },
+  boutique: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [['x', 1]], 
+    items: [['comptoir', 8.6, 2.2], ['armoire', 1.0, 1.0], ['bibliotheque', 1.0, 5.7], ['fauteuil', 6.8, 6.4], ['plante_int', 8.5, 6.7], ['lampadaire_int', 2.0, 6.8]] },
+  hotel: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [['x', 1], ['z', 2]],
+    items: [['canape', 5.5, 5.7], ['fauteuil', 8.2, 5.8], ['table_basse', 5.0, 5.0], ['comptoir', 8.6, 2.0], ['plante_int', 1.0, 1.2], ['lampadaire_int', 1.0, 6.8]] },
+  miamiclub: { floor: 'damier', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [],
+    items: [['comptoir', 8.8, 2.6], ['jukebox', 6.2, 1.3], ['arcade2', 4.5, 1.3], ['table_chaises', 2.4, 6.2], ['fauteuil', 8.2, 6.7], ['lampadaire_int', 1.0, 2.0], ['plante_int', 1.0, 6.8]] }
 };
 
 function tex(key, repX = 1, repY = 1) {
