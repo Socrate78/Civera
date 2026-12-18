@@ -7,7 +7,7 @@ import { openCreator } from './creator.js';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
-import { buildInteriors } from './interiors.js';
+import { buildInteriors } from './interiors.js?v=2';
 import { ROOMS, roomAt } from './rooms-data.js';
 import { cleanAvatar } from './looks.js';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
