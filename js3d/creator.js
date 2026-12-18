@@ -26,7 +26,7 @@ function spriteKey(L, anim, t) {
 }
 const srcOf = key => key.includes('_') && key.split('_').length > 3 ? 'assets/chars/mod/' + key + '.png?v=1' : 'assets/chars/' + key + '.png?v=2';
 
-export function openCreator({ look, name, first, onDone }) {
+export function openCreator({ look, name, first, onDone, unlocked = ['classique'], onBuy = () => false }) {
   const L = cleanAvatar(look);
   let flip = false, anim = 'debout', t = 0, raf = 0;
   const root = $('#creator');
@@ -61,12 +61,18 @@ export function openCreator({ look, name, first, onDone }) {
     document.querySelectorAll('[data-gender]').forEach(b => b.classList.toggle('on', b.dataset.gender === L.gender));
     const mod = $('#crmod');
     if (L.gender === 'm') {
-      mod.innerHTML = `<div class="crlabel">Tenue</div><div class="crposes">${Object.entries(TENUES).map(([k, n]) => `<button class="pill${L.tenue === k ? ' on' : ''}" data-tenue="${k}">${n}</button>`).join('')}</div>` +
-        (L.tenue !== 'classique' ? `<div class="crlabel">Coupe</div><div class="crposes">${Object.entries(COUPES).map(([k, n]) => `<button class="pill${L.coupe === k ? ' on' : ''}" data-coupe="${k}">${n}</button>`).join('')}</div>` : '');
+      const prices = { bomber: 150, cuir: 200, torse: 250 };
+      mod.innerHTML = `<div class="crlabel">Vestiaire · Tenues possédées</div><div class="crposes">${Object.entries(TENUES).filter(([k]) => unlocked.includes(k)).map(([k, n]) => `<button class="pill${L.tenue === k ? ' on' : ''}" data-tenue="${k}">${n}</button>`).join('')}</div>` +
+        `<div class="crlabel">Boutique · Débloquer</div><div class="crposes">${Object.entries(TENUES).filter(([k]) => k !== 'classique' && !unlocked.includes(k)).map(([k, n]) => `<button class="pill" data-buy="${k}">${n} · ${prices[k]}</button>`).join('') || '<small>Toutes les tenues sont débloquées.</small>'}</div>` +
+        (L.tenue !== 'classique' ? `<div class="crlabel">Coiffure</div><div class="crposes">${Object.entries(COUPES).map(([k, n]) => `<button class="pill${L.coupe === k ? ' on' : ''}" data-coupe="${k}">${n}</button>`).join('')}</div>` : '');
       mod.querySelectorAll('[data-tenue]').forEach(b => b.onclick = () => { L.tenue = b.dataset.tenue; build(); });
       mod.querySelectorAll('[data-coupe]').forEach(b => b.onclick = () => { L.coupe = b.dataset.coupe; build(); });
+      mod.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+        const key = b.dataset.buy;
+        if (onBuy(key, prices[key])) { unlocked.push(key); L.tenue = key; build(); }
+      });
     } else mod.innerHTML = '';
-    $('#crnote').textContent = L.gender === 'f' ? 'Tenues et coupes pour la femme : dès que sa planche modulaire sera prête.' : '';
+    $('#crnote').textContent = L.gender === 'f' ? 'Vestiaire féminin : les planches de vêtements dédiées seront ajoutées dans une prochaine collection.' : 'Les tenues achetées restent débloquées sur cet appareil.';
     $('#crposes').innerHTML = [['debout', 'Debout'], ['marche', 'Marche'], ['dos', 'De dos'], ['assis', 'Assis']].map(([a, n]) => `<button class="pill${a === anim ? ' on' : ''}" data-anim="${a}">${n}</button>`).join('');
     $('#crposes').querySelectorAll('[data-anim]').forEach(b => b.onclick = () => { anim = b.dataset.anim; build(); });
     // précharge les images de l'apparence choisie
