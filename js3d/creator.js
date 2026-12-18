@@ -47,7 +47,7 @@ export function openCreator({ look, name, birthDate = '', first, onDone, unlocke
     mod.innerHTML=fields().map(field=>{
       const opts=options(field), entries=Object.entries(opts||{});
       return '<div class="crlabel">'+TITLES[field]+'</div><div class="crposes">'+entries.map(([value,label])=>{
-        const id=field+':'+value, selected=L[field]===value, locked=context!=='creator'&&!owned.has(id)&&value!==DEFAULT_LOOK[field];
+        const id=field+':'+value, selected=L[field]===value, locked=context!=='creator'&&!owned.has(id)&&value!==DEFAULT_LOOK[field]&&!selected;
         const price=PRICE[field]||25;
         return '<button class="pill'+(selected?' on':'')+'" data-field="'+field+'" data-value="'+value+'">'+label+(locked?' · $'+price:'')+'</button>';
       }).join('')+'</div>';
