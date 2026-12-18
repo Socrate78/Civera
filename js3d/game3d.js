@@ -158,6 +158,7 @@ class Avatar {
     this.mesh.material.uniforms.map.value = generatedAvatarTexture(this.look, view, frame);
     const lying = gymBench;
     this.mesh.scale.set((flip ? -1 : 1) * (lying ? 1.38 : .7), lying ? .77 : 1.6, 1);
+    this.mesh.position.set(lying ? .69 : 0, lying ? -.385 : 0, 0);
   }
   get visible() { return this.root.visible; }
   set visible(v) { this.root.visible = v; this.shadow.visible = v; }
@@ -719,6 +720,7 @@ function applyPos(r, m) {
   const path = (m.path || []).map(([x, y]) => ({ x, y }));
   if (!path.length && m.pose && (POSES[m.pose] || m.pose === 'gym_bench' || m.pose === 'gym_lift')) { r.av.doAction(m.pose); return; }
   r.av.path = path.length ? path : (Math.hypot(r.av.x - m.x, r.av.y - m.y) > .6 ? [{ x: Math.floor(m.x), y: Math.floor(m.y) }] : []);
+  if (!r.av.path.length) r.av.action = null;
 }
 function updateRemotes(dt) {
   for (const r of remotes.values()) {
