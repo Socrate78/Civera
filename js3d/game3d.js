@@ -216,11 +216,79 @@ const pick = o => { const k = Object.keys(o); return k[Math.floor(R() * k.length
 const npcs = [];
 const walkable = (x, y) => map.nav.inside(x, y) && !map.nav.isStaticBlocked(x, y);
 function randomLook() { return { gender: R() < .5 ? 'f' : 'm' }; }
-for (let k = 0; k < 8; k++) {
+const RESIDENTS = [
+  ['Maya', 'Serveuse', 'Bienvenue dans le quartier ! Tu connais déjà les bonnes adresses ?'],
+  ['Enzo', 'Mécanicien', 'Les rues sont animées ce soir. Garde un œil sur ta voiture.'],
+  ['Lina', 'Étudiante', 'Le front de mer est magnifique à cette heure.'],
+  ['Noah', 'Livreur', 'Je connais chaque ruelle de Miami, même les plus discrètes.'],
+  ['Sofia', 'Commerçante', 'Les boutiques du quartier ont toujours quelque chose à proposer.'],
+  ['Diego', 'Barman', 'Passe au Don’s Bar quand tu veux prendre une pause.'],
+  ['Inès', 'Habitante', 'Tu viens d’arriver ? Ici, tout le monde finit par se connaître.'],
+  ['Lucas', 'Agent immobilier', 'Il y a de beaux appartements dans le quartier.']
+];
+for (let k = 0; k < RESIDENTS.length; k++) {
   let x, y, tries = 0;
   do { x = Math.floor(R() * 60); y = Math.floor(R() * H); } while (!walkable(x, y) && ++tries < 80);
-  if (walkable(x, y)) npcs.push(new Avatar(randomLook(), x, y, 'Passant'));
+  if (walkable(x, y)) {
+    const [name, job, greeting] = RESIDENTS[k];
+    const npc = new Avatar(randomLook(), x, y, name);
+    Object.assign(npc, { residentId: k, job, greeting });
+    npcs.push(npc);
+  }
 }
+// Rencontres et progression locale : chaque habitant ne rapporte de l'XP qu'une fois.
+const RESIDENT_PROGRESS_KEY = 'civora3d-resident-progress';
+let residentProgress = { xp: 0, met: [] };
+try {
+  const p = JSON.parse(localStorage.getItem(RESIDENT_PROGRESS_KEY) || 'null');
+  if (p && Number.isFinite(p.xp) && Array.isArray(p.met)) residentProgress = { xp: Math.max(0, p.xp), met: p.met.filter(Number.isInteger) };
+} catch (e) { /* progression neuve */ }
+const talkBtn = document.getElementById('talkbtn');
+const residentPanel = document.getElementById('residentpanel');
+let nearbyResident = null;
+function renderResidentProgress() {
+  const level = Math.floor(residentProgress.xp / 100) + 1;
+  document.getElementById('residentprogress').textContent = 'Niveau ' + level + ' · ' + residentProgress.xp + ' XP · ' + residentProgress.met.length + '/8 habitants';
+}
+function updateResidentInteraction() {
+  nearbyResident = null;
+  if (!driving && !inRoom) {
+    let best = 2.6;
+    for (const n of npcs) {
+      const d = Math.hypot(player.x - n.x, player.y - n.y);
+      if (d < best) { best = d; nearbyResident = n; }
+    }
+  }
+  talkBtn.hidden = !nearbyResident;
+}
+talkBtn.addEventListener('click', () => {
+  if (!nearbyResident) return;
+  const n = nearbyResident;
+  document.getElementById('residentname').textContent = n.name;
+  document.getElementById('residentjob').textContent = n.job;
+  document.getElementById('residentgreeting').textContent = '« ' + n.greeting + ' »';
+  const met = residentProgress.met.includes(n.residentId);
+  const meet = document.getElementById('residentmeet');
+  meet.textContent = met ? 'Déjà rencontré' : 'Faire connaissance · +25 XP';
+  meet.disabled = met;
+  meet.onclick = () => {
+    if (residentProgress.met.includes(n.residentId)) return;
+    residentProgress.met.push(n.residentId);
+    residentProgress.xp += 25;
+    if (residentProgress.met.length === 3 && !residentProgress.welcomeClaimed) {
+      residentProgress.xp += 100;
+      residentProgress.welcomeClaimed = true;
+      document.getElementById('residentgreeting').textContent = 'Mission terminée ! Bonus de bienvenue : +100 XP.';
+    }
+    try { localStorage.setItem(RESIDENT_PROGRESS_KEY, JSON.stringify(residentProgress)); } catch (e) { /* stockage indisponible */ }
+    renderResidentProgress();
+    meet.textContent = 'Rencontre enregistrée ✓';
+    meet.disabled = true;
+  };
+  residentPanel.hidden = false;
+});
+document.getElementById('residentclose').addEventListener('click', () => { residentPanel.hidden = true; });
+renderResidentProgress();
 // ---------- Véhicules : sprites des planches de référence ----------
 const isRoad = (x, y) => map.at(x, y) === T.ROAD;
 const roadNav = new NavGrid(W, H);
@@ -459,6 +527,7 @@ function frame(now) {
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
   carBtn.hidden = true;   // voitures = décor (achat et garage plus tard)
   updateRoom();
+  updateResidentInteraction();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
   updateRemotes(dt);
   netTick(dt);
