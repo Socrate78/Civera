@@ -49,7 +49,7 @@ function cleanLook(l) {
   Object.assign(out, cleanAvatar(l));   // sexe, tenue et coupe de la version 3D
   return out;
 }
-const MAP = 192, CAR_TYPES = ['citadine', 'berline', 'suv', 'sport', 'taxi', 'cabrio4', 'berline4'];
+const MAP = 700, CAR_TYPES = ['citadine', 'berline', 'suv', 'sport', 'taxi', 'cabrio4', 'berline4'];
 const POSES = ['salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat', 'blesse'];
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
 function cleanPath(p) {
