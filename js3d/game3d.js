@@ -631,7 +631,7 @@ function gymPressRep() {
       if (gymReps % 15 === 0 && fitness.health < 120) fitness.health = Math.min(120, fitness.health + 1);
       player.setLook({ ...player.look, physique: physiqueFor(fitness.strength) });
       save(); gymStats.textContent = gymStatsText();
-      if (online && net) net.send({ t:'profile', birthDate, fitness, look:player.look });
+      if (online && net) { net.send({ t:'look', look:player.look }); net.send({ t:'profile', birthDate, fitness }); }
       gymHint.textContent = 'Série terminée ! Force '+fitness.strength+'/20. Continue pour progresser.';
     }
   } else gymHint.textContent = 'Raté ! Appuie pendant la phase de poussée.';
