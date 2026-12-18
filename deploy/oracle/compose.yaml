@@ -1,0 +1,43 @@
+services:
+  civora:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: civora-server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "8790"
+      DATA_DIR: /var/data/
+    volumes:
+      - ./data:/var/data
+    expose:
+      - "8790"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: caddy:2
+    container_name: civora-caddy
+    restart: unless-stopped
+    environment:
+      CIVORA_DOMAIN: ${CIVORA_DOMAIN:?Set CIVORA_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      civora:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
