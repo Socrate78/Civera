@@ -77,7 +77,7 @@ function login(ws, conn, name) {
   // une seule connexion par compte : l'ancienne est fermée
   for (const p of players.values()) if (p.name.toLowerCase() === row.name.toLowerCase()) { send(p.ws, { t: 'kicked', msg: 'Connecté depuis un autre appareil.' }); p.ws.close(); }
   const prof = JSON.parse(row.profile);
-  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 158.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look, birthDate: typeof prof.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prof.birthDate) ? prof.birthDate : '', fitness: { strength: Math.max(0, Math.min(20, Number(prof.fitness?.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(prof.fitness?.endurance) || 0)), health: Math.max(50, Math.min(120, Number(prof.fitness?.health) || 100)) } };
+  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 158.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look, birthDate: typeof prof.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prof.birthDate) ? prof.birthDate : '', fitness: { strength: Math.max(0, Math.min(20, Number(prof.fitness?.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(prof.fitness?.endurance) || 0)), health: Math.max(50, Math.min(120, Number(prof.fitness?.health) || 100)), reps: Math.max(0, Math.min(1000000, Number(prof.fitness?.reps) || 0)) } };
   conn.player = p;
   players.set(p.id, p);
   const token = randomBytes(24).toString('hex');
@@ -118,7 +118,7 @@ function handle(ws, conn, m) {
   const now = Date.now();
   switch (m.t) {
     case 'look': p.look = cleanLook(m.look); p.hasLook = true; broadcast({ t: 'look', id: p.id, look: p.look }, p); persist(p); break;
-    case 'profile': { if (typeof m.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.birthDate) && Date.parse(m.birthDate) <= Date.now()) p.birthDate = m.birthDate; if (m.fitness && typeof m.fitness === 'object') p.fitness = { strength: Math.max(0, Math.min(20, Number(m.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(m.fitness.endurance) || 0)), health: Math.max(50, Math.min(120, Number(m.fitness.health) || 100)) }; persist(p); break; }
+    case 'profile': { if (typeof m.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.birthDate) && Date.parse(m.birthDate) <= Date.now()) p.birthDate = m.birthDate; if (m.fitness && typeof m.fitness === 'object') p.fitness = { strength: Math.max(0, Math.min(20, Number(m.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(m.fitness.endurance) || 0)), health: Math.max(50, Math.min(120, Number(m.fitness.health) || 100)), reps: Math.max(0, Math.min(1000000, Number(m.fitness.reps) || 0)) }; persist(p); break; }
     case 'pos': {
       if (!num(m.x, 0, MAP) || !num(m.y, 0, MAP)) return;
       // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
