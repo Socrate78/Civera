@@ -205,7 +205,7 @@ class Avatar {
 const SAVE = 'civora3d-save';
 let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { /* rien */ }
 let birthDate = saved && saved.birthDate || '';
-let fitness = saved && saved.fitness && typeof saved.fitness === 'object' ? { strength: Math.max(0, Math.min(20, Number(saved.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(saved.fitness.endurance) || 0)), health: Math.max(50, Math.min(100, Number(saved.fitness.health) || 100)) } : { strength: 0, endurance: 0, health: 100 };
+let fitness = saved && saved.fitness && typeof saved.fitness === 'object' ? { strength: Math.max(0, Math.min(20, Number(saved.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(saved.fitness.endurance) || 0)), health: Math.max(50, Math.min(120, Number(saved.fitness.health) || 100)) } : { strength: 0, endurance: 0, health: 100 };
 const physiqueFor = n => n >= 10 ? 'muscle' : n >= 4 ? 'athletique' : 'normal';
 const start = saved && saved.pos && map.nav.inside(saved.pos.x, saved.pos.y) && !map.nav.isStaticBlocked(saved.pos.x, saved.pos.y) ? saved.pos : map.spawn;
 const initialLook = { ...(saved ? saved.look : DEFAULT_LOOK), physique: physiqueFor(fitness.strength) };
@@ -593,50 +593,70 @@ gymUI.style.cssText = 'position:fixed;z-index:25;left:50%;bottom:calc(env(safe-a
 gymUI.innerHTML = '<div id="gymtitle" style="font-size:17px;margin-bottom:5px">VICE FITNESS</div><div id="gymhint" style="font-weight:500;margin-bottom:10px">Choisis ton exercice.</div><div id="gymstats" style="margin-bottom:10px;color:#f5c2d0"></div><button id="gympress" style="padding:11px 16px;border:0;border-radius:9px;background:#e58aa1;color:#17131a;font-weight:900;margin:3px">Commencer</button><button id="gymstop" style="padding:11px 16px;border:1px solid #888;border-radius:9px;background:#333;color:#fff;margin:3px">Terminer</button>';
 document.body.appendChild(gymUI);
 const gymHint = gymUI.querySelector('#gymhint'), gymStats = gymUI.querySelector('#gymstats'), gymPress = gymUI.querySelector('#gympress');
+const gymTiming = document.createElement('div');
+gymTiming.id = 'gymtiming'; gymTiming.style.cssText = 'height:8px;border-radius:8px;background:#383440;overflow:hidden;margin:8px 0';
+gymTiming.innerHTML = '<div id="gymtimingfill" style="height:100%;width:0;background:#e58aa1;transition:width .08s linear"></div>';
+gymHint.insertAdjacentElement('afterend', gymTiming);
 let gymMode = null, gymReps = 0, gymCue = 0, gymLastCue = -1;
-const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Santé '+fitness.health+'/100';
-function gymStop() { gymMode = null; player.action = null; gymUI.style.display = 'none'; gymPress.textContent = 'Commencer'; save(); }
+const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Vie max '+fitness.health+'/120';
+function gymStop() {
+  gymMode = null; player.action = null; player.setPose('normal'); player.mesh.position.set(0,0,0); player.mesh.scale.set(.7,1.6,1);
+  gymUI.style.display = 'none'; gymPress.textContent = 'Commencer'; gymTiming.style.display = 'none';
+  if (online && net) net.send({ t:'pos', x:player.x, y:player.y, path:[], pose:'normal', warp:null });
+  save();
+}
 gymUI.querySelector('#gymstop').onclick = gymStop;
-gymPress.onclick = () => {
+function gymPressRep() {
   if (!gymMode) {
     const dBench = Math.hypot(player.x - 181, player.y - 92.2), dLift = Math.hypot(player.x - 179, player.y - 94.2);
     gymMode = dBench <= dLift ? 'bench' : 'lift'; gymReps = 0; gymCue = performance.now(); gymLastCue = -1;
-    player.action = gymMode === 'bench' ? 'gym_bench' : 'gym_lift'; player.t = 0;
-    gymPress.textContent = 'APPUYER';
-    gymHint.textContent = gymMode === 'bench' ? 'Développé couché : appuie quand la barre est en haut !' : 'Haltères : appuie quand les poids arrivent en haut !';
-    return;
+    const target = gymMode === 'bench' ? { x:181.5, y:92.5 } : { x:179.5, y:94.5 };
+    player.x = target.x; player.y = target.y; player.path = []; player.back = false; player.action = gymMode === 'bench' ? 'gym_bench' : 'gym_lift';
+    player.t = 0; player.place(); sendT = 99;
+    gymPress.textContent = 'APPUYER · ESPACE'; gymTiming.style.display = 'block';
+    gymHint.textContent = gymMode === 'bench' ? 'Développé couché : appuie quand la barre est en haut !' : 'Haltères : appuie quand les poids sont en haut !';
+    gymStats.textContent = 'Répétitions : 0/5 · Série 1'; return;
   }
   const elapsed = ((performance.now() - gymCue) % 1600) / 1600;
   const cycle = Math.floor((performance.now() - gymCue) / 1600);
-  if (cycle === gymLastCue) { gymHint.textContent = 'Attends la prochaine répétition…'; return; }
+  if (cycle === gymLastCue) { gymHint.textContent = 'Une seule tentative par répétition. Attends le prochain mouvement.'; return; }
   gymLastCue = cycle;
   if (elapsed >= .40 && elapsed <= .78) {
     gymReps++;
-    gymHint.textContent = 'Bonne répétition ! '+gymReps+'/5';
+    gymHint.textContent = 'Bien joué ! Répétition '+gymReps+'/5';
+    gymStats.textContent = 'Répétitions : '+(gymReps%5 || 5)+'/5 · Série '+(Math.floor(gymReps/5)+1);
     if (gymReps % 5 === 0) {
       if (fitness.strength < 20) fitness.strength++;
       if (gymReps % 10 === 0 && fitness.endurance < 20) fitness.endurance++;
-      if (fitness.endurance && fitness.health < 100 && gymReps % 15 === 0) fitness.health = Math.min(100, fitness.health + 1);
+      if (gymReps % 15 === 0 && fitness.health < 120) fitness.health = Math.min(120, fitness.health + 1);
       player.setLook({ ...player.look, physique: physiqueFor(fitness.strength) });
       save(); gymStats.textContent = gymStatsText();
-      if (online && net) net.send({ t: 'profile', birthDate, fitness });
-      gymHint.textContent = 'Série validée ! Force '+fitness.strength+'/20 · Continue !';
+      if (online && net) net.send({ t:'profile', birthDate, fitness, look:player.look });
+      gymHint.textContent = 'Série terminée ! Force '+fitness.strength+'/20. Continue pour progresser.';
     }
-  } else gymHint.textContent = 'Raté ! Synchronise ton appui avec le mouvement.';
-};
+  } else gymHint.textContent = 'Raté ! Appuie pendant la phase de poussée.';
+}
+gymPress.onclick = gymPressRep;
+document.addEventListener('keydown', e => {
+  if (gymUI.style.display === 'block' && gymMode && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); gymPressRep(); }
+});
 function updateGymInteraction() {
   if (!inRoom || inRoom !== 'gym' || driving) { if (!gymMode) gymUI.style.display = 'none'; return; }
-  if (gymMode) { gymUI.style.display = 'block'; return; }
+  if (gymMode) {
+    gymUI.style.display = 'block';
+    const phase = ((player.t % 1.6) / 1.6) * 100;
+    gymTiming.querySelector('#gymtimingfill').style.width = phase + '%';
+    return;
+  }
   const dBench = Math.hypot(player.x - 181, player.y - 92.2), dLift = Math.hypot(player.x - 179, player.y - 94.2);
   if (Math.min(dBench,dLift) < 3.2) {
-    gymUI.style.display = 'block'; gymPress.textContent = 'Commencer la séance';
-    gymHint.textContent = dBench <= dLift ? 'Développé couché · allonge-toi sur le banc.' : 'Haltères · soulève les poids en rythme.';
+    gymUI.style.display = 'block'; gymPress.textContent = 'Commencer la séance'; gymTiming.style.display = 'none';
+    gymHint.textContent = dBench <= dLift ? 'Développé couché · approche-toi du banc.' : 'Haltères · approche-toi des poids.';
     gymStats.textContent = gymStatsText();
   } else gymUI.style.display = 'none';
 }
 
-
- // ---------- Coiffeurs et boutique de vêtements ----------
+// ---------- Coiffeurs et boutique de vêtements ----------
  const shopUI = document.createElement('section');
  shopUI.id = 'shopservice';
  shopUI.style.cssText = 'position:fixed;z-index:24;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:min(350px,calc(100vw - 24px));padding:14px;border:2px solid #8fc6ee;border-radius:14px;background:rgba(18,16,25,.96);color:#fff;font:700 14px system-ui;display:none;text-align:center;box-shadow:0 8px 30px #0009';
