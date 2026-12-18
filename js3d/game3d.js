@@ -104,6 +104,7 @@ for (const key of Object.keys(CHARS)) {
   charTex[key] = t;
 }
 export const POSES = { salut: 'Saluer', danse: 'Danser', chaise: 'S’asseoir', terre: 'Assis par terre', accroupi: 'Accroupi', saut: 'Sauter', combat: 'Combat', blesse: 'Blessé' };
+const FACE_LEFT = new Set(['normal', 'salut', 'terre', 'danse']);
 const unitPlane = new THREE.PlaneGeometry(1, 1); unitPlane.translate(0, .5, 0);
 
 class Avatar {
@@ -123,7 +124,8 @@ class Avatar {
   // les sprites de face regardent vers la droite, ceux de dos vers la gauche : miroir selon la direction
   setPose(p) {
     this.poseName = p;
-    const key = this.look.gender + '_' + p, flip = p.startsWith('dos') ? !this.flip : this.flip;
+    // certains sprites des planches regardent vers la gauche (dos, debout, salut…) : on les retourne pour garder la direction de marche
+    const key = this.look.gender + '_' + p, flip = (p.startsWith('dos') || FACE_LEFT.has(p)) ? !this.flip : this.flip;
     if (this.pose === key + flip) return;
     this.pose = key + flip;
     const [w, h, ppu] = CHARS[key];
