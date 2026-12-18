@@ -28,6 +28,12 @@ const LAYOUT = {
     items: [['comptoir', 8.6, 2.0], ['fauteuil', 3.0, 3.2], ['fauteuil', 6.0, 3.2], ['armoire', 1.0, 6.2], ['plante_int', 8.5, 6.5]] },
   clothing_store: { floor: 'damier', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [],
     items: [['comptoir', 8.6, 2.0], ['armoire', 1.0, 1.0], ['armoire', 1.0, 5.8], ['table_chaises', 5.0, 6.2], ['plante_int', 8.5, 6.5]] },
+  miami_club: { floor: 'damier', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [],
+    items: [['comptoir', 12.8, 2.2], ['jukebox', 2.0, 1.4], ['arcade2', 4.0, 1.4], ['arcade2', 6.0, 1.4], ['billard', 3.2, 6.0], ['table_chaises', 8.0, 7.0], ['tabouret', 12.0, 4.0], ['tabouret', 11.0, 4.0], ['fauteuil', 10.0, 8.4], ['lampadaire_int', 1.2, 8.4], ['plante_int', 12.4, 8.0]] },
+  vice_hotel: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [['x', 4], ['z', 4]],
+    items: [['comptoir', 12.8, 2.4], ['fauteuil', 3.0, 3.0], ['fauteuil', 5.2, 3.0], ['table_basse', 4.2, 3.2], ['plante_int', 1.0, 2.0], ['plante_int', 12.0, 8.8], ['lampadaire_int', 2.0, 9.0], ['table_chaises', 8.0, 8.5]] },
+  motel: { floor: 'parquet', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [['x', 4], ['z', 4]],
+    items: [['lit', 3.0, 3.0], ['lit', 9.0, 3.0], ['tv', 6.0, 8.8], ['table_basse', 6.0, 7.0], ['fauteuil', 10.5, 8.5], ['armoire', 1.0, 8.5], ['plante_int', 12.0, 2.0], ['lampadaire_int', 1.2, 2.0]] },
   appart: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [['x', 1], ['z', 2]],
     items: [['tapis_salon', 5.6, 5.4], ['lit', 2.9, 3.0], ['armoire', 4.6, 1.0], ['bibliotheque', 1.0, 6.2], ['canape', 7.9, 5.6],
       ['table_basse', 5.2, 5.0], ['tv', 4.2, 6.9], ['fauteuil', 7.8, 2.6], ['plante_int', 7.9, 1.0], ['lampadaire_int', 1.0, 4.4]] }
