@@ -3,7 +3,7 @@
 // Les deux se rejoignent au carrefour du boulevard (x 32-35) et de la rue (y 30-33).
 import { NavGrid } from '../js/core/pathfinding.js';
 
-export const W = 72, H = 72;
+export const W = 144, H = 144;
 export const T = { SIDEWALK: 0, ROAD: 1, SAND: 2, WATER: 3, GRASS: 4, DOCK: 5, PATH: 6, SHALLOW: 7, LOT: 8, BRIDGE: 9, PLAZA: 10, POOL: 11, TERRACE: 12, DECK: 13 };
 export const MAFIA_X = 32;          // à l'ouest : quartier mafia
 
@@ -33,6 +33,14 @@ export const FLAT = new Set(['piscine', 'bassin', 'plaque_egout', 'ponton']);
 export const WALKABLE = new Set(['plaque_egout', 'ponton', 'neon_miami', 'lampadaire_borne', 'reverbere_double', 'buissons', 'arbuste_fleurs']);
 
 export function districtAt(x, y) {
+  if (y >= 106 && x < 32) return 'Little Havana';
+  if (y >= 106 && x < 72) return 'Downtown Miami';
+  if (y >= 106 && x < 112) return 'Art Deco District';
+  if (y >= 106) return 'Ocean Drive South';
+  if (y >= 72 && x < 32) return 'Westside';
+  if (y >= 72 && x < 72) return 'Little Havana';
+  if (y >= 72 && x < 112) return 'Downtown Miami';
+  if (y >= 72) return 'South Beach';
   if (x >= 66) return 'Océan';
   if (x >= 60) return 'Plage de Vice Beach';
   if (x >= 36) return 'Vice Beach Resort';
@@ -115,6 +123,42 @@ export function buildZone(kit) {
   for (const [k, x, z, o] of miamiProps) put(k, x, z, o || {});
   // la marina est construite sur l'eau : on peut marcher sur son ponton
   for (const o of objects) if (o.key === 'marina') for (let z = Math.floor(o.fz - o.d); z < Math.ceil(o.fz); z++) for (let x = 66; x < Math.ceil(o.fx); x++) if (x < W && z >= 0 && z < H) set(x, z, T.DOCK);
+
+  // ================= EXTENSION SUD : QUATRE NOUVEAUX QUARTIERS =================
+  // Trame urbaine cohérente : mêmes cases, façades et proportions que la zone d'origine.
+  fill(0, 72, W - 1, H - 1, T.SIDEWALK);
+  fill(0, 72, 31, 143, T.SIDEWALK);
+  fill(36, 72, 71, 143, T.TERRACE);
+  fill(76, 72, 111, 143, T.SIDEWALK);
+  fill(116, 72, 143, 143, T.TERRACE);
+  fill(32, 72, 35, 143, T.ROAD);
+  fill(72, 72, 75, 143, T.ROAD);
+  fill(112, 72, 115, 143, T.ROAD);
+  fill(0, 102, 143, 105, T.ROAD);
+  fill(0, 138, 143, 141, T.ROAD);
+  // Westside : immeubles populaires, commerces de proximité et ruelles.
+  row(['tenement2', 'commerce', 'motel', 'maison_quartier'], 0, 94.5, .7);
+  row(['entrepot', 'tenement', 'commerce'], 0, 130.5, 1);
+  // Little Havana : maisons pastel, petits commerces et places plantées.
+  row(['maison_pastel', 'maison_quartier', 'commerce', 'motel'], 37, 94.5, .8);
+  row(['maison_pastel', 'tenement', 'maison_quartier'], 37, 130.5, 1);
+  // Downtown : façades plus denses, hôtel et bâtiments de bureaux.
+  row(['tenement2', 'vice_hotel', 'commerce'], 77, 94.5, .8);
+  row(['entrepot', 'motel', 'tenement'], 77, 130.5, 1);
+  // South Beach : villas, boutiques et résidences Art déco.
+  row(['villa_moderne', 'boutique', 'maison_pastel'], 117, 94.5, .7);
+  row(['villa_luxe', 'maison_quartier'], 117, 130.5, .8);
+  const southProps = [
+    ['palmier2', 8, 84], ['lampadaire_rue', 18, 88], ['banc', 25, 89], ['poubelle', 28, 96],
+    ['palmier_pot', 42, 84], ['arbuste_fleurs', 53, 89], ['fontaine', 64, 88],
+    ['palmier_royal', 83, 84], ['lampadaire_rue', 98, 88], ['neon_miami', 106, 91],
+    ['palmier2', 123, 84], ['lampadaire_rue', 136, 88], ['plantes_tropicales', 129, 116],
+    ['baril2', 8, 119], ['caisses2', 20, 120], ['arbre_mort', 29, 119],
+    ['palmier_pot', 46, 118], ['banc', 57, 120], ['fontaine', 67, 119],
+    ['poubelle', 85, 119], ['palmier2', 96, 119], ['lampadaire_rue', 106, 119],
+    ['palmier_royal', 124, 119], ['arbuste_fleurs', 136, 121]
+  ];
+  for (const [k, x, y] of southProps) put(k, x, y);
 
   // eau : non marchable, sauf ponton
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (at(x, y) === T.WATER) nav.block(x, y); else if (at(x, y) === T.DOCK && x >= 66) nav.blocked[y * W + x] = 0; }
