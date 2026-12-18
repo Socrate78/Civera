@@ -1,0 +1,4 @@
+{$CIVORA_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy civora:8790
+}
