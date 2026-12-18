@@ -258,6 +258,82 @@ residentMeet.addEventListener('click', () => {
 });
 updateProgressUI();
 
+// ---------- Économie locale et boutiques ----------
+// Prototype hors-ligne : argent et inventaire sont sauvegardés sur cet appareil.
+const ECONOMY_KEY = 'civora3d-economy';
+let economy = { cash: 500, inventory: {} };
+try {
+  const stored = JSON.parse(localStorage.getItem(ECONOMY_KEY) || 'null');
+  if (stored && Number.isFinite(stored.cash) && stored.cash >= 0 && stored.inventory && typeof stored.inventory === 'object')
+    economy = { cash: Math.floor(stored.cash), inventory: stored.inventory };
+} catch (e) { /* nouvelle sauvegarde */ }
+const SHOPS = {
+  donsbar: { title: 'The Don’s Bar', counter: { x: 119.9, y: 7.6 }, products: [
+    { id: 'soda', name: 'Soda frais', price: 8, description: 'Une boisson bien fraîche.' },
+    { id: 'coffee', name: 'Café serré', price: 5, description: 'Pour tenir toute la nuit.' },
+    { id: 'snack', name: 'Snack du patron', price: 12, description: 'Une petite pause gourmande.' }
+  ] },
+  pawnshop: { title: 'Pawn Shop', counter: { x: 118.6, y: 26 }, products: [
+    { id: 'watch', name: 'Montre vintage', price: 120, description: 'Une montre de seconde main.' },
+    { id: 'radio', name: 'Radio portable', price: 85, description: 'Un petit poste pour la maison.' }
+  ] },
+  boutique: { title: 'Boutique Vice', counter: { x: 118.6, y: 46.2 }, products: [
+    { id: 'shirt', name: 'T-shirt Vice', price: 65, description: 'Une pièce aux couleurs de Miami.' },
+    { id: 'sunglasses', name: 'Lunettes de soleil', price: 45, description: 'Pour les journées ensoleillées.' },
+    { id: 'cap', name: 'Casquette Miami', price: 35, description: 'Une casquette du quartier.' }
+  ] },
+  hotel: { title: 'Vice Hotel', counter: { x: 118.6, y: 56 }, products: [
+    { id: 'roomnight', name: 'Nuit à l’hôtel', price: 90, description: 'Une nuit de repos (service local).' }
+  ] },
+  miamiclub: { title: 'Miami Club', counter: { x: 118.8, y: 66.6 }, products: [
+    { id: 'clubticket', name: 'Entrée VIP', price: 40, description: 'Un accès à la soirée.' },
+    { id: 'cocktail', name: 'Cocktail sans alcool', price: 14, description: 'Un cocktail fruité.' }
+  ] }
+};
+const shopBtn = document.getElementById('shopbtn');
+const shopPanel = document.getElementById('shoppanel');
+const shopTitle = document.getElementById('shoptitle');
+const shopBalance = document.getElementById('shopbalance');
+const shopProducts = document.getElementById('shopproducts');
+const shopInventory = document.getElementById('shopinventory');
+const shopFeedback = document.getElementById('shopfeedback');
+let nearbyShop = null;
+function saveEconomy() {
+  try { localStorage.setItem(ECONOMY_KEY, JSON.stringify(economy)); } catch (e) { /* stockage indisponible */ }
+  document.getElementById('cashlabel').textContent = 'C$ ' + economy.cash.toLocaleString('fr-FR');
+}
+function renderShop(shop) {
+  shopTitle.textContent = shop.title;
+  shopBalance.textContent = 'Solde : C$ ' + economy.cash.toLocaleString('fr-FR');
+  shopProducts.replaceChildren();
+  for (const product of shop.products) {
+    const row = document.createElement('div'); row.className = 'shopproduct';
+    const info = document.createElement('div');
+    const name = document.createElement('b'); name.textContent = product.name;
+    const desc = document.createElement('small'); desc.textContent = product.description;
+    info.append(name, desc);
+    const buy = document.createElement('button'); buy.type = 'button'; buy.dataset.buy = product.id;
+    buy.textContent = 'C$ ' + product.price; buy.disabled = economy.cash < product.price;
+    row.append(info, buy); shopProducts.append(row);
+  }
+  const owned = Object.entries(economy.inventory).filter(([, count]) => Number.isInteger(count) && count > 0);
+  shopInventory.textContent = owned.length ? 'Dans ton inventaire : ' + owned.map(([id, count]) => id + ' × ' + count).join(' · ') : 'Ton inventaire est vide.';
+}
+function openShop(shop) { renderShop(shop); shopFeedback.textContent = ''; shopPanel.hidden = false; }
+shopBtn.addEventListener('click', () => { if (nearbyShop) openShop(nearbyShop); });
+document.getElementById('shopclose').addEventListener('click', () => { shopPanel.hidden = true; });
+shopProducts.addEventListener('click', e => {
+  const button = e.target.closest('[data-buy]'); if (!button || !nearbyShop || shopPanel.hidden) return;
+  const product = nearbyShop.products.find(p => p.id === button.dataset.buy);
+  if (!product) return;
+  if (economy.cash < product.price) { shopFeedback.textContent = 'Tu n’as pas assez d’argent.'; return; }
+  economy.cash -= product.price;
+  economy.inventory[product.id] = (Number.isInteger(economy.inventory[product.id]) ? economy.inventory[product.id] : 0) + 1;
+  saveEconomy(); renderShop(nearbyShop);
+  shopFeedback.textContent = product.name + ' ajouté à ton inventaire.';
+});
+saveEconomy();
+
 // passants (PNJ, clairement des habitants : pas de faux joueurs)
 const R = (() => { let s = 99; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
 const pick = o => { const k = Object.keys(o); return k[Math.floor(R() * k.length)]; };
@@ -511,6 +587,9 @@ function frame(now) {
   carBtn.textContent = driving ? '🚶 Descendre' : '🚗 Monter';
   nearbyResident = !driving && !inRoom ? npcs.find(n => Math.hypot(n.x - player.x, n.y - player.y) < 2.4) : null;
   talkBtn.hidden = !nearbyResident || !player.name;
+  nearbyShop = !driving && inRoom && SHOPS[inRoom] && Math.hypot(player.x - SHOPS[inRoom].counter.x, player.y - SHOPS[inRoom].counter.y) < 2.8 ? SHOPS[inRoom] : null;
+  shopBtn.hidden = !nearbyShop || !player.name;
+  if (!nearbyShop && !shopPanel.hidden) shopPanel.hidden = true;
   updateRoom();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
   updateRemotes(dt);
