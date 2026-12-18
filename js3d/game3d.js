@@ -1191,7 +1191,7 @@ requestAnimationFrame(frame);
 window.civora3d = { THREE, inter, remotes, get online() { return online; }, player, map, npcs, camera, renderer, scene, zoom, traffic, myCar, enterCar, leaveCar, driveTo };
  + price + '.'; return false; }
     career.cash -= price;
-    wardrobe.push(key);
+    wardrobe = [...wardrobe, key];
     try { localStorage.setItem(WARDROBE_KEY, JSON.stringify(wardrobe)); } catch (e) { /* stockage indisponible */ }
     saveCareer();
     document.getElementById('crnote').textContent = 'Tenue débloquée ! Elle est maintenant dans ton vestiaire.';
