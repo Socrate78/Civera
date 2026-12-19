@@ -190,7 +190,13 @@ class Avatar {
       else if (this.modular) this.setPose('face' + (1 + Math.floor(this.dist / (this.run ? .36 : .3)) % 4));   // 4 cadres de face
       else { const ph = Math.floor(this.dist / (this.run ? .5 : .42)) % 2; this.setPose(this.run ? (ph ? 'run' : 'walk') : (ph ? 'walk' : 'normal')); }
     } else if (this.action) {
-      if (this.action === 'gym_bench' || this.action === 'gym_lift') {
+      if(this.action==='gym_cardio'){
+        this.setPose(this.modular?'face'+(1+Math.floor(this.t*9)%4):(Math.floor(this.t*9)%2?'run':'walk'));
+        lift=Math.abs(Math.sin(this.t*14))*.055;
+      } else if(this.action==='gym_squat'){
+        this.setPose('normal');
+        lift=-.22*(1-Math.cos(this.t*Math.PI*2/1.6))*.5;
+      } else if (this.action === 'gym_bench' || this.action === 'gym_lift') {
         const phase = Math.floor((this.t % 1.6) / .4);
         this.setPose(this.action + phase);
         // Mouvement du corps sans remplacer les planches PNG originales.
@@ -641,6 +647,17 @@ gymTiming.id = 'gymtiming'; gymTiming.style.cssText = 'height:8px;border-radius:
 gymTiming.innerHTML = '<div id="gymtimingfill" style="height:100%;width:0;background:#e58aa1;transition:width .08s linear"></div>';
 gymHint.insertAdjacentElement('afterend', gymTiming);
 let gymMode = null, gymReps = 0, gymCue = 0, gymLastCue = -1;
+const gymStations = [
+  {mode:'bench',x:181.5,y:92.5,label:'Développé couché'},
+  {mode:'lift',x:179.5,y:94.5,label:'Haltères'},
+  {mode:'lift',x:183.5,y:94.5,label:'Haltères'},
+  {mode:'lift',x:186.5,y:93.5,label:'Haltères'},
+  {mode:'cardio',x:179.5,y:90.5,label:'Tapis de course'},
+  {mode:'cardio',x:181.5,y:90.5,label:'Tapis de course'},
+  {mode:'squat',x:184.5,y:91.5,label:'Squats'},
+  {mode:'squat',x:186.5,y:91.5,label:'Squats'}
+];
+const nearestGymStation = () => gymStations.reduce((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)<=Math.hypot(player.x-b.x,player.y-b.y)?a:b);
 const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Vie max '+fitness.health+'/120 · Répétitions '+fitness.reps;
 function gymStop() {
   gymMode = null; player.action = null; player.setPose('normal'); player.mesh.position.set(0,0,0); if(player.gymWeights) player.gymWeights.visible=false;
@@ -651,13 +668,13 @@ function gymStop() {
 gymUI.querySelector('#gymstop').onclick = gymStop;
 function gymPressRep() {
   if (!gymMode) {
-    const dBench = Math.hypot(player.x - 181, player.y - 92.2), dLift = Math.hypot(player.x - 179, player.y - 94.2);
-    gymMode = dBench <= dLift ? 'bench' : 'lift'; gymReps = 0; gymCue = performance.now(); gymLastCue = -1;
-    const target = gymMode === 'bench' ? { x:181.5, y:92.5 } : { x:179.5, y:94.5 };
-    player.x = target.x; player.y = target.y; player.path = []; player.back = false; player.action = gymMode === 'bench' ? 'gym_bench' : 'gym_lift';
+    const target = nearestGymStation();
+    if(inRoom!=='gym'||Math.hypot(player.x-target.x,player.y-target.y)>3.2)return;
+    gymMode=target.mode; gymReps=0; gymCue=performance.now(); gymLastCue=-1;
+    player.x = target.x; player.y = target.y; player.path = []; player.back = false; player.action = 'gym_'+gymMode;
     player.t = 0; player.place(); sendT = 99;
     gymPress.textContent = 'APPUYER · ESPACE'; gymTiming.style.display = 'block';
-    gymHint.textContent = gymMode === 'bench' ? 'Développé couché : appuie quand la barre est en haut !' : 'Haltères : appuie quand les poids sont en haut !';
+    gymHint.textContent = target.label+' : appuie au bon moment !';
     gymStats.textContent = 'Répétitions : 0/5 · Série 1'; return;
   }
   const elapsed = ((performance.now() - gymCue) % 1600) / 1600;
@@ -670,8 +687,8 @@ function gymPressRep() {
     gymHint.textContent = 'Bien joué ! Répétition '+gymReps+'/5';
     gymStats.textContent = 'Répétitions : '+(gymReps%5 || 5)+'/5 · Série '+(Math.floor(gymReps/5)+1);
     if (fitness.reps % 5 === 0) {
-      if (fitness.strength < 20) fitness.strength++;
-      if (fitness.reps % 10 === 0 && fitness.endurance < 20) fitness.endurance++;
+      if (gymMode !== 'cardio' && fitness.strength < 20) fitness.strength++;
+      if ((gymMode === 'cardio' || fitness.reps % 10 === 0) && fitness.endurance < 20) fitness.endurance++;
       if (fitness.reps % 15 === 0 && fitness.health < 120) { fitness.health++; player.gear.hp++; refreshGear(); }
       player.setLook({ ...player.look, mass:Math.max(0,player.look.mass-1), physique: physiqueFor(fitness.strength) });
       save(); gymStats.textContent = gymStatsText();
@@ -692,10 +709,10 @@ function updateGymInteraction() {
     gymTiming.querySelector('#gymtimingfill').style.width = phase + '%';
     return;
   }
-  const dBench = Math.hypot(player.x - 181, player.y - 92.2), dLift = Math.hypot(player.x - 179, player.y - 94.2);
-  if (Math.min(dBench,dLift) < 3.2) {
+  const station=nearestGymStation();
+  if (Math.hypot(player.x-station.x,player.y-station.y)<3.2) {
     gymUI.style.display = 'block'; gymPress.textContent = 'Commencer la séance'; gymTiming.style.display = 'none';
-    gymHint.textContent = dBench <= dLift ? 'Développé couché · approche-toi du banc.' : 'Haltères · approche-toi des poids.';
+    gymHint.textContent = station.label+' · commence ta séance.';
     gymStats.textContent = gymStatsText();
   } else gymUI.style.display = 'none';
 }
