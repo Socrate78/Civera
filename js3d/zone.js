@@ -227,6 +227,31 @@ export function buildZone(kit) {
     const pool = z>=480 && x>=360 ? port : z<160 || z>=480 ? gardens : x<360 ? brick : centre;
     const park = roll(9)===0 && !(x===148 && z===106);
     if(park || pool===gardens) fill(x+2,z+2,right-3,bottom-3,park?T.GRASS:T.TERRACE);
+    // Espaces publics variés : chaque îlot garde des accès depuis les rues.
+    const variant=(i*17+j*31)%11;
+    if(!park && x>=188 && bottom-z>=30 && variant===0){
+      fill(x+3,z+3,right-4,bottom-4,T.GRASS);
+      fill(x+3,z+15,right-4,z+17,T.PATH);
+      fill(x+15,z+3,x+17,bottom-4,T.PATH);
+      for(const [dx,dz] of [[6,7],[25,7],[6,24],[25,24]]) put('palmier_royal',x+dx,z+dz);
+      put('fontaine',x+20,z+12);put('banc',x+9,z+14);put('banc',x+24,z+20);
+      continue;
+    }
+    if(!park && x>=188 && bottom-z>=30 && variant===1){
+      fill(x+3,z+3,right-4,bottom-4,T.LOT);
+      row(['commerce','boutique','maison_pastel'],x+2,z+10,2,right-2);
+      for(const dx of [6,14,22,28]) put('lampadaire_rue',x+dx,z+20);
+      put('pickup',x+8,z+25);put('berline_noire',x+17,z+25);put('palmier_pot',x+27,z+12);
+      continue;
+    }
+    if(!park && x>=188 && bottom-z>=30 && variant===2 && pool===gardens){
+      fill(x+3,z+3,right-4,bottom-4,T.GRASS);
+      row(['villa_moderne','villa_deco'],x+2,z+12,4,right-2);
+      fill(x+3,z+17,right-4,bottom-4,T.TERRACE);
+      put('bassin',x+14,z+24);put('parasol',x+21,z+23);put('transat2',x+24,z+25);
+      put('palmier_double',x+6,z+25);put('arbuste_fleurs',x+28,z+18);
+      continue;
+    }
     if(park){
       for(let k=x+6;k<right-3;k+=7) put(roll(2)?'palmier_royal':'arbre_grille',k,bottom-7);
       put('fontaine',x+14,z+10);
