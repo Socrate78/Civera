@@ -3,14 +3,14 @@ import {act,guns,loadout,lineClear} from './duel.js?v=41';
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
-import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=47';
-import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=47';
+import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=48';
+import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=48';
 import { openCreator } from './creator.js?v=42';
 import { NavGrid } from '../js/core/pathfinding.js?v=47';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
-import { buildInteriors } from './interiors.js?v=47';
-import { ROOMS, roomAt } from './rooms-data.js?v=41';
+import { buildInteriors } from './interiors.js?v=48';
+import { ROOMS, roomAt, GYM_STATIONS } from './rooms-data.js?v=48';
 import { cleanAvatar } from './looks.js?v=42';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
 
@@ -99,7 +99,7 @@ function medicalSign(){
 }
 medicalSign();
 const outdoor = scene.children.slice();
-const inter = await buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U);
+const inter = await buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U, kit);
 
 // ---------- Personnages ----------
 const SPEED = 2.4, STEP = 0.24;   // cases par seconde, distance par image de marche
@@ -647,16 +647,7 @@ gymTiming.id = 'gymtiming'; gymTiming.style.cssText = 'height:8px;border-radius:
 gymTiming.innerHTML = '<div id="gymtimingfill" style="height:100%;width:0;background:#e58aa1;transition:width .08s linear"></div>';
 gymHint.insertAdjacentElement('afterend', gymTiming);
 let gymMode = null, gymReps = 0, gymCue = 0, gymLastCue = -1;
-const gymStations = [
-  {mode:'bench',x:181.5,y:92.5,label:'Développé couché'},
-  {mode:'lift',x:179.5,y:94.5,label:'Haltères'},
-  {mode:'lift',x:183.5,y:94.5,label:'Haltères'},
-  {mode:'lift',x:186.5,y:93.5,label:'Haltères'},
-  {mode:'cardio',x:179.5,y:90.5,label:'Tapis de course'},
-  {mode:'cardio',x:181.5,y:90.5,label:'Tapis de course'},
-  {mode:'squat',x:184.5,y:91.5,label:'Squats'},
-  {mode:'squat',x:186.5,y:91.5,label:'Squats'}
-];
+const gymStations = GYM_STATIONS;
 const nearestGymStation = () => gymStations.reduce((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)<=Math.hypot(player.x-b.x,player.y-b.y)?a:b);
 const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Vie max '+fitness.health+'/120 · Répétitions '+fitness.reps;
 function gymStop() {
@@ -683,7 +674,7 @@ function gymPressRep() {
   if (cycle === gymLastCue) { gymHint.textContent = 'Une seule tentative par répétition. Attends le prochain mouvement.'; return; }
   gymLastCue = cycle;
   if (elapsed >= .40 && elapsed <= .78) {
-    if(online && net) net.send({t:"rep"});
+    if(online && net) { sendT=99; netTick(0); net.send({t:"rep"}); }
     gymReps++; fitness.reps = Math.min(1000000, (fitness.reps || 0) + 1);
     gymHint.textContent = 'Bien joué ! Répétition '+gymReps+'/5';
     gymStats.textContent = 'Répétitions : '+(gymReps%5 || 5)+'/5 · Série '+(Math.floor((gymReps-1)/5)+1);
@@ -765,7 +756,7 @@ const mm = document.getElementById('mm'), mmx = mm.getContext('2d');
 const mmBase = document.createElement('canvas'); mmBase.width = W; mmBase.height = H;
 {
   const x = mmBase.getContext('2d'), img = x.createImageData(W, H);
-  const C = { [T.WATER]: [40, 110, 160], [T.SHALLOW]: [90, 200, 210], [T.SAND]: [235, 212, 156], [T.GRASS]: [80, 150, 72], [T.ROAD]: [60, 62, 70], [T.BRIDGE]: [80, 82, 90], [T.LOT]: [150, 140, 170], [T.DOCK]: [150, 105, 66], [T.POOL]: [70, 195, 234], [T.TERRACE]: [240, 226, 205], [T.DECK]: [185, 130, 82], [T.SIDEWALK]: [110, 112, 120] };
+  const C = { [T.WATER]: [40, 110, 160], [T.SHALLOW]: [90, 200, 210], [T.SAND]: [235, 212, 156], [T.GRASS]: [80, 150, 72], [T.GREEN]: [79, 163, 71], [T.ROAD]: [60, 62, 70], [T.BRIDGE]: [80, 82, 90], [T.LOT]: [150, 140, 170], [T.DOCK]: [150, 105, 66], [T.POOL]: [70, 195, 234], [T.TERRACE]: [240, 226, 205], [T.DECK]: [185, 130, 82], [T.SIDEWALK]: [110, 112, 120] };
   for (let i = 0; i < W * H; i++) { const c = C[map.ground[i]] || [200, 192, 180]; img.data.set([...c, 255], i * 4); }
   x.putImageData(img, 0, 0);
 }

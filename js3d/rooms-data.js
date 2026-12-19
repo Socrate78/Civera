@@ -10,6 +10,9 @@ export const ROOMS = {
   vice_hotel: { name: 'Vice Hotel · Réception', ox: 176, oz: 64, w: 14, d: 12, door: { x: 40, y: 27 }, exit: { x: 177, y: 64 } },
   motel: { name: 'Sunset Motel · Réception', ox: 160, oz: 88, w: 14, d: 12, door: { x: 28, y: 13 }, exit: { x: 161, y: 88 } },
   hospital: { name: 'Hôpital · Vice Medical', ox: 200, oz: 4, w: 12, d: 10, door: { x: 53, y: 94 }, exit: { x: 201, y: 4 } },
+  catalog_police: { name: 'Commissariat · Accueil', ox: 686, oz: 20, w: 12, d: 10, door: { x: 42, y: 156 }, exit: { x: 687, y: 20 } },
+  catalog_garage: { name: 'Garage · Atelier automobile', ox: 686, oz: 40, w: 14, d: 12, door: { x: 81, y: 156 }, exit: { x: 687, y: 40 } },
+  catalog_diner: { name: 'Burger Diner · Restaurant', ox: 686, oz: 60, w: 12, d: 10, door: { x: 91, y: 171 }, exit: { x: 687, y: 60 } },
   gym: { name: 'Vice Fitness · Salle de sport', ox: 176, oz: 88, w: 14, d: 12, door: { x: 151, y: 114 }, exit: { x: 177, y: 88 } }
 };
 export const ROOM_MIN_X = 160;
@@ -17,3 +20,14 @@ export function roomAt(x, y) {
   for (const [id, r] of Object.entries(ROOMS)) if (x >= r.ox && x < r.ox + r.w && y >= r.oz && y < r.oz + r.d) return id;
   return null;
 }
+
+export const GYM_STATIONS = [
+  {mode:'bench',x:181.5,y:92.5,label:'Développé couché'},
+  {mode:'lift',x:179.5,y:94.5,label:'Haltères'},
+  {mode:'lift',x:183.5,y:94.5,label:'Haltères'},
+  {mode:'lift',x:186.5,y:93.5,label:'Haltères'},
+  {mode:'cardio',x:179.5,y:90.5,label:'Tapis de course'},
+  {mode:'cardio',x:181.5,y:90.5,label:'Tapis de course'},
+  {mode:'squat',x:184.5,y:91.5,label:'Squats'},
+  {mode:'squat',x:186.5,y:91.5,label:'Squats'}
+];

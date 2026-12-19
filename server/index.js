@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { ROOMS, roomAt } from '../js3d/rooms-data.js';
+import { ROOMS, roomAt, GYM_STATIONS } from '../js3d/rooms-data.js';
 import { cleanAvatar } from '../js3d/looks.js';
 import { SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES, DEFAULT_LOOK } from '../js3d/habbo.js';
 
@@ -63,7 +63,7 @@ function cleanLook(l) {
   return out;
 }
 const MAP = 700, CAR_TYPES = ['citadine', 'berline', 'suv', 'sport', 'taxi', 'cabrio4', 'berline4'];
-const POSES = ['normal', 'salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat', 'blesse', 'gym_bench', 'gym_lift'];
+const POSES = ['normal', 'salut', 'danse', 'chaise', 'terre', 'accroupi', 'saut', 'combat', 'blesse', 'gym_bench', 'gym_lift', 'gym_cardio', 'gym_squat'];
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
 function cleanPath(p) {
   if (!Array.isArray(p)) return [];
@@ -152,13 +152,14 @@ function handle(ws, conn, m) {
       }
       send(ws,{t:'wallet',cash:p.cash}); break;
     case 'rep': {
-      if(p.room!=='gym' || now-(p.lastRep||0)<1000 ||
-        Math.min(Math.hypot(p.x-181.5,p.y-92.5),Math.hypot(p.x-179.5,p.y-94.5))>1) return;
+      if(p.room!=='gym' || now-(p.lastRep||0)<1000 || !p.gear.hp) return;
+      const station=GYM_STATIONS.find(s=>Math.hypot(p.x-s.x,p.y-s.y)<.8 && p.pose==='gym_'+s.mode);
+      if(!station) return;
       p.lastRep=now;
       const f=p.fitness;
-      f.reps++;
-      if(!(f.reps%5)) f.strength=Math.min(20,f.strength+1);
-      if(!(f.reps%10)) f.endurance=Math.min(20,f.endurance+1);
+      f.reps=Math.min(1000000,f.reps+1);
+      if(!(f.reps%5) && station.mode!=='cardio') f.strength=Math.min(20,f.strength+1);
+      if(!(f.reps%5) && (station.mode==='cardio' || !(f.reps%10))) f.endurance=Math.min(20,f.endurance+1);
       if(!(f.reps%15) && f.health<120) { f.health++; p.gear.hp++; }
       send(ws,{t:'fitness',fitness:f,gear:p.gear});
       persist(p);

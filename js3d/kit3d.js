@@ -3,7 +3,7 @@
 // - Objets : panneau face à la caméra, posé sur sa pointe avant.
 // - Ambiance : teinte nuit bleutée côté Mafia, lumière chaude côté Miami (dégradé au boulevard).
 import * as THREE from 'three';
-import { W, H, T, MAFIA_X } from './zone.js?v=47';
+import { W, H, T, MAFIA_X } from './zone.js?v=48';
 
 export const shared = {
   uPlayer: { value: new THREE.Vector3() }, uRadius: { value: 2.4 },
@@ -115,9 +115,22 @@ export function buildKitScene(scene, zone, kit, CAM_Q, SCR_R, SCR_U) {
 const solCache = new Map();
 function solTex(key) {
   if (solCache.has(key)) return solCache.get(key);
-  const t = loader.load('assets/sols/' + key + '.png?v=1');
+  let t;
+  if (key==='herbe_pixel') {
+    // Palette verte issue du sol pixel art historique, sans filtre photoréaliste.
+    const c=document.createElement('canvas'); c.width=c.height=64;
+    const q=c.getContext('2d'); q.fillStyle='#68b558'; q.fillRect(0,0,64,64);
+    let s=193;
+    for(let i=0;i<320;i++){
+      s=(Math.imul(s,1664525)+1013904223)>>>0; const x=s&63,y=(s>>>8)&63;
+      q.fillStyle=['#559f47','#7cc96a','#60aa50','#72be60'][(s>>>16)&3];
+      q.fillRect(x,y,1+(s>>>26&1),2+(s>>>27&1));
+    }
+    t=new THREE.CanvasTexture(c);
+    t.magFilter=THREE.NearestFilter; t.minFilter=THREE.NearestMipmapNearestFilter;
+  } else t = loader.load('assets/sols/' + key + '.png?v=1');
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
+  if(key!=='herbe_pixel') t.minFilter = THREE.LinearMipmapLinearFilter;
   solCache.set(key, t); return t;
 }
 export function groundMaterial(map) {
@@ -180,6 +193,7 @@ export function buildGround(scene, zone) {
     else if (t === T.DOCK) add('quai', x, z, 2, false);
     else if (t === T.POOL) add('piscine_eau', x, z, 3, false);
     else if (t === T.GRASS) add('paves_deco', x, z, 3, false);
+    else if (t === T.GREEN) add('herbe_pixel', x, z, 3, false);
     else if (t === T.DECK) add(x >= 66 ? 'bois_use' : 'ponton', x, z, 2, true);
     else if (t === T.SAND) { const v = hash(Math.floor(x / 3), Math.floor(z / 3)) % 7; add(v === 0 ? 'sable_coquillages' : v === 1 ? 'sable_pas' : 'sable', x, z, 3, false); }
     else if (t === T.SHALLOW) add('rivage', x, z, 2, false, 66, 0);

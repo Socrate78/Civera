@@ -6,7 +6,7 @@ import { NavGrid } from '../js/core/pathfinding.js?v=47';
 export const W = 700, H = 700;
 // Échelle de la grande carte CIVORA : 700 × 700 cases de 10 m = 7 × 7 km (49 km²).
 export const GRID_METERS = 10, MAP_WIDTH_METERS = W * GRID_METERS, MAP_HEIGHT_METERS = H * GRID_METERS;
-export const T = { SIDEWALK: 0, ROAD: 1, SAND: 2, WATER: 3, GRASS: 4, DOCK: 5, PATH: 6, SHALLOW: 7, LOT: 8, BRIDGE: 9, PLAZA: 10, POOL: 11, TERRACE: 12, DECK: 13 };
+export const T = { SIDEWALK: 0, ROAD: 1, SAND: 2, WATER: 3, GRASS: 4, DOCK: 5, PATH: 6, SHALLOW: 7, LOT: 8, BRIDGE: 9, PLAZA: 10, POOL: 11, TERRACE: 12, DECK: 13, GREEN: 14 };
 export const MAFIA_X = 32;          // à l'ouest : quartier mafia
 
 // Échelle de chaque élément (pixels de la planche par case), réglée sur les scènes de référence :
@@ -36,6 +36,13 @@ export const FLAT = new Set(['piscine', 'bassin', 'plaque_egout', 'ponton']);
 export const WALKABLE = new Set(['plaque_egout', 'ponton', 'neon_miami', 'lampadaire_borne', 'reverbere_double', 'buissons', 'arbuste_fleurs']);
 
 export function districtAt(x, y) {
+  if (y >= 182 && y < 218 && x < 184) {
+    if (x < 32) return 'Marché de Westside';
+    if (x < 72) return 'Jardin de Little Havana';
+    if (x < 112) return 'Ateliers du Sud';
+    if (x < 144) return 'Palms Resort';
+    return 'Place des Arts';
+  }
   if (x >= 668) return x >= 685 ? 'Océan Atlantique' : 'Promenade Atlantique';
   if (x >= 308 && x < 344 && y >= 142) return 'Les berges de Rivière Sol';
   if (x >= 144) {
@@ -268,6 +275,73 @@ export function buildZone(kit) {
   const brick = ['tenement2','commerce','maison_quartier','billards','tenement','entrepot','catalog_brick','catalog_diner','catalog_pawn'];
   const port = ['entrepot','commerce','motel','porte_garage','tenement','catalog_garage','catalog_police'];
   const centre = ['vice_hotel','boutique','tenement2','maison_pastel','commerce','catalog_hotel','catalog_club','catalog_bar'];
+  // Chaque composition laisse un axe piéton continu du sud au nord.
+  // Les objets, bâtiments et végétaux restent ceux du kit pixel art original.
+  const themes = ['market','garden','workshop','resort','arts','grove','plaza','parking'];
+  function themedBlock(kind,x,z,right,bottom,label) {
+    const mid=Math.floor((x+right)/2), end=right-2;
+    const rect=(a,b,c,d,t)=>fill(x+a,z+b,Math.min(x+c,end),Math.min(z+d,bottom-2),t);
+    const props=entries=>{for(const [key,a,b] of entries) put(key,x+a,z+b);};
+    const buildings=(keys,xx,yy,gap=2)=>row(keys,x+xx,z+yy,gap,mid-2);
+    rect(2,2,right-x-3,bottom-z-3,T.TERRACE);
+    switch(kind) {
+      case 'market':
+        rect(2,15,right-x-3,29,T.PLAZA);
+        buildings(['commerce','maison_pastel'],2,11,1);
+        props([['table_terrasse',6,18],['parasol',9,20],['table_terrasse',12,25],['palmier_pot',6,28],['banc',10,30],
+          ['table_terrasse',23,18],['parasol',25,20],['stand_surf',28,13],['glaciere',25,27],['arbuste_fleurs',27,30]]);
+        break;
+      case 'garden':
+        rect(2,2,right-x-3,33,T.GREEN);
+        rect(2,16,right-x-3,18,T.PATH);
+        props([['chene',7,8],['marronnier',11,11],['palmier_double',25,8],['fontaine',8,14],['banc',8,20],
+          ['arbuste_fleurs',11,26],['palmier_royal',28,25],['table_terrasse',25,27],['banc',25,16],['chene',7,32],['bananier',28,32]]);
+        break;
+      case 'workshop':
+        rect(2,2,right-x-3,33,T.LOT);
+        buildings(['entrepot'],2,13);
+        props([['pneus',7,16],['caisses2',10,18],['pickup',9,25],['baril2',6,29],['porte_garage',27,11],
+          ['conteneur',27,18],['benne',26,22],['fourgon_blinde',25,29],['lampadaire_rue',10,30]]);
+        break;
+      case 'resort':
+        rect(2,2,right-x-3,33,T.GREEN);
+        buildings(['villa_moderne'],2,12);
+        rect(2,16,12,30,T.TERRACE); rect(20,5,30,30,T.TERRACE);
+        props([['bassin',12,24],['transat2',8,16],['parasol',6,20],['palmier_double',7,30],['cabana',26,13],
+          ['table_terrasse',25,18],['parasol',28,21],['transat2',24,26],['palmier_royal',28,31]]);
+        break;
+      case 'arts':
+        rect(2,2,right-x-3,33,T.PLAZA);
+        buildings(['boutique','commerce'],2,10,1);
+        props([['dj_booth',9,19],['neon_miami',8,15],['table_terrasse',10,25],['banc',6,29],
+          ['fontaine',26,16],['plantes_tropicales',24,20],['banc',26,24],['palmier_pot',28,30],['lampadaire_rue',5,31]]);
+        break;
+      case 'grove':
+        rect(1,1,right-x-2,33,T.GREEN);
+        rect(2,13,right-x-3,15,T.PATH);rect(2,25,right-x-3,27,T.PATH);
+        props([['chene',8,7],['marronnier',10,11],['bouleau',7,23],['arbuste_fleurs',11,20],['banc',9,28],
+          ['palmier_royal',25,8],['bananier',26,12],['bambou',25,21],['palmier_double',26,31],['banc',23,24]]);
+        break;
+      case 'plaza':
+        rect(2,2,right-x-3,33,T.PLAZA);
+        buildings(['boutique','commerce'],2,10,1);
+        props([['fontaine',10,20],['banc',7,23],['palmier_royal',10,30],['palmier_royal',25,12],
+          ['table_terrasse',25,20],['parasol',28,21],['arbuste_fleurs',26,28],['lampadaire_rue',6,31]]);
+        break;
+      case 'parking':
+        rect(2,2,right-x-3,33,T.LOT);
+        buildings(['motel','commerce'],2,10,1);
+        props([['berline_noire',8,17],['pickup',9,24],['sport_blanche',10,30],['van_surf',25,17],
+          ['limousine',26,24],['lampadaire_rue',27,29],['palmier_pot',5,31]]);
+        break;
+    }
+    // Ne jamais superposer un décor à l'allée centrale : les compositions la contournent.
+    fill(mid-1,z+1,mid+1,bottom-1,T.PATH);
+    const door={x:mid,y:bottom-3};
+    if(label && !nav.isStaticBlocked(door.x,door.y)) landmarks.push({name:label,door});
+    themed.push({kind,x,z,right,bottom,door});
+  }
+  const themed=[];
   const bounds = [-4,...avenues,W], lanes = [0,40,80,...streets,H];
   for(let i=1;i<bounds.length;i++) for(let j=1;j<lanes.length;j++){
     const x=bounds[i-1]+4, right=bounds[i], z=lanes[j-1]+4, bottom=lanes[j];
@@ -289,6 +363,21 @@ export function buildZone(kit) {
       put('lampadaire_rue',x+2,z+15);
       put('palmier_pot',right-3,z+19);
       put('banc',x+5,bottom-4);
+      continue;
+    }
+    const flagship = z===182 ? {
+      0:['market','Marché de Westside'],
+      36:['garden','Jardin de Little Havana'],
+      76:['workshop','Ateliers du Sud'],
+      116:['resort','Palms Resort'],
+      148:['arts','Place des Arts'],
+      188:['grove','Bois des Palmiers']
+    }[x] : null;
+    const themeHash=((i*73856093)^(j*19349663))>>>0;
+    if(bottom-z>=34 && (flagship ? right-x>=28 : right-x>=30 && z>=222 && themeHash%5<2)) {
+      const pool=z>=480&&x>=360?['workshop','parking','plaza']:z>=480?['grove','garden','resort']:x<360?['market','garden','arts']:['plaza','parking','resort','arts'];
+      const [kind,label]=flagship||[pool[(themeHash>>>4)%pool.length],null];
+      themedBlock(kind,x,z,right,bottom,label);
       continue;
     }
     const pool = z>=480 && x>=360 ? port : z<160 || z>=480 ? gardens : x<360 ? brick : centre;
@@ -359,6 +448,6 @@ export function buildZone(kit) {
 
   const lamps = objects.filter(o => o.key === 'lampadaire_borne' || o.key === 'reverbere_double' || o.key === 'lampadaire_rue').map(o => ({ x: o.fx - .4, y: o.fz - .4, key: o.key }));
   const spawn = { x: 42, y: 39 };
-  return { W, H, ground: g, at, roadX, roadZ, nav, objects, lamps, spawn, landmarks, palms: [], props: [], buildings: [] };
+  return { W, H, ground: g, at, roadX, roadZ, nav, objects, lamps, spawn, landmarks, themed, palms: [], props: [], buildings: [] };
 }
 
