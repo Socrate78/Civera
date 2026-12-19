@@ -18,8 +18,8 @@ export function cleanAvatar(l) {
   if (out.gender === 'f') out.beard = 'aucune';
   if (out.gender === 'm' && out.bottom === 'jupe') out.bottom = 'jean';
   // Compatibilité avec les anciens profils CIVORA.
-  out.tenue = l.tenue && TENUES[l.tenue] ? l.tenue : 'classique';
-  out.coupe = l.coupe && COUPES[l.coupe] ? l.coupe : 'chauve';
+  out.tenue = out.gender === 'm' && Object.hasOwn(TENUES,l.tenue) ? l.tenue : 'classique';
+  out.coupe = Object.hasOwn(COUPES,l.coupe) ? l.coupe : 'chauve';
   if (l.tenue === 'bomber') { out.top = 'hoodie'; out.topColor = 'noir'; }
   if (l.tenue === 'cuir') { out.top = 'veste'; out.topColor = 'noir'; }
   if (l.tenue === 'torse') { out.top = 'debardeur'; out.topColor = 'beige'; }
