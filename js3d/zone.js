@@ -281,11 +281,22 @@ export function buildZone(kit) {
   fill(103,29,127,31,T.PATH);
   fill(117,11,120,44,T.PATH);
   row(['villa_deco','bungalow'],96,22,2,115);
-  row(['villa_moderne'],122,24,2,133);
+  row(['bungalow'],121,23,2,133);
   put('bassin',110,35);put('transat2',105,37);put('parasol',104,32);
   put('bar_tiki2',129,34);put('table_terrasse',127,38);put('cabana',109,42);
   for(const [x,z] of [[100,27],[106,15],[128,23],[98,34],[125,43],[111,44]])put('palmier_royal',x,z);
   put('banc',124,30);put('lampadaire_rue',116,36);put('stand_surf',123,41);
+  // Deux belvédères décalés, reliés au chemin central par une jetée.
+  fill(83,28,102,30,T.DECK);
+  fill(80,25,87,33,T.DECK);
+  fill(82,34,84,38,T.DECK);
+  put('banc',86,27);put('lampadaire_rue',81,32);
+  put('lampadaire_rue',91,29);put('banc',87,33);
+  fill(130,29,141,31,T.DECK);
+  fill(137,26,142,36,T.DECK);
+  put('banc',140,28);put('lampadaire_rue',142,35);
+  landmarks.push({name:'Coraux · Jetée du couchant',door:{x:83,y:37}},
+    {name:'Coraux · Belvédère est',door:{x:140,y:32}});
   landmarks.push({name:'Île des Coraux · Resort',door:{x:118,y:43}});
   row(['commerce'],148,114);
   put('neon_miami',151,116,{force:true});

@@ -21,6 +21,9 @@ export const ROOMS = {
   catalog_motel: { name:'Miami Motel · Chambre',ox:686,oz:180,w:12,d:10,door:{x:152,y:156},exit:{x:687,y:180} },
   catalog_villa: { name:'Villa côtière · Salon',ox:686,oz:200,w:14,d:12,door:{x:164,y:171},exit:{x:687,y:200} },
   miami_rooftop: { name:'Miami Club · Rooftop',parent:'miami_club',openAir:true,ox:686,oz:220,w:14,d:12,door:{x:168,y:67},exit:{x:687,y:220} },
+  coral_suite: {name:'Coraux · Villa Art déco',ox:686,oz:240,w:14,d:12,door:{x:102,y:23},exit:{x:687,y:240}},
+  coral_bungalow: {name:'Coraux · Bungalow du lagon',ox:686,oz:260,w:10,d:8,door:{x:124,y:24},exit:{x:687,y:260}},
+  coral_tiki: {name:'Coraux · Terrasse Tiki',openAir:true,ox:686,oz:280,w:12,d:10,door:{x:127,y:35},exit:{x:687,y:280}},
   gym: { name: 'Vice Fitness · Salle de sport', ox: 176, oz: 88, w: 14, d: 12, door: { x: 151, y: 114 }, exit: { x: 177, y: 88 } }
 };
 export const ROOM_MIN_X = 160;
