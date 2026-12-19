@@ -131,6 +131,12 @@ const MOD_FRAME = { normal: 'debout', face1: 'f1', face2: 'f2', face3: 'f3', fac
 export const POSES = { salut: 'Saluer', danse: 'Danser', chaise: 'S’asseoir', terre: 'Assis par terre', accroupi: 'Accroupi', saut: 'Sauter', combat: 'Combat', blesse: 'Blessé' };
 const FACE_LEFT = new Set(['normal', 'salut', 'terre', 'danse']);
 const unitPlane = new THREE.PlaneGeometry(1, 1); unitPlane.translate(0, .5, 0);
+const sheetPlanes=Array.from({length:10},(_,i)=>{
+  const geometry=unitPlane.clone(), uv=geometry.attributes.uv;
+  for(let n=0;n<uv.count;n++)uv.setX(n,(uv.getX(n)+i)/10);
+  uv.needsUpdate=true;
+  return geometry;
+});
 
 class Avatar {
   constructor(look, x, y, name) {
@@ -160,16 +166,17 @@ class Avatar {
       const token=id+':'+i+':'+sign;
       if(this.pose===token)return;
       this.pose=token;
-      const cacheKey='sheet:'+id+':'+i;
+      // Le ShaderMaterial échantillonne directement vUv : repeat/offset d'une
+      // Texture ne sont pas appliqués automatiquement. Une géométrie UV par pose
+      // évite de comprimer les dix sprites dans un seul personnage.
+      const cacheKey='sheet:'+id;
       if(!texCache[cacheKey]){
-        const sheet=texCache[id] ||= texLoader.load('assets/styles/'+id+'.webp',()=> {
-          for(let j=0;j<10;j++){const f=texCache['sheet:'+id+':'+j];if(f)f.needsUpdate=true;}
-        });
-        const frame=sheet.clone();frame.colorSpace=THREE.SRGBColorSpace;
-        frame.magFilter=frame.minFilter=THREE.NearestFilter;frame.generateMipmaps=false;
-        frame.repeat.set(.1,1);frame.offset.set(i/10,0);if(sheet.image)frame.needsUpdate=true;
-        texCache[cacheKey]=frame;
+        const sheet=texLoader.load('assets/styles/'+id+'.webp');
+        sheet.colorSpace=THREE.SRGBColorSpace;
+        sheet.magFilter=sheet.minFilter=THREE.NearestFilter;sheet.generateMipmaps=false;
+        texCache[cacheKey]=sheet;
       }
+      this.mesh.geometry=sheetPlanes[i];
       this.mesh.material.uniforms.map.value=texCache[cacheKey];
       this.mesh.scale.set(sign*90/76,130/76,1);return;
     }
@@ -183,6 +190,7 @@ class Avatar {
     }
     if (this.pose === key + flip) return;
     this.pose = key + flip;
+    this.mesh.geometry=unitPlane;
     const [w, h, ppu] = CHARS[key];
     this.mesh.material.uniforms.map.value = charTex[key];
     this.mesh.scale.set((flip ? -1 : 1) * w / ppu, h / ppu, 1);
@@ -865,7 +873,7 @@ for (const o of map.objects) if (catalogNames[o.key]) {
 for(const place of map.landmarks || []) if(walkable(place.door.x,place.door.y)) destinations[place.name]=place;
 for(const [id,h] of Object.entries(properties)){
  const lobby=destinations[h.parent];
- destinations[h.parent]={...lobby,name:lobby.name+' · '+(h.price?h.name.split(' · ')[1]+' '+h.price+' $':'Ma chambre')};
+ destinations[h.parent]={...lobby,get name(){return lobby.name+' · '+(homes.includes(id)?'🔑 '+h.name.split(' · ')[1]:h.name.split(' · ')[1]+' · '+h.price+' $');}};
 }
 installGuide(mm,destinations,player,({x,y})=>{
   if(inRoom || !player.gear.hp || driving) return false;
