@@ -2,8 +2,8 @@
 // sols et murs redressés depuis la planche, meubles découpés tels quels (assets/interieur/).
 // Les pièces sont construites à l'écart de la ville ; quand on est dedans, la ville est masquée (comme une pièce Habbo).
 import * as THREE from 'three';
-import { NavGrid } from '../js/core/pathfinding.js';
-import { billboard, flatMesh, makeProjector } from './kit3d.js?v=41';
+import { NavGrid } from '../js/core/pathfinding.js?v=47';
+import { billboard, flatMesh, makeProjector } from './kit3d.js?v=47';
 import { ROOMS, roomAt } from './rooms-data.js?v=41';
 
 const DIR = '../interieur/';                 // kitTex lit 'assets/kit/' + clé → assets/interieur/…
@@ -166,3 +166,4 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U) {
     }
   };
 }
+

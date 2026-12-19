@@ -40,7 +40,8 @@ export class NavGrid {
     if (sx === tx && sy === ty) return [];
     const W = this.w, N = this.w * this.h;
     const g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
-    const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return four ? dx + dy : Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+    const weight = Math.max(Math.abs(sx-tx),Math.abs(sy-ty)) > 100 ? 1.12 : 1;
+    const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return weight * (four ? dx + dy : Math.max(dx, dy) + 0.414 * Math.min(dx, dy)); };
     // tas binaire (f, index)
     const hf = [], hi = [];
     const push = (f, i) => { hf.push(f); hi.push(i); let k = hf.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (hf[p] <= hf[k]) break; [hf[p], hf[k]] = [hf[k], hf[p]]; [hi[p], hi[k]] = [hi[k], hi[p]]; k = p; } };
@@ -48,8 +49,8 @@ export class NavGrid {
     const dirs = four ? [[1,0],[-1,0],[0,1],[0,-1]] : [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
     const s0 = sy * W + sx, goal = ty * W + tx;
     g[s0] = 0; push(h(sx, sy), s0);
-    let guard = 0;
-    while (hf.length && guard++ < 40000) {
+    // Chaque case est clôturée au plus une fois ; aucune limite arbitraire sur les grands trajets.
+    while (hf.length) {
       const cur = pop(); if (closed[cur]) continue; closed[cur] = 1;
       if (cur === goal) {
         const path = []; let k = cur;
@@ -86,3 +87,4 @@ export class NavGrid {
     return null;
   }
 }
+

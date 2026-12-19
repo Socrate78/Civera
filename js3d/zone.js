@@ -1,7 +1,7 @@
 // Première zone jouable de CIVORA, construite uniquement avec les éléments des planches de référence (assets/kit).
 // Ouest : quartier Mafia (nuit, briques, néons, ruelles). Est : Miami Vice (resort, piscine, plage, océan).
 // Les deux se rejoignent au carrefour du boulevard (x 32-35) et de la rue (y 30-33).
-import { NavGrid } from '../js/core/pathfinding.js';
+import { NavGrid } from '../js/core/pathfinding.js?v=47';
 
 export const W = 700, H = 700;
 // Échelle de la grande carte CIVORA : 700 × 700 cases de 10 m = 7 × 7 km (49 km²).
@@ -36,6 +36,8 @@ export const FLAT = new Set(['piscine', 'bassin', 'plaque_egout', 'ponton']);
 export const WALKABLE = new Set(['plaque_egout', 'ponton', 'neon_miami', 'lampadaire_borne', 'reverbere_double', 'buissons', 'arbuste_fleurs']);
 
 export function districtAt(x, y) {
+  if (x >= 668) return x >= 685 ? 'Océan Atlantique' : 'Promenade Atlantique';
+  if (x >= 308 && x < 344 && y >= 142) return 'Les berges de Rivière Sol';
   if (x >= 144) {
     if (y < 160) return 'North Miami';
     if (y < 320) return x < 360 ? 'Wynwood' : 'Downtown East';
@@ -91,7 +93,7 @@ export function buildZone(kit) {
       x0 = x1 = Math.floor(fx - .1);
       z0 = z1 = Math.floor(fz - .1);
     }
-    if (!opts.force) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (x < 0 || z < 0 || x >= W || z >= H || occ[z * W + x] || at(x, z) === T.ROAD && !opts.onRoad) return false;
+    if (!opts.force) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (x < 0 || z < 0 || x >= W || z >= H || occ[z * W + x] || (at(x,z) === T.WATER && fx >= 144) || at(x, z) === T.ROAD && !opts.onRoad) return false;
     const walk = WALKABLE.has(key) || (FLAT.has(key) && key !== 'piscine' && key !== 'bassin') || opts.walk;
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { if (x < 0 || z < 0 || x >= W || z >= H) continue; if (!opts.noOcc) occ[z * W + x] = 1; if (!walk) nav.block(x, z); }
     objects.push({ key, fx, fz, w, d, s, flip: !!opts.flip, solid: SOLID.has(key), flat: FLAT.has(key) });
@@ -212,20 +214,64 @@ export function buildZone(kit) {
   for (const z of streets) fill(0,z,W-1,z+3,T.ROAD);
   for (const z of [0,40,80]) fill(144,z,W-1,z+3,T.ROAD);
   const roadX = (x,z) => avenues.find(a=>x>=a && x<a+4 && (a===32 || a>=144 || z>=72));
-  const roadZ = (x,z) => (z<102 ? x<60 ? [30] : x>=144 ? [0,40,80] : [] : streets).find(a=>z>=a && z<a+4);
+  const northStreets = [0,40,80];
+  const roadZ = (x,z) => (z<102 ? x<60 ? [30] : x>=144 ? northStreets : [] : streets).find(a=>z>=a && z<a+4);
+  // Une côte continue et une rivière traversent la grande zone ; les axes est-ouest
+  // restent praticables par des ponts. Les zones ne recouvrent aucun bâtiment historique.
+  fill(668,0,677,H-1,T.DECK);
+  fill(678,0,683,H-1,T.SAND);
+  fill(684,0,685,H-1,T.SHALLOW);
+  fill(686,0,W-1,H-1,T.WATER);
+  fill(308,142,343,H-1,T.GRASS);
+  fill(312,142,314,H-1,T.PATH);
+  fill(315,142,316,H-1,T.SAND);
+  fill(317,142,334,H-1,T.WATER);
+  fill(335,142,336,H-1,T.SAND);
+  fill(337,142,339,H-1,T.PATH);
+  for(const z of streets.filter(z=>z>=178)) {
+    fill(308,z,343,z+3,T.ROAD);
+  }
+  const landmarks = [
+    {name:'Promenade Atlantique',door:{x:672,y:166}},
+    {name:'Plage des Palmiers',door:{x:681,y:245}},
+    {name:'Berges de Rivière Sol',door:{x:312,y:165}},
+    {name:'Pont de Rivière Sol',door:{x:326,y:219}},
+    {name:'Parc des Palmiers',door:{x:338,y:286}}
+  ];
+  for (let z=12;z<H-6;z+=20) {
+    put('palmier_royal',671,z);
+    put('lampadaire_rue',676,z+4);
+    put('banc',673,z+8);
+    if(z%40===12) {
+      put('cabane_sauveteur',683,z+1);
+      put('parasol',682,z+10);
+      put('transat2',680,z+10);
+    } else {
+      put('stand_surf',677,z+2);
+      put('table_terrasse',674,z+12);
+    }
+  }
+  for(let z=150;z<H-10;z+=40){
+    put('palmier_double',310,z+7);
+    put('banc',312,z+15);
+    put('lampadaire_rue',340,z+12);
+    put('arbuste_fleurs',342,z+23);
+    put('palmier_royal',342,z+8);
+    if(z%80===70) put('fontaine',342,z+18);
+  }
 
   row(['commerce'],148,114);
   put('neon_miami',151,116,{force:true});
   let seed = 73817;
   const roll = n => ((seed = Math.imul(seed,1664525)+1013904223 >>> 0) % n);
-  const gardens = ['villa_deco','villa_moderne','maison_pastel','villa_luxe','boutique'];
-  const brick = ['tenement2','commerce','maison_quartier','billards','tenement','entrepot'];
-  const port = ['entrepot','commerce','motel','porte_garage','tenement'];
-  const centre = ['vice_hotel','boutique','tenement2','maison_pastel','commerce'];
+  const gardens = ['villa_deco','villa_moderne','maison_pastel','villa_luxe','boutique','bungalow','catalog_villa','catalog_motel'];
+  const brick = ['tenement2','commerce','maison_quartier','billards','tenement','entrepot','catalog_brick','catalog_diner','catalog_pawn'];
+  const port = ['entrepot','commerce','motel','porte_garage','tenement','catalog_garage','catalog_police'];
+  const centre = ['vice_hotel','boutique','tenement2','maison_pastel','commerce','catalog_hotel','catalog_club','catalog_bar'];
   const bounds = [-4,...avenues,W], lanes = [0,40,80,...streets,H];
   for(let i=1;i<bounds.length;i++) for(let j=1;j<lanes.length;j++){
     const x=bounds[i-1]+4, right=bounds[i], z=lanes[j-1]+4, bottom=lanes[j];
-    if(x<144 && z<142 || bottom-z<14) continue;
+    if(x<144 && z<142 || bottom-z<14 || x>=668 || (x===308 && z>=142)) continue;
     // Quartier catalogue : dix nouvelles façades, avec parvis libres et trottoirs.
     // Les commerces historiques et leurs portes n'ont pas bougé.
     const catalogBlocks = {
@@ -313,5 +359,6 @@ export function buildZone(kit) {
 
   const lamps = objects.filter(o => o.key === 'lampadaire_borne' || o.key === 'reverbere_double' || o.key === 'lampadaire_rue').map(o => ({ x: o.fx - .4, y: o.fz - .4, key: o.key }));
   const spawn = { x: 42, y: 39 };
-  return { W, H, ground: g, at, roadX, roadZ, nav, objects, lamps, spawn, palms: [], props: [], buildings: [] };
+  return { W, H, ground: g, at, roadX, roadZ, nav, objects, lamps, spawn, landmarks, palms: [], props: [], buildings: [] };
 }
+

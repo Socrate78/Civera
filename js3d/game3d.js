@@ -3,13 +3,13 @@ import {act,guns,loadout,lineClear} from './duel.js?v=41';
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
-import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=46';
-import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=46';
+import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=47';
+import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=47';
 import { openCreator } from './creator.js?v=42';
-import { NavGrid } from '../js/core/pathfinding.js';
+import { NavGrid } from '../js/core/pathfinding.js?v=47';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
-import { buildInteriors } from './interiors.js?v=43';
+import { buildInteriors } from './interiors.js?v=47';
 import { ROOMS, roomAt } from './rooms-data.js?v=41';
 import { cleanAvatar } from './looks.js?v=42';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
@@ -779,8 +779,9 @@ const catalogNames = {
 const destinations = {...ROOMS};
 for (const o of map.objects) if (catalogNames[o.key]) {
   const door = {x:Math.floor(o.fx-o.w/2),y:Math.floor(o.fz+1)};
-  if (walkable(door.x,door.y)) destinations[o.key] = {name:catalogNames[o.key]+' · Extérieur',door};
+  if (!destinations[o.key] && walkable(door.x,door.y)) destinations[o.key] = {name:catalogNames[o.key]+' · Extérieur',door};
 }
+for(const place of map.landmarks || []) if(walkable(place.door.x,place.door.y)) destinations[place.name]=place;
 installGuide(mm,destinations,player,({x,y})=>{
   if(inRoom || !player.gear.hp || driving) return false;
   standUp();

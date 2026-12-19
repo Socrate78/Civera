@@ -3,7 +3,7 @@
 // - Objets : panneau face à la caméra, posé sur sa pointe avant.
 // - Ambiance : teinte nuit bleutée côté Mafia, lumière chaude côté Miami (dégradé au boulevard).
 import * as THREE from 'three';
-import { W, H, T, MAFIA_X } from './zone.js?v=46';
+import { W, H, T, MAFIA_X } from './zone.js?v=47';
 
 export const shared = {
   uPlayer: { value: new THREE.Vector3() }, uRadius: { value: 2.4 },
@@ -134,7 +134,8 @@ export function groundMaterial(map) {
 }
 // Choix de la tuile pour chaque case + coordonnées de texture (taille de répétition, sens de la route)
 export function buildGround(scene, zone) {
-  const groups = new Map();
+  const groups = new Map(), materials = new Map();
+  const material = key => { if(!materials.has(key)) materials.set(key,groundMaterial(solTex(key))); return materials.get(key); };
   let last;
   const add = (key, x, z, rep, swap, ox = 0, oz = 0) => {
     if (!groups.has(key)) groups.set(key, { p: [], u: [] });
@@ -154,7 +155,11 @@ export function buildGround(scene, zone) {
   };
   const at = zone.at;
   const hash = (x, z) => ((x * 73856093) ^ (z * 19349663)) >>> 0;
-  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
+  const CHUNK=48;
+  // Petits maillages avec bounds indépendants : Three.js écarte ceux hors caméra.
+  for(let cz=0;cz<H;cz+=CHUNK) for(let cx=0;cx<W;cx+=CHUNK) {
+  groups.clear(); last=null;
+  for (let z = cz; z < Math.min(cz+CHUNK,H); z++) for (let x = cx; x < Math.min(cx+CHUNK,W); x++) {
     const t = at(x, z), mafia = x < MAFIA_X;
     if (t === T.ROAD) {
       const a=zone.roadX(x,z), b=zone.roadZ(x,z);
@@ -178,22 +183,23 @@ export function buildGround(scene, zone) {
     else if (t === T.DECK) add(x >= 66 ? 'bois_use' : 'ponton', x, z, 2, true);
     else if (t === T.SAND) { const v = hash(Math.floor(x / 3), Math.floor(z / 3)) % 7; add(v === 0 ? 'sable_coquillages' : v === 1 ? 'sable_pas' : 'sable', x, z, 3, false); }
     else if (t === T.SHALLOW) add('rivage', x, z, 2, false, 66, 0);
+    else if (t === T.WATER) add('mer',x,z,3,false);
   }
   for (const [key, gq] of groups) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(gq.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(gq.u, 2));
-    scene.add(new THREE.Mesh(g, groundMaterial(solTex(key))));
+    g.computeBoundingSphere();
+    scene.add(new THREE.Mesh(g, material(key)));
   }
-  // mer : tuile « eau de mer calme » répétée, qui défile doucement
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 800), groundMaterial(solTex('mer')));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(100, -.03, H / 2);
-  const pos = sea.geometry.attributes.uv; for (let i = 0; i < pos.count; i++) pos.setXY(i, pos.getX(i) * 400 / 3, pos.getY(i) * 800 / 3);
-  scene.add(sea);
+  }
+  // Tous les secteurs d'eau partagent le même matériau animé, y compris au-delà de l'ancienne carte.
+  const sea = {material:material('mer')};
   // flaques de lumière des lampadaires
   const c = document.createElement('canvas'); c.width = c.height = 128; const x2 = c.getContext('2d');
   const gr = x2.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,205,130,.6)'); gr.addColorStop(1, 'rgba(255,205,130,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 128, 128);
   const lt = new THREE.CanvasTexture(c), lm = new THREE.MeshBasicMaterial({ map: lt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  for (const l of zone.lamps) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), lm); m.rotation.x = -Math.PI / 2; m.position.set(l.x, .02, l.y); scene.add(m); }
+  const lampGeo=new THREE.PlaneGeometry(6,6);
+  for (const l of zone.lamps) { const m = new THREE.Mesh(lampGeo, lm); m.rotation.x = -Math.PI / 2; m.position.set(l.x, .02, l.y); scene.add(m); }
   return sea;
 }
 
@@ -266,3 +272,4 @@ export function groundTexture(zone) {
   x.globalCompositeOperation = 'source-over';
   return c;
 }
+
