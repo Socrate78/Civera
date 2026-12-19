@@ -9,7 +9,7 @@ import { openCreator } from './creator.js?v=42';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
-import { buildInteriors } from './interiors.js?v=41';
+import { buildInteriors } from './interiors.js?v=43';
 import { ROOMS, roomAt } from './rooms-data.js?v=41';
 import { cleanAvatar } from './looks.js?v=42';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
@@ -193,10 +193,28 @@ class Avatar {
       if (this.action === 'gym_bench' || this.action === 'gym_lift') {
         const phase = Math.floor((this.t % 1.6) / .4);
         this.setPose(this.action + phase);
+        // Mouvement du corps sans remplacer les planches PNG originales.
+        const effort = (1-Math.cos(this.t*Math.PI*2/1.6))*.5;
+        lift = this.action === 'gym_lift' ? effort*.075 : effort*.035;
+        if (!this.gymWeights) {
+          this.gymWeights = new THREE.Group();
+          const part=(x,w,h,d,color)=>{
+            const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color}));
+            m.position.x=x;this.gymWeights.add(m);
+          };
+          part(0,.82,.055,.055,'#bfc4ce');
+          for(const x of [-.38,.38]) part(x,.13,.23,.23,'#30343e');
+          this.root.add(this.gymWeights);
+        }
+        this.gymWeights.visible=true;
+        this.gymWeights.quaternion.copy(camera.quaternion);
+        this.gymWeights.position.set(0,(this.action==='gym_bench'?.65:.78)+effort*.32,.12);
+
       } else this.setPose(this.action);
       if (this.action === 'saut') lift = Math.max(0, Math.sin(this.t * 6)) * .35;
       if (this.action === 'danse') lift = Math.abs(Math.sin(this.t * 7)) * .06;
     } else { this.setPose(this.back ? 'dos2' : 'normal'); this.dist = 0; }
+    if(this.gymWeights && !['gym_bench','gym_lift'].includes(this.action)) this.gymWeights.visible=false;
     this.bob = lift;
     this.place();
   }
@@ -625,7 +643,7 @@ gymHint.insertAdjacentElement('afterend', gymTiming);
 let gymMode = null, gymReps = 0, gymCue = 0, gymLastCue = -1;
 const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Vie max '+fitness.health+'/120 · Répétitions '+fitness.reps;
 function gymStop() {
-  gymMode = null; player.action = null; player.setPose('normal'); player.mesh.position.set(0,0,0); player.mesh.scale.set(.7,1.6,1);
+  gymMode = null; player.action = null; player.setPose('normal'); player.mesh.position.set(0,0,0); if(player.gymWeights) player.gymWeights.visible=false;
   gymUI.style.display = 'none'; gymPress.textContent = 'Commencer'; gymTiming.style.display = 'none';
   if (online && net) net.send({ t:'pos', x:player.x, y:player.y, path:[], pose:'normal', warp:null });
   save();
@@ -664,10 +682,10 @@ function gymPressRep() {
 }
 gymPress.onclick = gymPressRep;
 document.addEventListener('keydown', e => {
-  if (gymUI.style.display === 'block' && gymMode && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); gymPressRep(); }
+  if (gymUI.style.display === 'block' && gymMode && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); if(!e.repeat) gymPressRep(); }
 });
 function updateGymInteraction() {
-  if (!inRoom || inRoom !== 'gym' || driving) { if (!gymMode) gymUI.style.display = 'none'; return; }
+  if (!inRoom || inRoom !== 'gym' || driving) { if (gymMode) gymStop(); else gymUI.style.display = 'none'; return; }
   if (gymMode) {
     gymUI.style.display = 'block';
     const phase = ((player.t % 1.6) / 1.6) * 100;
