@@ -1,3 +1,4 @@
+import {properties,keysFor,buy} from './housing.js';
 import {CARE_MS,nearBed,localLine} from './roleplay.js';
 import {installGuide} from './places.js?v=41';
 import {act,guns,loadout,lineClear} from './duel.js?v=41';
@@ -11,8 +12,8 @@ import { openCreator } from './creator.js?v=51';
 import { NavGrid } from '../js/core/pathfinding.js?v=47';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
-import { buildInteriors } from './interiors.js?v=51';
-import { ROOMS, roomAt, GYM_STATIONS } from './rooms-data.js?v=51';
+import { buildInteriors } from './interiors.js?v=53';
+import { ROOMS, roomAt, GYM_STATIONS } from './rooms-data.js?v=53';
 import { cleanAvatar } from './looks.js?v=51';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
 
@@ -274,11 +275,12 @@ let fitness = saved && saved.fitness && typeof saved.fitness === 'object' ? { st
 const physiqueFor = n => n >= 10 ? 'muscle' : n >= 4 ? 'athletique' : 'normal';
 const pos = saved?.pos;
 const restored = pos && roomAt(pos.x,pos.y);
-const initialRoom = restored && (saved.room === undefined || saved.room === restored) && !inter.indoor.isStaticBlocked(pos.x,pos.y) ? restored : null;
-const start = initialRoom || (pos && map.nav.inside(pos.x,pos.y) && !map.nav.isStaticBlocked(pos.x,pos.y)) ? pos : map.spawn;
+let homes=keysFor(saved?.homes);
+const initialRoom = !saved?'starter':restored && (!ROOMS[restored].private||homes.includes(restored)) && (saved.room === undefined || saved.room === restored) && !inter.indoor.isStaticBlocked(pos.x,pos.y) ? restored : null;
+const start = !saved?{x:687,y:321}:initialRoom || (pos && map.nav.inside(pos.x,pos.y) && !map.nav.isStaticBlocked(pos.x,pos.y)) ? pos : map.spawn;
 const initialLook = { ...(saved ? saved.look : DEFAULT_LOOK), physique: physiqueFor(fitness.strength) };
 const player = new Avatar(initialLook, start.x, start.y, saved ? saved.name : '');
-function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, birthDate, fitness, room: inRoom, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); } catch (e) { /* stockage plein */ } }
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, birthDate, fitness, homes, room: inRoom, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); } catch (e) { /* stockage plein */ } }
 setInterval(save, 5000); addEventListener('pagehide', save);
 function showName() { document.getElementById('pseudo').textContent = player.name ? '♛ ' + player.name : ''; }
 const WARDROBE_KEY = 'civora3d-wardrobe';
@@ -680,11 +682,28 @@ function updateRoom() {
     const R = ROOMS[inRoom];
     if (Math.hypot(player.x - R.exit.x - .5, player.y - R.exit.y - .5) < 2.2) {
       doorAction = () => warp(R.door.x, R.door.y, R.parent || null, 'out');
-      doorBtn.textContent = R.parent==='hospital' ? 'Retour à l’accueil' : R.parent ? '↓ Redescendre' : '🚪 Sortir';
+      doorBtn.textContent = R.private?'Retour à la réception':R.parent==='hospital' ? 'Retour à l’accueil' : R.parent ? '↓ Redescendre' : '🚪 Sortir';
     } else {
       const child=Object.entries(ROOMS).find(([,r])=>r.parent===inRoom && Math.hypot(player.x-r.door.x-.5,player.y-r.door.y-.5)<2.2);
       if(child){
         const [id,r]=child;
+        if(r.private){
+          if(homes.includes(id)){
+            doorBtn.textContent='🔑 '+r.name;
+            doorAction=()=>warp(r.exit.x,r.exit.y+1,id);
+          }else{
+            const price=properties[id].price;
+            doorBtn.textContent=r.name+' · '+price+' $';
+            doorAction=()=>{
+              if(career.cash<price){logLine('Il manque '+(price-career.cash)+' $ pour ce logement.','sys');return;}
+              if(!confirm('Acheter '+r.name+' pour '+price+' $ ? Ta chambre au motel reste disponible.'))return;
+              if(online){sendT=99;netTick(0);net.send({t:'buyHome',id});return;}
+              const state={cash:career.cash,homes};
+              if(buy(state,id)){career.cash=state.cash;saveCareer();save();logLine('Clés reçues · '+r.name,'sys');}
+            };
+          }
+          doorBtn.hidden=false;return;
+        }
         doorAction=()=>warp(r.exit.x,r.exit.y+1,id);
         doorBtn.textContent=id==='ward'?'Entrer dans l’unité de soins':'↑ Monter sur le rooftop';
       }
@@ -844,6 +863,10 @@ for (const o of map.objects) if (catalogNames[o.key]) {
   if (!destinations[o.key] && walkable(door.x,door.y)) destinations[o.key] = {name:catalogNames[o.key]+' · Extérieur',door};
 }
 for(const place of map.landmarks || []) if(walkable(place.door.x,place.door.y)) destinations[place.name]=place;
+for(const [id,h] of Object.entries(properties)){
+ const lobby=destinations[h.parent];
+ destinations[h.parent]={...lobby,name:lobby.name+' · '+(h.price?h.name.split(' · ')[1]+' '+h.price+' $':'Ma chambre')};
+}
 installGuide(mm,destinations,player,({x,y})=>{
   if(inRoom || !player.gear.hp || driving) return false;
   standUp();
@@ -1091,6 +1114,8 @@ $('chatbar').addEventListener('submit', e => {
 });
 function onNet(m) {
   switch (m.t) {
+    case 'home':
+      homes=keysFor(m.homes);career.cash=m.cash;saveCareer();save();break;
     case 'wallet':
       career.cash=m.cash; saveCareer();
       if(m.fee!=null) logLine('Vice Medical · Soins : −'+m.fee+' $','sys');
@@ -1121,7 +1146,7 @@ function onNet(m) {
       };
       if (m.profile.look) player.setLook({ ...m.profile.look, physique: physiqueFor(fitness.strength) });
       if(Number.isFinite(m.profile.cash)){career.cash=m.profile.cash;renderCareer();}
-      setRoom(m.profile.room || null);
+      homes=keysFor(m.profile.homes);setRoom(m.profile.room || null);
       player.gear=m.profile.gear||loadout(fitness.health);
       refreshGear();
       if (walkable(m.profile.x, m.profile.y)) { player.x = m.profile.x + .5; player.y = m.profile.y + .5; player.path = []; player.place(); }

@@ -1,3 +1,4 @@
+import {keysFor,buy,atLift} from '../js3d/housing.js';
 import {nearBed,canFinish} from '../js3d/roleplay.js';
 // Serveur multijoueur de CIVORA.
 // - Comptes : pseudo unique + mot de passe (haché avec scrypt), jeton de session.
@@ -82,9 +83,9 @@ function cleanText(t) {
 const players = new Map();    // id -> joueur connecté
 let nextId = 1;
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
-const pub = p => ({ id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, path: p.path, car: p.car, room:p.room, gear:p.gear, pose: p.pose });
+const pub = p => ({ id: p.id, name: p.name, look: p.look, x: ROOMS[p.room]?.private?0:p.x, y: ROOMS[p.room]?.private?0:p.y, path: ROOMS[p.room]?.private?[]:p.path, car: p.car, room:ROOMS[p.room]?.private?'private':p.room, gear:p.gear, pose: p.pose });
 function broadcast(m, except) { const s = JSON.stringify(m); for (const p of players.values()) if (p !== except && p.ws.readyState === 1) p.ws.send(s); }
-function persist(p) { q.save.run(JSON.stringify({ look: p.look, cash:p.cash, room:p.room, hp:p.gear.hp, armor:p.gear.armor, birthDate: p.birthDate || '', fitness: p.fitness || { strength: 0, endurance: 0, health: 100 }, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
+function persist(p) { q.save.run(JSON.stringify({ look: p.look, cash:p.cash, homes:p.homes, room:p.room, hp:p.gear.hp, armor:p.gear.armor, birthDate: p.birthDate || '', fitness: p.fitness || { strength: 0, endurance: 0, health: 100 }, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
 
 function login(ws, conn, name) {
   const row = q.get.get(name);
@@ -92,7 +93,10 @@ function login(ws, conn, name) {
   for (const p of players.values()) if (p.name.toLowerCase() === row.name.toLowerCase()) { send(p.ws, { t: 'kicked', msg: 'Connecté depuis un autre appareil.' }); p.ws.close(); }
   const prof = JSON.parse(row.profile);
   const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 42.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 39.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look, birthDate: typeof prof.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prof.birthDate) ? prof.birthDate : '', fitness: { strength: Math.max(0, Math.min(20, Number(prof.fitness?.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(prof.fitness?.endurance) || 0)), health: Math.max(50, Math.min(120, Number(prof.fitness?.health) || 100)), reps: Math.max(0, Math.min(1000000, Number(prof.fitness?.reps) || 0)) } };
+  p.homes=keysFor(prof.homes);
   p.room=prof.room && roomAt(p.x,p.y)===prof.room ? prof.room : null;
+  if(ROOMS[p.room]?.private&&!p.homes.includes(p.room))p.room=null;
+  if(!prof.look && prof.x==null){p.room='starter';p.x=687.5;p.y=321.5;}
   if(!p.room && city.nav.isStaticBlocked(Math.floor(p.x),Math.floor(p.y))) { p.x=42.5; p.y=39.5; }
   p.gear=loadout(p.fitness.health);
   if(prof.hp>0) p.gear.hp=Math.min(prof.hp,p.fitness.health);
@@ -103,7 +107,7 @@ function login(ws, conn, name) {
   players.set(p.id, p);
   const token = randomBytes(24).toString('hex');
   q.sess.run(token, row.name, Date.now());
-  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { cash:p.cash, room:p.room, gear:p.gear, look: prof.look ? p.look : null, birthDate: p.birthDate, fitness: p.fitness, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
+  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { cash:p.cash, homes:p.homes, room:p.room, gear:p.gear, look: prof.look ? p.look : null, birthDate: p.birthDate, fitness: p.fitness, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
   send(ws, { t: 'snap', players: [...players.values()].filter(o => o !== p).map(pub) });
   broadcast({ t: 'join', p: pub(p) }, p);
   console.log(`+ ${p.name} (${players.size} en ligne)`);
@@ -146,6 +150,11 @@ function handle(ws, conn, m) {
     case 'purchase':
       if(p.gear.hp && Number.isInteger(m.price) && m.price>0 && m.price<=p.cash) p.cash-=m.price;
       send(ws,{t:'wallet',cash:p.cash}); persist(p); break;
+    case 'buyHome': {
+      const r=Object.hasOwn(ROOMS,m.id)&&ROOMS[m.id];
+      if(r?.private&&p.gear.hp&&atLift(p.room,p.x,p.y,r)&&buy(p,m.id))persist(p);
+      send(ws,{t:'home',cash:p.cash,homes:p.homes});break;
+    }
     case 'care': {
       const start=p.care;p.care=null;
       if(!p.gear.hp||!nearBed(p.room,p.x,p.y,ROOMS.ward))break;
@@ -208,7 +217,7 @@ function handle(ws, conn, m) {
       const dt = Math.max(.05, (now - p.last) / 1000), maxD = (m.car ? 7 : 3.2) * dt + 2;
       // passage par une porte : de la rue devant la porte vers l'entrée de la pièce, ou l'inverse
       const target = Object.hasOwn(ROOMS,m.warp) && ROOMS[m.warp], out = m.warp === 'out';
-      const R = target && (target.parent||null)===(p.room||null) && target;
+      const R = target && (!target.private||p.homes.includes(m.warp)) && (target.parent||null)===(p.room||null) && target;
       const near = (a, b, c, d, r) => Math.hypot(a - c, b - d) < r;
       const warped = (R && near(p.x, p.y, R.door.x + .5, R.door.y + .5, 3) && near(m.x, m.y, R.exit.x + .5, R.exit.y + 1.5, 1.5)) ||
         (out && Object.values(ROOMS).some(Q => Q===ROOMS[p.room] && near(p.x, p.y, Q.exit.x + .5, Q.exit.y + .5, 3) && near(m.x, m.y, Q.door.x + .5, Q.door.y + .5, 1.5)));
@@ -221,7 +230,7 @@ function handle(ws, conn, m) {
       p.car = m.car && CAR_TYPES.includes(m.car.type) ? { type: m.car.type, color: String(m.car.color || 'blanc').slice(0, 12), rot: num(m.car.rot, -20, 20) ? m.car.rot : 0 } : null;
       if (m.ownCar && CAR_TYPES.includes(m.ownCar.type) && num(m.ownCar.x, 0, MAP) && num(m.ownCar.y, 0, MAP)) p.ownCar = { type: m.ownCar.type, color: String(m.ownCar.color).slice(0, 12), x: Math.floor(m.ownCar.x), y: Math.floor(m.ownCar.y), rot: num(m.ownCar.rot, -20, 20) ? m.ownCar.rot : 0 };
       p.pose = POSES.includes(m.pose) ? m.pose : null;
-      broadcast({ t: 'pos', id: p.id, x: p.x, y: p.y, path: p.path, car: p.car, room:p.room, gear:p.gear, pose: p.pose }, p);
+      broadcast({ t: 'pos', id: p.id, x: ROOMS[p.room]?.private?0:p.x, y: ROOMS[p.room]?.private?0:p.y, path: ROOMS[p.room]?.private?[]:p.path, car: p.car, room:ROOMS[p.room]?.private?'private':p.room, gear:p.gear, pose: p.pose }, p);
       break;
     }
     case 'chat': {
@@ -233,7 +242,7 @@ function handle(ws, conn, m) {
       const scope = m.scope === 'global' ? 'global' : 'local';
       const msg = { t: 'chat', id: p.id, name: p.name, text, scope };
       if (scope === 'global') broadcast(msg);
-      else for (const o of players.values()) if (o.room===p.room && Math.hypot(o.x - p.x, o.y - p.y) < 16) send(o.ws, msg);
+      else for (const o of players.values()) if ((!ROOMS[p.room]?.private||o===p) && o.room===p.room && Math.hypot(o.x - p.x, o.y - p.y) < 16) send(o.ws, msg);
       break;
     }
     case 'pm': {

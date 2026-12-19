@@ -1,3 +1,4 @@
+import {properties} from './housing.js';
 // Intérieurs accessibles. Les pièces sont isolées au sud de la ville dans la grille de navigation.
 export const ROOMS = {
   donsbar: { name: 'The Don’s Bar', ox: 160, oz: 4, w: 10, d: 8, door: { x: 8, y: 27 }, exit: { x: 161, y: 4 } },
@@ -44,3 +45,9 @@ export const GYM_STATIONS = [
   {mode:'squat',x:186.5,y:91.5,label:'Squats'}
 ];
 
+
+for(const [id,h] of Object.entries(properties)){
+ const lobby=ROOMS[h.parent];
+ ROOMS[id]={name:h.name,parent:h.parent,private:true,ox:686,oz:h.floor,w:14,d:12,
+   door:{x:lobby.ox+2,y:lobby.oz+5},exit:{x:687,y:h.floor}};
+}

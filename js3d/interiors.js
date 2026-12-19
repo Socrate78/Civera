@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { NavGrid } from '../js/core/pathfinding.js?v=47';
 import { billboard, flatMesh, makeProjector } from './kit3d.js?v=50';
-import { HEIGHT, LAYOUT } from './interior-layouts.js?v=51';
-import { ROOMS, roomAt } from './rooms-data.js?v=51';
+import { HEIGHT, LAYOUT } from './interior-layouts.js?v=53';
+import { ROOMS, roomAt } from './rooms-data.js?v=53';
 
 const DIR = '../interieur/';                 // kitTex lit 'assets/kit/' + clé → assets/interieur/…
 const WALL_H = 2.5;                          // un pan de mur de la planche = 2 cases de large, 2,5 de haut
@@ -85,6 +85,16 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U, kit = {}) 
       for(let z=Math.floor(fz-d+.25);z<Math.ceil(fz-.25);z++) for(let x=Math.floor(fx-w+.25);x<Math.ceil(fx-.25);x++)
         if(roomAt(x,z)===id)nav.blocked[z*NW+x]=1;
       objects.push({key,fx,fz,w,d,room:id});
+    }
+    if(Object.values(ROOMS).some(r=>r.private&&r.parent===id)){
+      const c=document.createElement('canvas');c.width=128;c.height=48;
+      const q=c.getContext('2d');q.fillStyle='#132237';q.fillRect(0,0,128,48);
+      q.strokeStyle='#e6b570';q.strokeRect(3,3,122,42);
+      q.fillStyle='#8debd9';q.font='bold 15px monospace';q.fillText('RÉSIDENCES',17,21);
+      q.fillStyle='#ffcd89';q.fillText('↑  PRIVÉ',27,38);
+      const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;
+      const plaque=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.9),basic(t));
+      plaque.rotation.y=Math.PI/2;plaque.position.set(R.ox+.04,1.8,R.oz+5.5);group.add(plaque);
     }
     if(id==='ward'||id==='hospital'){
       const c=document.createElement('canvas');c.width=64;c.height=32;
