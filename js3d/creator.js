@@ -3,12 +3,16 @@ import { makeFrame, DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, 
 import { cleanAvatar } from './looks.js?v=41';
 const $ = s => document.querySelector(s);
 const previewCache = new Map();
-const LABELS = { skin: SKIN, hair: HAIR, hairStyle: null, beard: BEARDS, eyes: EYES, top: TOPS, topColor: CLOTH, bottom: BOTTOMS, bottomColor: CLOTH, shoes: SHOES, shoesColor: CLOTH, hat: HATS, hatColor: CLOTH };
-const TITLES = { skin:'Teint', hair:'Couleur des cheveux', hairStyle:'Coiffure', beard:'Barbe', eyes:'Yeux', top:'Haut', topColor:'Couleur du haut', bottom:'Bas', bottomColor:'Couleur du bas', shoes:'Chaussures', shoesColor:'Couleur des chaussures', hat:'Accessoire', hatColor:'Couleur de l’accessoire' };
+const LABELS = {
+  build:{mince:'Mince',standard:'Standard',sport:'Musclé',large:'Fort'},
+  uniform:{civil:'Civil',patrouille:'Patrouille'},
+  protection:{discret:'Discret',police:'Police',swat:'SWAT',camo:'Camouflage',olive:'Olive'}, skin: SKIN, hair: HAIR, hairStyle: null, beard: BEARDS, eyes: EYES, top: TOPS, topColor: CLOTH, bottom: BOTTOMS, bottomColor: CLOTH, shoes: SHOES, shoesColor: CLOTH, hat: HATS, hatColor: CLOTH };
+const TITLES = {build:'Morphologie',uniform:'Uniforme RP',protection:'Style du gilet', skin:'Teint', hair:'Couleur des cheveux', hairStyle:'Coiffure', beard:'Barbe', eyes:'Yeux', top:'Haut', topColor:'Couleur du haut', bottom:'Bas', bottomColor:'Couleur du bas', shoes:'Chaussures', shoesColor:'Couleur des chaussures', hat:'Accessoire', hatColor:'Couleur de l’accessoire' };
 const PRICE = { hairStyle:45, hair:25, beard:30, top:80, topColor:20, bottom:70, bottomColor:20, shoes:55, shoesColor:20, hat:35, hatColor:20, skin:0, eyes:0 };
 const frameFor = (anim, t) => anim === 'marche' ? ['w0','w1','w2','w3'][Math.floor(t * 7) % 4] : anim === 'assis' ? 'sit' : 'idle';
 export function openCreator({ look, name, birthDate = '', first, onDone, unlocked = ['classique'], unlockedItems = [], onBuy = () => false, context = 'creator' }) {
   const L = cleanAvatar(look || DEFAULT_LOOK), owned = new Set(unlockedItems);
+  let previewVest=false;
   let view = 'front', anim = 'debout', t = 0, raf = 0;
   const root = $('#creator'); root.hidden = false;
   $('#crname').value = name || ''; $('#crname').hidden = context !== 'creator';
@@ -26,15 +30,15 @@ export function openCreator({ look, name, birthDate = '', first, onDone, unlocke
   function draw() {
     px.clearRect(0,0,prev.width,prev.height); px.imageSmoothingEnabled = false;
     px.fillStyle = 'rgba(0,0,0,.18)'; px.beginPath(); px.ellipse(prev.width/2,prev.height-16,50,12,0,0,Math.PI*2); px.fill();
-    const frame = frameFor(anim,t), cacheKey = JSON.stringify(L) + '|' + view + '|' + frame;
-    let sprite = previewCache.get(cacheKey); if (!sprite) { sprite = makeFrame(L, view, frame); previewCache.set(cacheKey, sprite); }
+    const frame = frameFor(anim,t), cacheKey = Number(previewVest)+JSON.stringify(L) + '|' + view + '|' + frame;
+    let sprite = previewCache.get(cacheKey); if (!sprite) { sprite = makeFrame({...L,vest:previewVest}, view, frame); previewCache.set(cacheKey, sprite); }
     const scale = Math.min((prev.width-80)/sprite.width,(prev.height-50)/sprite.height);
     const w=sprite.width*scale,h=sprite.height*scale; px.drawImage(sprite,(prev.width-w)/2,prev.height-18-h,w,h);
   }
   function fields() {
     if (context === 'barber_men' || context === 'barber_women') return ['hairStyle','hair','beard'];
     if (context === 'clothing_store') return ['top','topColor','bottom','bottomColor','shoes','shoesColor','hat','hatColor'];
-    return ['skin','hair','hairStyle','beard','eyes','top','topColor','bottom','bottomColor','shoes','shoesColor','hat','hatColor'];
+    return ['build','uniform','protection','skin','hair','hairStyle','beard','eyes','top','topColor','bottom','bottomColor','shoes','shoesColor','hat','hatColor'];
   }
   function options(field) {
     if (field === 'hairStyle') return HAIRSTYLES[L.gender];
@@ -57,6 +61,7 @@ export function openCreator({ look, name, birthDate = '', first, onDone, unlocke
       const field=b.dataset.field,value=b.dataset.value,id=field+':'+value;
       const locked=context!=='creator'&&!owned.has(id)&&value!==DEFAULT_LOOK[field];
       if(locked){const price=PRICE[field]||25;if(!onBuy(id,price)){note.textContent='Solde insuffisant : il faut $'+price+'.';return;}owned.add(id);}
+      if(field==='protection'||field==='uniform'||field==='build') previewVest=field==='protection';
       L[field]=value; if(L.gender==='f')L.beard='aucune'; note.textContent=locked?'Article acheté et ajouté à ton dressing.':'Personnalisation mise à jour.'; build();
     });
     $('#crposes').innerHTML=[['debout','Debout'],['marche','Marcher'],['dos','De dos'],['assis','Assis']].map(([a,n])=>'<button class="pill'+(a===anim?' on':'')+'" data-anim="'+a+'">'+n+'</button>').join('');

@@ -3,6 +3,8 @@ import { DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS
 export const TENUES = { classique: 'Classique', bomber: 'Bomber + cargo', cuir: 'Cuir + baggy', torse: 'Torse nu + baggy' };
 export const COUPES = { chauve: 'Rasé', afro: 'Afro dégradé' };
 const ALLOWED = {
+  build:['mince','standard','sport','large'], mass:[0,1,2,3], uniform:['civil','patrouille'],
+  protection:['discret','police','swat','camo','olive'],
   gender: ['m','f'], skin: Object.keys(SKIN), hair: Object.keys(HAIR), hairStyle: [...new Set([...Object.keys(HAIRSTYLES.m), ...Object.keys(HAIRSTYLES.f)])],
   beard: Object.keys(BEARDS), eyes: Object.keys(EYES), top: Object.keys(TOPS), topColor: Object.keys(CLOTH), bottom: Object.keys(BOTTOMS), bottomColor: Object.keys(CLOTH),
   shoes: Object.keys(SHOES), shoesColor: Object.keys(CLOTH), hat: Object.keys(HATS), hatColor: Object.keys(CLOTH), physique: ['normal','athletique','muscle']

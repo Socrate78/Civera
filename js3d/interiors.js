@@ -34,6 +34,8 @@ const LAYOUT = {
     items: [['comptoir', 12.8, 2.4], ['fauteuil', 3.0, 3.0], ['fauteuil', 5.2, 3.0], ['table_basse', 4.2, 3.2], ['plante_int', 1.0, 2.0], ['plante_int', 12.0, 8.8], ['lampadaire_int', 2.0, 9.0], ['table_chaises', 8.0, 8.5]] },
   motel: { floor: 'parquet', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [['x', 4], ['z', 4]],
     items: [['lit', 3.0, 3.0], ['lit', 9.0, 3.0], ['tv', 6.0, 8.8], ['table_basse', 6.0, 7.0], ['fauteuil', 10.5, 8.5], ['armoire', 1.0, 8.5], ['plante_int', 12.0, 2.0], ['lampadaire_int', 1.2, 2.0]] },
+  hospital: { floor:'damier', rep:4, wall:'mur_appart', door:'mur_porte', windows:[['x',4],['x',8],['z',4]],
+    items:[['comptoir',10,3],['armoire',11,1.5],['plante_int',5,1.8],['fauteuil',4,7],['fauteuil',6,7],['lit',11,8],['lampadaire_int',8,8]] },
   gym: { floor: 'damier', rep: 3, wall: 'mur_brique', door: 'mur_brique_porte', windows: [['x', 4]],
     items: [['comptoir', 12.5, 2.0], ['tabouret', 2.0, 8.8], ['tabouret', 4.0, 8.8], ['tabouret', 6.0, 8.8], ['table_chaises', 8.8, 8.0], ['armoire', 1.0, 1.0], ['lampadaire_int', 12.0, 9.5]] },
   appart: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [['x', 1], ['z', 2]],

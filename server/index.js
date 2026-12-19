@@ -17,6 +17,15 @@ import {buildZone} from '../js3d/zone.js';
 import {act,loadout} from '../js3d/duel.js';
 import {readFileSync} from 'node:fs';
 const city=buildZone(JSON.parse(readFileSync(new URL('../assets/kit/kit.json',import.meta.url))));
+const CARE_FEE=50;
+function admit(p){
+  const exit=ROOMS.hospital.exit;
+  p.gear=loadout(p.fitness.health);
+  p.room='hospital'; p.car=null; p.pose=null; p.path=[];
+  p.x=exit.x+.5; p.y=exit.y+1.5;
+  p.last=Date.now();
+  persist(p);
+}
 const PORT = +process.env.PORT || 8790;
 const DATA = process.env.DATA_DIR || new URL('./data/', import.meta.url).pathname;
 mkdirSync(DATA, { recursive: true });
@@ -74,7 +83,7 @@ let nextId = 1;
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const pub = p => ({ id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, path: p.path, car: p.car, room:p.room, gear:p.gear, pose: p.pose });
 function broadcast(m, except) { const s = JSON.stringify(m); for (const p of players.values()) if (p !== except && p.ws.readyState === 1) p.ws.send(s); }
-function persist(p) { q.save.run(JSON.stringify({ look: p.look, room:p.room, hp:p.gear.hp, armor:p.gear.armor, birthDate: p.birthDate || '', fitness: p.fitness || { strength: 0, endurance: 0, health: 100 }, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
+function persist(p) { q.save.run(JSON.stringify({ look: p.look, cash:p.cash, room:p.room, hp:p.gear.hp, armor:p.gear.armor, birthDate: p.birthDate || '', fitness: p.fitness || { strength: 0, endurance: 0, health: 100 }, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
 
 function login(ws, conn, name) {
   const row = q.get.get(name);
@@ -87,11 +96,13 @@ function login(ws, conn, name) {
   p.gear=loadout(p.fitness.health);
   if(prof.hp>0) p.gear.hp=Math.min(prof.hp,p.fitness.health);
   if(prof.hp>0 && Number.isFinite(prof.armor)) p.gear.armor=prof.armor;
+  p.cash=Number.isFinite(prof.cash)?Math.max(0,prof.cash):250;
+  if(prof.hp===0) admit(p);
   conn.player = p;
   players.set(p.id, p);
   const token = randomBytes(24).toString('hex');
   q.sess.run(token, row.name, Date.now());
-  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { room:p.room, gear:p.gear, look: prof.look ? p.look : null, birthDate: p.birthDate, fitness: p.fitness, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
+  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { cash:p.cash, room:p.room, gear:p.gear, look: prof.look ? p.look : null, birthDate: p.birthDate, fitness: p.fitness, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
   send(ws, { t: 'snap', players: [...players.values()].filter(o => o !== p).map(pub) });
   broadcast({ t: 'join', p: pub(p) }, p);
   console.log(`+ ${p.name} (${players.size} en ligne)`);
@@ -131,6 +142,15 @@ function handle(ws, conn, m) {
       if (typeof m.birthDate==='string' && /^\d{4}-\d{2}-\d{2}$/.test(m.birthDate) && Date.parse(m.birthDate)<=now) p.birthDate=m.birthDate;
       persist(p);
       break;
+    case 'purchase':
+      if(p.gear.hp && Number.isInteger(m.price) && m.price>0 && m.price<=p.cash) p.cash-=m.price;
+      send(ws,{t:'wallet',cash:p.cash}); persist(p); break;
+    case 'service':
+      if(!p.room && p.gear.hp && now-(p.lastService||0)>10000 &&
+        [[8,27],[50,34],[17,27],[3,27]].some(([x,y])=>Math.hypot(p.x-x-.5,p.y-y-.5)<4)){
+        p.cash+=75; p.lastService=now; persist(p);
+      }
+      send(ws,{t:'wallet',cash:p.cash}); break;
     case 'rep': {
       if(p.room!=='gym' || now-(p.lastRep||0)<1000 ||
         Math.min(Math.hypot(p.x-181.5,p.y-92.5),Math.hypot(p.x-179.5,p.y-94.5))>1) return;
@@ -151,13 +171,20 @@ function handle(ws, conn, m) {
       broadcast({t:'gear',id:p.id,gear:p.gear,shot:m.action==='fire',hit:result==='hit'?victim.id:null});
       if(result==='hit'){
         broadcast({t:'gear',id:victim.id,gear:victim.gear});
-        if(!victim.gear.hp) setTimeout(()=>{
+        if(!victim.gear.hp){
+          const fee=Math.min(CARE_FEE,victim.cash);
+          victim.cash-=fee;
+          // Le débit et les PV nuls sont sauvegardés ensemble avant le délai.
+          persist(victim);
+          send(victim.ws,{t:'wallet',cash:victim.cash,fee});
+          setTimeout(()=>{
           if(!players.has(victim.id)) return;
-          victim.gear=loadout(victim.fitness.health);
-          victim.x=42.5; victim.y=39.5; victim.path=[];
-          send(victim.ws,{t:'correct',x:victim.x,y:victim.y,room:null});
+          admit(victim);
+          send(victim.ws,{t:'correct',x:victim.x,y:victim.y,room:victim.room});
+          broadcast({t:'pos',...pub(victim)},victim);
           broadcast({t:'gear',id:victim.id,gear:victim.gear});
-        },4000);
+          },4000);
+        }
       }
       break;
     }

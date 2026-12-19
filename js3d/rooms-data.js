@@ -9,6 +9,7 @@ export const ROOMS = {
   miami_club: { name: 'Miami Club · Nightlife', ox: 160, oz: 64, w: 14, d: 10, door: { x: 47, y: 27 }, exit: { x: 161, y: 64 } },
   vice_hotel: { name: 'Vice Hotel · Réception', ox: 176, oz: 64, w: 14, d: 12, door: { x: 40, y: 27 }, exit: { x: 177, y: 64 } },
   motel: { name: 'Sunset Motel · Réception', ox: 160, oz: 88, w: 14, d: 12, door: { x: 28, y: 13 }, exit: { x: 161, y: 88 } },
+  hospital: { name: 'Hôpital · Vice Medical', ox: 200, oz: 4, w: 12, d: 10, door: { x: 53, y: 94 }, exit: { x: 201, y: 4 } },
   gym: { name: 'Vice Fitness · Salle de sport', ox: 176, oz: 88, w: 14, d: 12, door: { x: 151, y: 114 }, exit: { x: 177, y: 88 } }
 };
 export const ROOM_MIN_X = 160;

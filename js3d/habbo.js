@@ -27,7 +27,7 @@ export const BEARDS = { aucune: 'Aucune', courte: 'Courte', pleine: 'Pleine', bo
 export const EYES = { '#2b1a12': 'Marron', '#1c2a4a': 'Bleu foncé', '#3c6a3a': 'Vert', '#4a87c8': 'Bleu', '#141414': 'Noir' };
 
 export const DEFAULT_LOOK = {
-  gender: 'm', skin: 'mat', hair: 'noir', hairStyle: 'boucles', beard: 'courte', eyes: '#2b1a12',
+  build:'standard', uniform:'civil', protection:'discret', mass:0, gender: 'm', skin: 'mat', hair: 'noir', hairStyle: 'boucles', beard: 'courte', eyes: '#2b1a12',
   top: 'hoodie', topColor: 'noir', bottom: 'jogging', bottomColor: 'noir', shoes: 'baskets', shoesColor: 'blanc', hat: 'aucun', hatColor: 'noir', glasses: false, chain: false, physique: 'normal'
 };
 
@@ -55,7 +55,8 @@ function inkEdge(c) {
 }
 
 function drawFrame(out, look, view, frame) {
-  const L = look, fem = L.gender === 'f', front = view === 'front', sit = frame === 'sit';
+  const patrol=look.uniform==='patrouille';
+  const L = patrol ? {...look,top:'chemise',topColor:'marine',bottom:'jean',bottomColor:'marine',hat:'casquette',hatColor:'marine',shoesColor:'noir'} : look, fem = L.gender === 'f', front = view === 'front', sit = frame === 'sit';
   const bench = frame.startsWith('bench'), lift = frame.startsWith('lift'), exercisePhase = Number(frame.slice(-1)) || 0;
   const skin = SKIN[L.skin] || SKIN.mat, skinD = shade(skin, .84), skinL = shade(skin, 1.1);
   const hair = HAIR[L.hair] || HAIR.noir, hairD = shade(hair, .74), hairL = shade(hair, 1.28);
@@ -69,8 +70,11 @@ function drawFrame(out, look, view, frame) {
 
   // repères (pixels) : tête 20×22, torse 16×17, jambes 15 de haut, chaussures 4
   const HX = 9, HY = 6 + by, HW = 20, HH = 22;
-  const muscular = L.physique === 'muscle' || L.physique === 'athletique';
-  const TX = fem ? (muscular ? 11 : 12) : (muscular ? 10 : 11), TW = fem ? (L.physique === 'muscle' ? 18 : muscular ? 16 : 14) : (L.physique === 'muscle' ? 20 : muscular ? 18 : 16), TY = 29 + by, TH = 17;
+  const muscular = L.build==='sport' || L.physique === 'muscle' || L.physique === 'athletique';
+  const bulk=Math.min(3,(L.build==='large'?2:0)+L.mass);
+  const gain=L.physique==='muscle'||L.build==='sport'?4:muscular?2:0;
+  const TW=Math.min(22,(fem?14:16)+gain+(L.build==='mince'?-2:0)+2*Math.min(2,bulk));
+  const TX=19-TW/2, TY=29+by, TH=17;
   const HIP = 46, FOOT = 66;
 
   const parts = [];
@@ -78,6 +82,7 @@ function drawFrame(out, look, view, frame) {
 
   // --- jambe ---
   const leg = (x0, step, near) => c => {
+    if(bulk) R(c,x0-1,HIP+by,8,5,near?bot:botD);
     const col = near ? bot : botD, cs = near ? sh : shD;
     if (sit) {
       R(c, x0, HIP + by, 7, 5, col); R(c, x0 + 5, HIP + by, 6, 5, col); R(c, x0 + 6, HIP + 5 + by, 5, 8, col);
@@ -226,20 +231,46 @@ function drawFrame(out, look, view, frame) {
   else { add(arm(TX + TW - 2, sw, false)); add(leg(TX + 7, fStep, false)); add(leg(TX + 2, nStep, true)); }
   add(neck);
   add(torso);
+  if(bulk) add(c=>{
+    const x=TX-bulk, y=TY+7;
+    R(c,x+1,y,TW+bulk*2-2,8,top);
+    R(c,x,y+2,TW+bulk*2,5,top);
+    R(c,x+2,y+7,TW+bulk*2-4,2,topD);
+    R(c,x+3,y+1,5,1,topL);
+    R(c,x+4,y+2,2,1,topL);
+  },false);
+  if(patrol) add(c=>{
+    R(c,TX,TY+13,TW,3,'#151921'); R(c,TX+TW/2,TY+14,3,1,'#e1b572');
+    for(const x of [TX+2,TX+TW-6]){
+      R(c,x,TY+5,4,5,'#182435');R(c,x,TY+5,4,1,'#526686');
+    }
+    if(front){R(c,TX+TW-6,TY+4,3,3,'#f9d376');R(c,TX+TW-5,TY+7,1,1,'#bd8847');}
+  },false);
   if(L.vest && !bench && !lift) add(c=>{
-    const x=TX+2,y=TY+4,w=TW-4;
+    const swat=L.protection==='swat',camo=L.protection==='camo';
+    const panel={discret:'#414d59',police:'#2f4668',swat:'#292c36',camo:'#69775e',olive:'#616334'}[L.protection];
+    const x=TX+1,y=TY+3,w=TW-2;
+    if(swat) for(const sx of [TX-2,TX+TW-2]){R(c,sx,TY,5,6,panel);R(c,sx,TY+1,4,1,'#616674');}
     for(const i of [x,x+w-3]) R(c,i,y-4,3,6,'#394450');
     R(c,x,y,w,11,'#232937');
     R(c,x+1,y,w-2,1,'#667281');
     for(let i=0;i<3;i++) {
-      R(c,x+1,y+2+i*3,w-2,2,'#414d59');
-      R(c,x+2,y+2+i*3,w-4,1,'#536070');
+      R(c,x+1,y+2+i*3,w-2,2,panel);
+      R(c,x+2,y+2+i*3,w-4,1,shade(panel,1.3));
     }
-    R(c,x+2,y+2,4,1,'#f4cb83');
+    if(camo) for(let i=0;i<8;i++) R(c,x+1+(i*7)%(w-3),y+2+i,2,1,i%2?'#a7ab83':'#3e4c40');
+    for(let i=1;i<w-3;i+=4){R(c,x+i,y+8,3,4,panel);R(c,x+i,y+8,3,1,shade(panel,1.45));}
+    R(c,x+2,y+2,w-4,3,'#1a2230');
+    for(let i=3;i<w-3;i+=2) R(c,x+i,y+3,1,1,L.protection==='police'?'#dceeff':'#f4cb83');
   });
   add(head);
   add(hairFront);
   if (capOn) add(hat);
+  if(patrol) add(c=>{
+    R(c,HX-2,HY-2,24,4,'#293d5c');R(c,HX,HY-4,20,2,'#435879');
+    R(c,HX,HY+2,20,2,'#111824');
+    if(front){R(c,HX+10,HY-1,4,4,'#dfad62');R(c,HX+11,HY,2,2,'#fcf2bc');}
+  });
   add(front ? arm(TX + TW - 2, sw, true) : arm(TX - 3, -sw, true));
 
   if(L.weapon && !bench && !lift && !sit) add(c=>{

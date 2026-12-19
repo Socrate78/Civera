@@ -86,6 +86,18 @@ buildKitScene(scene, map, kit, CAM_Q, SCR_R, SCR_U);
 }
 
 // intérieurs (Don's Bar, appartement) : tout ce qui précède est la ville, masquée quand on est dans une pièce
+// Enseigne médicale pixel art, portée par la façade sans obstacle au sol.
+function medicalSign(){
+  const c=document.createElement('canvas'); c.width=c.height=32;
+  const g=c.getContext('2d');
+  for(const [x,y,w,h,color] of [[2,3,28,27,'#122333'],[4,2,24,28,'#122333'],[4,4,24,23,'#54c1bd'],[5,5,22,21,'#ecfff7'],[7,12,18,6,'#c6435c'],[13,6,6,18,'#c6435c'],[14,7,4,1,'#ff8992'],[8,13,5,1,'#ff8992'],[6,28,20,1,'#366377']]){
+    g.fillStyle=color;g.fillRect(x,y,w,h);
+  }
+  const map=new THREE.CanvasTexture(c);map.magFilter=THREE.NearestFilter;map.colorSpace=THREE.SRGBColorSpace;
+  const sign=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false}));
+  sign.position.set(53.5,2.4,94.25); sign.scale.setScalar(1.35); scene.add(sign);
+}
+medicalSign();
 const outdoor = scene.children.slice();
 const inter = await buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U);
 
@@ -234,12 +246,13 @@ const editor = (first, context = 'creator') => {
     onBuy: (id, price) => {
       if (styleInventory.includes(id)) return true;
       if (career.cash < price) { document.getElementById('crnote').textContent = 'Solde insuffisant : il te faut $' + price + '.'; return false; }
+      if(online) net.send({t:'purchase',price});
       career.cash -= price; styleInventory.push(id);
       try { localStorage.setItem(STYLE_KEY, JSON.stringify(styleInventory)); } catch (e) { /* stockage indisponible */ }
       saveCareer(); return true;
     },
     onDone: (look, name, dob) => {
-      player.setLook(look);
+      player.setLook(look); refreshGear();
       if (context === 'creator') { if (!online) player.name = name; birthDate = dob || birthDate; }
       showName(); save();
       if (online) { net.send({ t: 'look', look }); net.send({ t: 'profile', birthDate, fitness }); }
@@ -393,7 +406,8 @@ function updateJobShift() {
   if (!career.active || driving || inRoom) return;
   const target = career.active;
   if (Math.hypot(player.x - target.x - .5, player.y - target.y - .5) > 2.15) return;
-  career.cash += 75;
+  if(online){sendT=99;netTick(0);net.send({t:'service'});}
+  else career.cash += 75;
   career.completed += 1;
   residentProgress.xp += 20;
   try { localStorage.setItem(RESIDENT_PROGRESS_KEY, JSON.stringify(residentProgress)); } catch (e) { /* stockage indisponible */ }
@@ -645,7 +659,7 @@ function gymPressRep() {
       if (fitness.strength < 20) fitness.strength++;
       if (fitness.reps % 10 === 0 && fitness.endurance < 20) fitness.endurance++;
       if (fitness.reps % 15 === 0 && fitness.health < 120) { fitness.health++; player.gear.hp++; refreshGear(); }
-      player.setLook({ ...player.look, physique: physiqueFor(fitness.strength) });
+      player.setLook({ ...player.look, mass:Math.max(0,player.look.mass-1), physique: physiqueFor(fitness.strength) });
       save(); gymStats.textContent = gymStatsText();
       if (online && net) { net.send({ t:'look', look:player.look }); net.send({ t:'profile', birthDate, fitness }); }
       gymHint.textContent = 'Série terminée ! Force '+fitness.strength+'/20. Continue pour progresser.';
@@ -775,7 +789,7 @@ belt.id='belt';
 belt.innerHTML=`<button id="vitals" aria-expanded="false"></button>
 <div hidden><small>Sortir une arme active le duel en ligne. Touche un adversaire armé pour tirer.</small>
 <button data-gun="chrome">Chrome</button><button data-gun="pulse">Pulse</button>
-<button id="holster">Ranger</button><button id="vest">Gilet</button></div>
+<button id="meal">Repas</button><button id="holster">Ranger</button><button id="vest">Gilet</button></div>
 <span hidden><button id="fire">Tir</button><button id="reload">↻</button></span>`;
 document.body.appendChild(belt);
 const drawer=belt.querySelector('div'), trigger=belt.querySelector('span');
@@ -787,7 +801,8 @@ function equipVisual(av,gear){
 }
 function refreshGear(){
   const g=player.gear;
-  $('vitals').textContent=g.hp ? '♥ '+g.hp+'/'+fitness.health+'  ◆ '+(g.vest?g.armor:0)+(g.weapon?'  ·  '+guns[g.weapon].name+' '+g.ammo[g.weapon]:'  +') : 'K.O. · Retour en ville…';
+  $('vitals').textContent=g.hp ? '♥ '+g.hp+'/'+fitness.health+'  ◆ '+(g.vest?g.armor:0)+(g.weapon?'  ·  '+guns[g.weapon].name+' '+g.ammo[g.weapon]:'  +') : 'K.O. · Transfert à l’hôpital…';
+  $('meal').textContent='Repas · '+player.look.mass+'/3';
   $('vest').textContent=(g.vest?'Retirer':'Gilet')+' · '+g.armor;
   trigger.hidden=!g.weapon;
   belt.hidden=!!inRoom || driving;
@@ -835,6 +850,12 @@ function toggleGear(){
 $('vitals').onclick=toggleGear;
 for(const button of drawer.querySelectorAll('[data-gun]')) button.onclick=()=>{command('equip',button.dataset.gun);toggleGear();};
 $('holster').onclick=()=>{command('equip');toggleGear();};
+$('meal').onclick=()=>{
+  if(!player.gear.hp || player.look.mass>=3) return;
+  player.setLook({...player.look,mass:player.look.mass+1});
+  if(online) net.send({t:'look',look:player.look});
+  refreshGear(); save();
+};
 $('vest').onclick=()=>command('vest');
 $('reload').onclick=()=>command('reload');
 $('fire').onclick=()=>shoot();
@@ -940,6 +961,10 @@ $('chatbar').addEventListener('submit', e => {
 });
 function onNet(m) {
   switch (m.t) {
+    case 'wallet':
+      career.cash=m.cash; saveCareer();
+      if(m.fee!=null) logLine('Vice Medical · Soins : −'+m.fee+' $','sys');
+      break;
     case 'gear': {
       const av=m.id===myId?player:remotes.get(m.id)?.av;
       if(!av) break;
@@ -963,6 +988,7 @@ function onNet(m) {
         reps: Math.max(0, Math.min(1000000, Number(m.profile.fitness.reps) || 0))
       };
       if (m.profile.look) player.setLook({ ...m.profile.look, physique: physiqueFor(fitness.strength) });
+      if(Number.isFinite(m.profile.cash)){career.cash=m.profile.cash;renderCareer();}
       setRoom(m.profile.room || null);
       player.gear=m.profile.gear||loadout(fitness.health);
       refreshGear();
