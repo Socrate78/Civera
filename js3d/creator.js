@@ -1,6 +1,7 @@
 // Création du personnage : sprites des planches de référence (assets/chars/).
 // Homme ou femme ; pour l'homme, tenues et coupe de la planche « Personnalisation modulaire » (assets/chars/mod/).
-import { TENUES, COUPES, cleanAvatar } from './looks.js?v=42';
+import {styles} from './styles.js';
+import { TENUES, COUPES, cleanAvatar } from './looks.js?v=51';
 const $ = s => document.querySelector(s);
 const imgs = {};
 const img = src => imgs[src] || (imgs[src] = Object.assign(new Image(), { src }));
@@ -26,7 +27,7 @@ function spriteKey(L, anim, t) {
 }
 const srcOf = key => key.includes('_') && key.split('_').length > 3 ? 'assets/chars/mod/' + key + '.png?v=1' : 'assets/chars/' + key + '.png?v=2';
 
-export function openCreator({ look, name, birthDate = '', first, context = 'creator', onDone, unlocked = ['classique'], onBuy = () => false }) {
+export function openCreator({ look, name, birthDate = '', first, context = 'creator', onDone, unlockedItems=[], unlocked = ['classique'], onBuy = () => false }) {
   const L = cleanAvatar(look);
   let flip = false, anim = 'debout', t = 0, raf = 0;
   const root = $('#creator');
@@ -55,6 +56,15 @@ export function openCreator({ look, name, birthDate = '', first, context = 'crea
   function draw() {
     px.clearRect(0, 0, prev.width, prev.height);
     px.fillStyle = 'rgba(0,0,0,.18)'; px.beginPath(); px.ellipse(prev.width / 2, prev.height - 16, 50, 12, 0, 0, 7); px.fill();
+    if(L.sheet){
+      const sheet=img('assets/styles/'+L.sheet+'.webp');
+      if(!sheet.naturalWidth)return;
+      const i=anim==='assis'?9:anim==='dos'?5+Math.floor(t*6)%4:anim==='marche'?1+Math.floor(t*6)%4:0;
+      const scale=(prev.height-40)/1.75/76;
+      px.save();px.imageSmoothingEnabled=false;px.translate(prev.width/2,prev.height-14);
+      if(flip)px.scale(-1,1);
+      px.drawImage(sheet,i*90,0,90,130,-45*scale,-130*scale,90*scale,130*scale);px.restore();return;
+    }
     if (!META) return;
     const key = spriteKey(L, anim, t), m = META[key], im = img(srcOf(key));
     if (!m || !im.complete || !im.naturalWidth) return;
@@ -69,17 +79,27 @@ export function openCreator({ look, name, birthDate = '', first, context = 'crea
     const mod = $('#crmod');
     if (L.gender === 'm') {
       const prices = { bomber: 150, cuir: 200, torse: 250 };
-      mod.innerHTML = `<div class="crlabel">Vestiaire · Tenues possédées</div><div class="crposes">${Object.entries(TENUES).filter(([k]) => unlocked.includes(k)).map(([k, n]) => `<button class="pill${L.tenue === k ? ' on' : ''}" data-tenue="${k}">${n}</button>`).join('')}</div>` +
-        `<div class="crlabel">Boutique · Débloquer</div><div class="crposes">${Object.entries(TENUES).filter(([k]) => k !== 'classique' && !unlocked.includes(k)).map(([k, n]) => `<button class="pill" data-buy="${k}">${n} · ${prices[k]}</button>`).join('') || '<small>Toutes les tenues sont débloquées.</small>'}</div>` +
-        (L.tenue !== 'classique' ? `<div class="crlabel">Coiffure</div><div class="crposes">${Object.entries(COUPES).map(([k, n]) => `<button class="pill${L.coupe === k ? ' on' : ''}" data-coupe="${k}">${n}</button>`).join('')}</div>` : '');
-      mod.querySelectorAll('[data-tenue]').forEach(b => b.onclick = () => { L.tenue = b.dataset.tenue; build(); });
-      mod.querySelectorAll('[data-coupe]').forEach(b => b.onclick = () => { L.coupe = b.dataset.coupe; build(); });
+      mod.innerHTML = `<div class="crlabel">Vestiaire · Tenues possédées</div><div class="crposes">${Object.entries(TENUES).filter(([k]) => unlocked.includes(k)||k==='bomber').map(([k, n]) => `<button class="pill${L.tenue === k ? ' on' : ''}" data-tenue="${k}">${n}</button>`).join('')}</div>` +
+        `<div class="crlabel">Boutique · Débloquer</div><div class="crposes">${Object.entries(TENUES).filter(([k]) => context==='clothing_store' && k !== 'classique' && k!=='bomber' && !unlocked.includes(k)).map(([k, n]) => `<button class="pill" data-buy="${k}">${n} · ${prices[k]}</button>`).join('') || '<small>Toutes les tenues sont débloquées.</small>'}</div>` +
+        (L.tenue !== 'classique' ? `<div class="crlabel">Coiffure</div><div class="crposes">${Object.entries(COUPES).filter(([k])=>k==='chauve'||L.coupe===k||context==='barber_men'||unlockedItems.includes('cut_afro')).map(([k, n]) => `<button class="pill${L.coupe === k ? ' on' : ''}" data-coupe="${k}">${n}</button>`).join('')}</div>` : '');
+      mod.querySelectorAll('[data-tenue]').forEach(b => b.onclick = () => { L.sheet=''; L.tenue = b.dataset.tenue; build(); });
+      mod.querySelectorAll('[data-coupe]').forEach(b => b.onclick = () => { if(b.dataset.coupe==='afro' && L.coupe!=='afro' && !unlockedItems.includes('cut_afro') && !onBuy('cut_afro',65))return; L.coupe = b.dataset.coupe; build(); });
       mod.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
         const key = b.dataset.buy;
-        if (onBuy(key, prices[key])) { unlocked.push(key); L.tenue = key; build(); }
+        if (onBuy(key, prices[key])) { unlocked.push(key); L.sheet=''; L.tenue = key; build(); }
       });
     } else mod.innerHTML = '';
-    $('#crnote').textContent = L.gender === 'f' ? 'Vestiaire féminin : les planches de vêtements dédiées seront ajoutées dans une prochaine collection.' : 'Les tenues achetées restent débloquées sur cet appareil.';
+    const list=document.createElement('div');list.className='crposes';
+    for(const [id,[gender,label,shop,price]] of Object.entries({original:[L.gender,'Original'],...styles})){
+      const owned=!shop||unlockedItems.includes(id)||L.sheet===id;
+      if(gender!==L.gender||(!owned&&shop!==context))continue;
+      const b=document.createElement('button');b.className='pill'+(L.sheet===id?' on':'');
+      b.textContent=label+(owned?'':' · $'+price);
+      b.onclick=()=>{if(!owned&&!onBuy(id,price))return;L.sheet=id==='original'?'':id;L.tenue='classique';build()};
+      list.append(b);
+    }
+    mod.prepend(list);
+    $('#crnote').textContent=context==='barber_men'?'Afro dégradé · 65 $ sur les tenues modulaires.':'Looks complets · Achats conservés sur cet appareil.';
     $('#crposes').innerHTML = [['debout', 'Debout'], ['marche', 'Marche'], ['dos', 'De dos'], ['assis', 'Assis']].map(([a, n]) => `<button class="pill${a === anim ? ' on' : ''}" data-anim="${a}">${n}</button>`).join('');
     $('#crposes').querySelectorAll('[data-anim]').forEach(b => b.onclick = () => { anim = b.dataset.anim; build(); });
     // précharge les images de l'apparence choisie
@@ -106,3 +126,4 @@ export function openCreator({ look, name, birthDate = '', first, context = 'crea
   };
   build();
 }
+

@@ -1,5 +1,6 @@
 // Apparences CIVORA : données partagées entre le client et le serveur.
 import { DEFAULT_LOOK, SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES } from './habbo.js';
+import {styles} from './styles.js';
 export const TENUES = { classique: 'Classique', bomber: 'Bomber + cargo', cuir: 'Cuir + baggy', torse: 'Torse nu + baggy' };
 export const COUPES = { chauve: 'Rasé', afro: 'Afro dégradé' };
 const ALLOWED = {
@@ -19,9 +20,12 @@ export function cleanAvatar(l) {
   if (out.gender === 'm' && out.bottom === 'jupe') out.bottom = 'jean';
   // Compatibilité avec les anciens profils CIVORA.
   out.tenue = out.gender === 'm' && Object.hasOwn(TENUES,l.tenue) ? l.tenue : 'classique';
+  out.sheet = Object.hasOwn(styles,l.sheet) && styles[l.sheet][0]===out.gender ? l.sheet : '';
+  if(out.sheet)out.tenue='classique';
   out.coupe = Object.hasOwn(COUPES,l.coupe) ? l.coupe : 'chauve';
   if (l.tenue === 'bomber') { out.top = 'hoodie'; out.topColor = 'noir'; }
   if (l.tenue === 'cuir') { out.top = 'veste'; out.topColor = 'noir'; }
   if (l.tenue === 'torse') { out.top = 'debardeur'; out.topColor = 'beige'; }
   return out;
 }
+

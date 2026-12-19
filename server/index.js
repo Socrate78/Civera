@@ -169,7 +169,7 @@ function handle(ws, conn, m) {
       const victim=players.get(m.target);
       const result=act(p,m,victim,city.nav,now);
       if(!result) return;
-      broadcast({t:'gear',id:p.id,gear:p.gear,shot:m.action==='fire',hit:result==='hit'?victim.id:null});
+      broadcast({t:'gear',id:p.id,gear:p.gear,shot:m.action==='fire',motion:m.action==='equip'&&!m.weapon?'holster':m.action,hit:result==='hit'?victim.id:null});
       if(result==='hit'){
         broadcast({t:'gear',id:victim.id,gear:victim.gear});
         if(!victim.gear.hp){

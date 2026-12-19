@@ -1,0 +1,3 @@
+# CIVORA RP
+La version 70f4169 conserve les PNG historiques. Les références artistiques sont Avatar pixel art en streetwear noir.png, Lobby pixel art de Civora Hotel.png et Planche de sprites pixel art urbains.png. Demander les originaux si une reconstruction est incertaine.
+Préserver silhouettes, tête, yeux, visage, vêtements, proportions, contours, ombres et détails. Aucun étirement, halo, doublon ou substitution. Les variantes sont facultatives. Adapter les décors à l’avatar. Conserver la projection isométrique 2:1, les couleurs tropicales, les briques nocturnes, les néons roses, violets et turquoise, les ombres et reflets cohérents. Conserver les pixels nets au zoom. Aucun modèle low poly, voxel ou visuel temporaire.

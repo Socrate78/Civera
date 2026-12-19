@@ -20,6 +20,8 @@ export const LAYOUT = {
     items: [['comptoir', 12.8, 2.4], ['fauteuil', 3.0, 3.0], ['fauteuil', 5.2, 3.0], ['table_basse', 4.2, 3.2], ['plante_int', 1.0, 2.0], ['plante_int', 12.0, 8.8], ['lampadaire_int', 2.0, 9.0], ['table_chaises', 8.0, 8.5]] },
   motel: { floor: 'parquet', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [['x', 4], ['z', 4]],
     items: [['lit', 3.0, 3.0], ['lit', 9.0, 3.0], ['tv', 6.0, 8.8], ['table_basse', 6.0, 7.0], ['fauteuil', 10.5, 8.5], ['armoire', 1.0, 8.5], ['plante_int', 12.0, 2.0], ['lampadaire_int', 1.2, 2.0]] },
+  ward: {floor:'damier',rep:4,wall:'mur_appart',door:'mur_porte',windows:[['x',4],['x',8],['z',4],['z',8]],
+    items:[['lit',5,4],['lit',9,4],['lit',13,4],['table_basse',5,5.3],['table_basse',9,5.3],['table_basse',13,5.3],['armoire',2,10],['comptoir',12,10],['fauteuil',5,9],['plante_int',13,11]]},
   hospital: { floor:'damier', rep:4, wall:'mur_appart', door:'mur_porte', windows:[['x',4],['x',8],['z',4]],
     items:[['comptoir',10,3],['armoire',11,1.5],['plante_int',5,1.8],['fauteuil',4,7],['fauteuil',6,7],['lit',11,8],['lampadaire_int',8,8]] },
   catalog_police: { floor:'damier', rep:2, wall:'mur_brique', door:'mur_brique_porte', windows:[['x',4],['x',8]],

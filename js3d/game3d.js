@@ -5,13 +5,14 @@ import {act,guns,loadout,lineClear} from './duel.js?v=41';
 import * as THREE from 'three';
 import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=50';
 import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=50';
-import { openCreator } from './creator.js?v=42';
+import {frameIndex} from './styles.js';
+import { openCreator } from './creator.js?v=51';
 import { NavGrid } from '../js/core/pathfinding.js?v=47';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
-import { buildInteriors } from './interiors.js?v=50';
-import { ROOMS, roomAt, GYM_STATIONS } from './rooms-data.js?v=50';
-import { cleanAvatar } from './looks.js?v=42';
+import { buildInteriors } from './interiors.js?v=51';
+import { ROOMS, roomAt, GYM_STATIONS } from './rooms-data.js?v=51';
+import { cleanAvatar } from './looks.js?v=51';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
 
 // ---------- Rendu ----------
@@ -143,7 +144,7 @@ class Avatar {
     this.place();
   }
   setLook(look) { this.look = cleanAvatar(look); this.pose = ''; this.setPose(this.poseName || 'normal'); }
-  get modular() { return this.look.tenue !== 'classique'; }
+  get modular() { return !!this.look.sheet || this.look.tenue !== 'classique'; }
   // les sprites de face regardent vers la droite, ceux de dos vers la gauche : miroir selon la direction
   setPose(p) {
     this.poseName = p;
@@ -152,6 +153,24 @@ class Avatar {
     else if (p.startsWith('gym_lift')) p = 'normal';
     else if (this.gear?.weapon && p === 'normal' && !this.modular) p = 'arme';
     // certains sprites des planches regardent vers la gauche (dos, debout, salut…) : on les retourne pour garder la direction de marche
+    if(this.look.sheet){
+      const id=this.look.sheet,i=frameIndex(p),sign=this.flip?-1:1;
+      const token=id+':'+i+':'+sign;
+      if(this.pose===token)return;
+      this.pose=token;
+      const cacheKey='sheet:'+id+':'+i;
+      if(!texCache[cacheKey]){
+        const sheet=texCache[id] ||= texLoader.load('assets/styles/'+id+'.webp',()=> {
+          for(let j=0;j<10;j++){const f=texCache['sheet:'+id+':'+j];if(f)f.needsUpdate=true;}
+        });
+        const frame=sheet.clone();frame.colorSpace=THREE.SRGBColorSpace;
+        frame.magFilter=frame.minFilter=THREE.NearestFilter;frame.generateMipmaps=false;
+        frame.repeat.set(.1,1);frame.offset.set(i/10,0);if(sheet.image)frame.needsUpdate=true;
+        texCache[cacheKey]=frame;
+      }
+      this.mesh.material.uniforms.map.value=texCache[cacheKey];
+      this.mesh.scale.set(sign*90/76,130/76,1);return;
+    }
     let key, flip;
     if (this.modular) {   // planche modulaire : de face vers la droite, de dos vers la gauche
       key = 'm_' + this.look.tenue + '_' + this.look.coupe + '_' + (MOD_FRAME[p] || 'debout');
@@ -224,7 +243,20 @@ class Avatar {
     this.bob = lift;
     this.place();
   }
+  gesture(kind) { this.motion={kind,start:performance.now()}; }
   place() {
+    this.mesh.position.set(0,0,0);this.mesh.rotation.z=0;
+    if(this.motion){
+      const {kind,start}=this.motion;
+      const t=(performance.now()-start)/({fire:180,reload:1250,hit:360,meal:1000,door:390,vest:580}[kind]||440);
+      if(t>=1||this.path.length)this.motion=null;
+      else {
+        const pulse=Math.sin(Math.PI*t),side=this.mesh.scale.x<0?-1:1;
+        const [dx,dy,angle]=({fire:[-.085,.02,.065],hit:[-.12,-.06,.12],reload:[0,-.08,-.09],
+          equip:[.03,.04,-.055],holster:[0,-.045,.06],vest:[0,-.05,-.03],meal:[0,.03,.05*Math.cos(4*Math.PI*t)],door:[.055,.065,0]})[kind]||[0,0,0];
+        this.mesh.position.set(dx*pulse*side,dy*pulse,0);this.mesh.rotation.z=angle*pulse*side;
+      }
+    }
     this.root.position.set(this.x, this.bob || 0, this.y); this.shadow.position.set(this.x, .02, this.y);
     // assis : on avance le sprite vers la caméra (même place à l'écran) pour qu'il passe devant le canapé ou le tabouret
     if (this.action === 'chaise') this.root.position.addScaledVector(CAM_DIR, 3);
@@ -608,7 +640,7 @@ function setRoom(id) {
 }
 function warp(x, y, id, protocol = id || 'out') {
   standUp(); player.x = x + .5; player.y = y + .5; player.path = []; player.action = null; player.place();
-  setRoom(id); warpTo = protocol; sendT = 99; save();
+  player.gesture('door'); setRoom(id); warpTo = protocol; sendT = 99; save();
 }
 function updateRoom() {
   doorAction = null;
@@ -617,13 +649,13 @@ function updateRoom() {
     const R = ROOMS[inRoom];
     if (Math.hypot(player.x - R.exit.x - .5, player.y - R.exit.y - .5) < 2.2) {
       doorAction = () => warp(R.door.x, R.door.y, R.parent || null, 'out');
-      doorBtn.textContent = R.parent ? '↓ Redescendre' : '🚪 Sortir';
+      doorBtn.textContent = R.parent==='hospital' ? 'Retour à l’accueil' : R.parent ? '↓ Redescendre' : '🚪 Sortir';
     } else {
       const child=Object.entries(ROOMS).find(([,r])=>r.parent===inRoom && Math.hypot(player.x-r.door.x-.5,player.y-r.door.y-.5)<2.2);
       if(child){
         const [id,r]=child;
         doorAction=()=>warp(r.exit.x,r.exit.y+1,id);
-        doorBtn.textContent='↑ Monter sur le rooftop';
+        doorBtn.textContent=id==='ward'?'Entrer dans l’unité de soins':'↑ Monter sur le rooftop';
       }
     }
   } else {
@@ -876,10 +908,11 @@ function command(action,weapon=null,target=null){
   if(online){ net.send(m); return; }
   if(act(player,m,null,map.nav,Date.now())){
     refreshGear();
-    if(action==='fire') flash(player);
+    if(action==='fire') flash(player);else player.gesture(action==='equip'&&!weapon?'holster':action);
   }
 }
 function flash(av){
+  av.gesture('fire');
   const pos=new THREE.Vector3(av.x,1,av.y).project(camera);
   const el=document.createElement('i');
   el.className='shot';
@@ -914,7 +947,7 @@ for(const button of drawer.querySelectorAll('[data-gun]')) button.onclick=()=>{c
 $('holster').onclick=()=>{command('equip');toggleGear();};
 $('meal').onclick=()=>{
   if(!player.gear.hp || player.look.mass>=3) return;
-  player.setLook({...player.look,mass:player.look.mass+1});
+  player.gesture('meal'); player.setLook({...player.look,mass:player.look.mass+1});
   if(online) net.send({t:'look',look:player.look});
   refreshGear(); save();
 };
@@ -1033,6 +1066,8 @@ function onNet(m) {
       equipVisual(av,m.gear);
       if(av===player) refreshGear();
       if(m.shot && av.visible) flash(av);
+      else if(m.motion)av.gesture(m.motion);
+      if(m.hit)(m.hit===myId?player:remotes.get(m.hit)?.av)?.gesture('hit');
       if(m.hit===myId) $('vitals').animate([{background:'#d44952'},{background:'#171827'}],340);
       if(m.hit && av===player) logLine('Touché !','sys');
       break;

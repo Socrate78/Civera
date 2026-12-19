@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { NavGrid } from '../js/core/pathfinding.js?v=47';
 import { billboard, flatMesh, makeProjector } from './kit3d.js?v=50';
-import { HEIGHT, LAYOUT } from './interior-layouts.js?v=50';
-import { ROOMS, roomAt } from './rooms-data.js?v=50';
+import { HEIGHT, LAYOUT } from './interior-layouts.js?v=51';
+import { ROOMS, roomAt } from './rooms-data.js?v=51';
 
 const DIR = '../interieur/';                 // kitTex lit 'assets/kit/' + clé → assets/interieur/…
 const WALL_H = 2.5;                          // un pan de mur de la planche = 2 cases de large, 2,5 de haut
@@ -85,6 +85,22 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U, kit = {}) 
       for(let z=Math.floor(fz-d+.25);z<Math.ceil(fz-.25);z++) for(let x=Math.floor(fx-w+.25);x<Math.ceil(fx-.25);x++)
         if(roomAt(x,z)===id)nav.blocked[z*NW+x]=1;
       objects.push({key,fx,fz,w,d,room:id});
+    }
+    if(id==='ward'||id==='hospital'){
+      const c=document.createElement('canvas');c.width=64;c.height=32;
+      const q=c.getContext('2d');q.fillStyle='#192f42';q.fillRect(0,0,64,32);
+      q.fillStyle='#7ce5cf';q.font='bold 8px monospace';
+      if(id==='ward'){
+        q.fillText('ECG   72',5,10);
+        for(let x=3;x<61;x++){const y=[0,0,1,1,0,-2,-7,7,3,0,0,-1][x%12];q.fillRect(x,21+y,1,2)}
+      }else q.fillText('SOINS  >',8,19);
+      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.NearestFilter;
+      for(const z of id==='ward'?[4,8,12]:[7.5]){
+        const m=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.85),basic(tex));
+        if(id==='ward')m.position.set(R.ox+z,1.9,R.oz+.04);
+        else {m.rotation.y=Math.PI/2;m.position.set(R.ox+.04,1.55,R.oz+z)}
+        group.add(m);
+      }
     }
     if (id === 'gym') {
       const equipment = (kind, lx, lz) => {

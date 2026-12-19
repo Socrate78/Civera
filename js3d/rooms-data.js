@@ -9,6 +9,7 @@ export const ROOMS = {
   miami_club: { name: 'Miami Club · Nightlife', ox: 160, oz: 64, w: 14, d: 10, door: { x: 47, y: 27 }, exit: { x: 161, y: 64 } },
   vice_hotel: { name: 'Vice Hotel · Réception', ox: 176, oz: 64, w: 14, d: 12, door: { x: 40, y: 27 }, exit: { x: 177, y: 64 } },
   motel: { name: 'Sunset Motel · Réception', ox: 160, oz: 88, w: 14, d: 12, door: { x: 28, y: 13 }, exit: { x: 161, y: 88 } },
+  ward: {name:'Vice Medical · Unité de soins',parent:'hospital',ox:686,oz:300,w:14,d:12,door:{x:201,y:11},exit:{x:687,y:300}},
   hospital: { name: 'Hôpital · Vice Medical', ox: 200, oz: 4, w: 12, d: 10, door: { x: 53, y: 94 }, exit: { x: 201, y: 4 } },
   catalog_police: { name: 'Commissariat · Accueil', ox: 686, oz: 20, w: 12, d: 10, door: { x: 42, y: 156 }, exit: { x: 687, y: 20 } },
   catalog_garage: { name: 'Garage · Atelier automobile', ox: 686, oz: 40, w: 14, d: 12, door: { x: 81, y: 156 }, exit: { x: 687, y: 40 } },
