@@ -194,13 +194,14 @@ function handle(ws, conn, m) {
       // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
       const dt = Math.max(.05, (now - p.last) / 1000), maxD = (m.car ? 7 : 3.2) * dt + 2;
       // passage par une porte : de la rue devant la porte vers l'entrée de la pièce, ou l'inverse
-      const R = !p.room && Object.hasOwn(ROOMS,m.warp) && ROOMS[m.warp], out = m.warp === 'out';
+      const target = Object.hasOwn(ROOMS,m.warp) && ROOMS[m.warp], out = m.warp === 'out';
+      const R = target && (target.parent||null)===(p.room||null) && target;
       const near = (a, b, c, d, r) => Math.hypot(a - c, b - d) < r;
       const warped = (R && near(p.x, p.y, R.door.x + .5, R.door.y + .5, 3) && near(m.x, m.y, R.exit.x + .5, R.exit.y + 1.5, 1.5)) ||
         (out && Object.values(ROOMS).some(Q => Q===ROOMS[p.room] && near(p.x, p.y, Q.exit.x + .5, Q.exit.y + .5, 3) && near(m.x, m.y, Q.door.x + .5, Q.door.y + .5, 1.5)));
       if (!p.gear.hp || (!warped && (m.warp || Math.hypot(m.x-p.x,m.y-p.y)>maxD ||
           (p.room ? roomAt(m.x,m.y)!==p.room : city.nav.isStaticBlocked(Math.floor(m.x),Math.floor(m.y)))))) { send(ws, { t: 'correct', room:p.room, x: p.x, y: p.y }); p.last = now; return; }
-      if(warped){ p.room=out?null:m.warp; p.gear.weapon=null; }
+      if(warped){ p.room=out?(ROOMS[p.room]?.parent||null):m.warp; p.gear.weapon=null; }
       p.x = m.x; p.y = m.y; p.last = now; p.posInit = true;
       p.path = cleanPath(m.path);
       p.car = m.car && CAR_TYPES.includes(m.car.type) ? { type: m.car.type, color: String(m.car.color || 'blanc').slice(0, 12), rot: num(m.car.rot, -20, 20) ? m.car.rot : 0 } : null;
@@ -257,3 +258,4 @@ wss.on('connection', ws => {
 });
 setInterval(() => { for (const p of players.values()) persist(p); }, 30000);
 http.listen(PORT, () => console.log(`CIVORA serveur sur le port ${PORT}`));
+

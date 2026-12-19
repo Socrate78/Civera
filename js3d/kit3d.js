@@ -3,7 +3,7 @@
 // - Objets : panneau face à la caméra, posé sur sa pointe avant.
 // - Ambiance : teinte nuit bleutée côté Mafia, lumière chaude côté Miami (dégradé au boulevard).
 import * as THREE from 'three';
-import { W, H, T, MAFIA_X } from './zone.js?v=48';
+import { W, H, T, MAFIA_X } from './zone.js?v=49';
 
 export const shared = {
   uPlayer: { value: new THREE.Vector3() }, uRadius: { value: 2.4 },
@@ -286,4 +286,5 @@ export function groundTexture(zone) {
   x.globalCompositeOperation = 'source-over';
   return c;
 }
+
 

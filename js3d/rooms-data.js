@@ -13,6 +13,14 @@ export const ROOMS = {
   catalog_police: { name: 'Commissariat · Accueil', ox: 686, oz: 20, w: 12, d: 10, door: { x: 42, y: 156 }, exit: { x: 687, y: 20 } },
   catalog_garage: { name: 'Garage · Atelier automobile', ox: 686, oz: 40, w: 14, d: 12, door: { x: 81, y: 156 }, exit: { x: 687, y: 40 } },
   catalog_diner: { name: 'Burger Diner · Restaurant', ox: 686, oz: 60, w: 12, d: 10, door: { x: 91, y: 171 }, exit: { x: 687, y: 60 } },
+  catalog_brick: { name:'Résidence en briques · Appartement',ox:686,oz:80,w:12,d:10,door:{x:5,y:156},exit:{x:687,y:80} },
+  catalog_bar: { name:'The Don’s Bar · Salon privé',ox:686,oz:100,w:12,d:10,door:{x:15,y:171},exit:{x:687,y:100} },
+  catalog_pawn: { name:'Prêteur sur gages · Boutique',ox:686,oz:120,w:12,d:10,door:{x:51,y:171},exit:{x:687,y:120} },
+  catalog_hotel: { name:'Hôtel Art déco · Suite',ox:686,oz:140,w:14,d:12,door:{x:122,y:156},exit:{x:687,y:140} },
+  catalog_club: { name:'Club Notte · Piste de danse',ox:686,oz:160,w:14,d:12,door:{x:131,y:171},exit:{x:687,y:160} },
+  catalog_motel: { name:'Miami Motel · Chambre',ox:686,oz:180,w:12,d:10,door:{x:152,y:156},exit:{x:687,y:180} },
+  catalog_villa: { name:'Villa côtière · Salon',ox:686,oz:200,w:14,d:12,door:{x:164,y:171},exit:{x:687,y:200} },
+  miami_rooftop: { name:'Miami Club · Rooftop',parent:'miami_club',openAir:true,ox:686,oz:220,w:14,d:12,door:{x:168,y:67},exit:{x:687,y:220} },
   gym: { name: 'Vice Fitness · Salle de sport', ox: 176, oz: 88, w: 14, d: 12, door: { x: 151, y: 114 }, exit: { x: 177, y: 88 } }
 };
 export const ROOM_MIN_X = 160;
@@ -31,3 +39,4 @@ export const GYM_STATIONS = [
   {mode:'squat',x:184.5,y:91.5,label:'Squats'},
   {mode:'squat',x:186.5,y:91.5,label:'Squats'}
 ];
+

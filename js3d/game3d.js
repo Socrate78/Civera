@@ -3,14 +3,14 @@ import {act,guns,loadout,lineClear} from './duel.js?v=41';
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
-import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=48';
-import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=48';
+import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=49';
+import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=49';
 import { openCreator } from './creator.js?v=42';
 import { NavGrid } from '../js/core/pathfinding.js?v=47';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
-import { buildInteriors } from './interiors.js?v=48';
-import { ROOMS, roomAt, GYM_STATIONS } from './rooms-data.js?v=48';
+import { buildInteriors } from './interiors.js?v=49';
+import { ROOMS, roomAt, GYM_STATIONS } from './rooms-data.js?v=49';
 import { cleanAvatar } from './looks.js?v=42';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
 
@@ -603,12 +603,12 @@ function setRoom(id) {
   for (const o of outdoor) o.visible = !id;
   inter.show(id);
   if(player.gear){player.gear.weapon=null; refreshGear();}
-  scene.background.set(id ? '#0d0b14' : '#1b2140');
+  scene.background.set(id ? (ROOMS[id].openAir ? '#25344e' : '#0d0b14') : '#1b2140');
   document.getElementById('mmwrap').style.display = id ? 'none' : '';
 }
-function warp(x, y, id) {
+function warp(x, y, id, protocol = id || 'out') {
   standUp(); player.x = x + .5; player.y = y + .5; player.path = []; player.action = null; player.place();
-  setRoom(id); warpTo = id || 'out'; sendT = 99; save();
+  setRoom(id); warpTo = protocol; sendT = 99; save();
 }
 function updateRoom() {
   doorAction = null;
@@ -616,12 +616,20 @@ function updateRoom() {
   if (inRoom) {
     const R = ROOMS[inRoom];
     if (Math.hypot(player.x - R.exit.x - .5, player.y - R.exit.y - .5) < 2.2) {
-      doorAction = () => warp(R.door.x, R.door.y, null);
-      doorBtn.textContent = '🚪 Sortir';
+      doorAction = () => warp(R.door.x, R.door.y, R.parent || null, 'out');
+      doorBtn.textContent = R.parent ? '↓ Redescendre' : '🚪 Sortir';
+    } else {
+      const child=Object.entries(ROOMS).find(([,r])=>r.parent===inRoom && Math.hypot(player.x-r.door.x-.5,player.y-r.door.y-.5)<2.2);
+      if(child){
+        const [id,r]=child;
+        doorAction=()=>warp(r.exit.x,r.exit.y+1,id);
+        doorBtn.textContent='↑ Monter sur le rooftop';
+      }
     }
   } else {
     let nearest = null, nearestDistance = Infinity;
     for (const [id, R] of Object.entries(ROOMS)) {
+      if(R.parent)continue;
       const distance = Math.hypot(player.x - R.door.x - .5, player.y - R.door.y - .5);
       if (distance < nearestDistance) { nearest = { id, room: R }; nearestDistance = distance; }
     }
@@ -767,7 +775,7 @@ const catalogNames = {
   catalog_hotel:'Hôtel Art déco', catalog_club:'Club Notte',
   catalog_motel:'Miami Motel', catalog_villa:'Villa côtière'
 };
-const destinations = {...ROOMS};
+const destinations = Object.fromEntries(Object.entries(ROOMS).filter(([,r])=>!r.parent));
 for (const o of map.objects) if (catalogNames[o.key]) {
   const door = {x:Math.floor(o.fx-o.w/2),y:Math.floor(o.fz+1)};
   if (!destinations[o.key] && walkable(door.x,door.y)) destinations[o.key] = {name:catalogNames[o.key]+' · Extérieur',door};
@@ -1106,3 +1114,4 @@ document.getElementById('loader').hidden = true;
 startSession();
 requestAnimationFrame(frame);
 window.civora3d = { THREE, inter, remotes, get online() { return online; }, player, map, npcs, camera, renderer, scene, zoom, traffic, myCar, enterCar, leaveCar, driveTo };
+

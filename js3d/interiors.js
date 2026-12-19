@@ -3,9 +3,9 @@
 // Les pièces sont construites à l'écart de la ville ; quand on est dedans, la ville est masquée (comme une pièce Habbo).
 import * as THREE from 'three';
 import { NavGrid } from '../js/core/pathfinding.js?v=47';
-import { billboard, flatMesh, makeProjector } from './kit3d.js?v=48';
-import { HEIGHT, LAYOUT } from './interior-layouts.js?v=48';
-import { ROOMS, roomAt } from './rooms-data.js?v=48';
+import { billboard, flatMesh, makeProjector } from './kit3d.js?v=49';
+import { HEIGHT, LAYOUT } from './interior-layouts.js?v=49';
+import { ROOMS, roomAt } from './rooms-data.js?v=49';
 
 const DIR = '../interieur/';                 // kitTex lit 'assets/kit/' + clé → assets/interieur/…
 const WALL_H = 2.5;                          // un pan de mur de la planche = 2 cases de large, 2,5 de haut
@@ -33,7 +33,7 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U, kit = {}) 
   const groups = {};
   const seats = new Map(), objects = [];
   for (const [id, R] of Object.entries(ROOMS)) {
-    const L = LAYOUT[id], group = groups[id] = new THREE.Group(); group.visible = false; scene.add(group);
+    const L = LAYOUT[id], wallH=R.openAir ? .72 : WALL_H, group = groups[id] = new THREE.Group(); group.visible = false; scene.add(group);
     for (let j = 0; j < R.d; j++) for (let i = 0; i < R.w; i++) nav.blocked[(R.oz + j) * NW + R.ox + i] = 0;
     // sol
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.d), basic(tex(L.floor, R.w / L.rep, R.d / L.rep)));
@@ -44,15 +44,23 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U, kit = {}) 
     const e2 = new THREE.Mesh(new THREE.BoxGeometry(.2, .25, R.d), edgeMat); e2.position.set(R.ox + R.w + .1, -.125, R.oz + R.d / 2); group.add(e2);
     // murs du fond : le long de x (face +z) et le long de z (face +x), pans de 2 cases
     const wallPiece = (key, along, at) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(2, WALL_H), basic(tex(key)));
-      if (along === 'x') m.position.set(R.ox + at + 1, WALL_H / 2, R.oz);
-      else { m.rotation.y = Math.PI / 2; m.position.set(R.ox, WALL_H / 2, R.oz + at + 1); }
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2, wallH), basic(tex(key)));
+      if (along === 'x') m.position.set(R.ox + at + 1, wallH / 2, R.oz);
+      else { m.rotation.y = Math.PI / 2; m.position.set(R.ox, wallH / 2, R.oz + at + 1); }
       group.add(m);
     };
     for (let a = 0; a < R.w; a += 2) wallPiece(L.windows.some(([ax, p]) => ax === 'x' && p === a) ? 'mur_fenetre' : L.wall, 'x', a);
     // porte de sortie : pan « porte » posé devant le mur, centré sur la case de sortie
     { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, WALL_H), basic(tex(L.door))); m.position.set(R.exit.x + .5, WALL_H / 2, R.oz + .01); group.add(m); }
     for (let a = 0; a < R.d; a += 2) wallPiece(L.windows.some(([ax, p]) => ax === 'z' && p === a) ? 'mur_fenetre' : L.wall, 'z', a);
+    if(L.floorAccent==='dance') {
+      // Dalles lumineuses discrètes, dans la palette néon des façades originales.
+      const shades=['#4b7586','#714762','#4f456a','#334552'];
+      for(let z=5;z<9;z++)for(let x=5;x<9;x++){
+        const tile=new THREE.Mesh(new THREE.PlaneGeometry(.94,.94),new THREE.MeshBasicMaterial({color:shades[(x+z*3)%4],side:THREE.DoubleSide}));
+        tile.rotation.x=-Math.PI/2;tile.position.set(R.ox+x+.5,.012,R.oz+z+.5);group.add(tile);
+      }
+    }
     // meubles
     for (const [key, lx, lz] of L.items) {
       const m = meta[key]; if (!m) continue;
@@ -147,4 +155,5 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U, kit = {}) 
     }
   };
 }
+
 

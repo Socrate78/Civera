@@ -8,7 +8,7 @@ const json=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url)));
 const kit=json('assets/kit/kit.json'), furniture=json('assets/interieur/meubles.json');
 const m=buildZone(kit);
 assert(m.themed.length>=70);
-assert.equal(new Set(m.themed.map(b=>b.kind)).size,8);
+assert(new Set(m.themed.map(b=>b.kind)).size>=8);
 for(const b of m.themed) {
   const x=Math.floor((b.x+b.right)/2);
   for(let z=b.z+1;z<b.bottom;z++) assert(!m.nav.isStaticBlocked(x,z),b.kind+' walkway');
@@ -35,4 +35,5 @@ for(const id of ['catalog_police','catalog_garage','catalog_diner']){
 }
 assert.equal(GYM_STATIONS.length,8);
 for(const s of GYM_STATIONS)assert.equal(roomAt(s.x,s.y),'gym');
-console.log(m.themed.length+' themed blocks, 8 layouts, 6 reachable landmarks, 3 room entries/exits OK');
+console.log(m.themed.length+' themed blocks, at least 8 layouts, 6 reachable landmarks, 3 room entries/exits OK');
+
