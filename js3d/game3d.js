@@ -213,7 +213,7 @@ class Avatar {
           this.root.add(this.gymWeights);
         }
         this.gymWeights.visible=true;
-        this.gymWeights.quaternion.copy(camera.quaternion);
+        this.gymWeights.quaternion.identity();
         this.gymWeights.position.set(0,(this.action==='gym_bench'?.65:.78)+effort*.32,.12);
 
       } else this.setPose(this.action);
@@ -660,7 +660,7 @@ const gymStations = [
 const nearestGymStation = () => gymStations.reduce((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)<=Math.hypot(player.x-b.x,player.y-b.y)?a:b);
 const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Vie max '+fitness.health+'/120 · Répétitions '+fitness.reps;
 function gymStop() {
-  gymMode = null; player.action = null; player.setPose('normal'); player.mesh.position.set(0,0,0); if(player.gymWeights) player.gymWeights.visible=false;
+  gymMode = null; player.action = null; player.setPose('normal'); if(player.gymWeights) player.gymWeights.visible=false;
   gymUI.style.display = 'none'; gymPress.textContent = 'Commencer'; gymTiming.style.display = 'none';
   if (online && net) net.send({ t:'pos', x:player.x, y:player.y, path:[], pose:'normal', warp:null });
   save();
@@ -677,15 +677,16 @@ function gymPressRep() {
     gymHint.textContent = target.label+' : appuie au bon moment !';
     gymStats.textContent = 'Répétitions : 0/5 · Série 1'; return;
   }
+  if(inRoom !== 'gym' || player.path.length || player.action !== 'gym_'+gymMode){gymStop();return;}
   const elapsed = ((performance.now() - gymCue) % 1600) / 1600;
   const cycle = Math.floor((performance.now() - gymCue) / 1600);
   if (cycle === gymLastCue) { gymHint.textContent = 'Une seule tentative par répétition. Attends le prochain mouvement.'; return; }
   gymLastCue = cycle;
   if (elapsed >= .40 && elapsed <= .78) {
-    if(online) net.send({t:"rep"});
+    if(online && net) net.send({t:"rep"});
     gymReps++; fitness.reps = Math.min(1000000, (fitness.reps || 0) + 1);
     gymHint.textContent = 'Bien joué ! Répétition '+gymReps+'/5';
-    gymStats.textContent = 'Répétitions : '+(gymReps%5 || 5)+'/5 · Série '+(Math.floor(gymReps/5)+1);
+    gymStats.textContent = 'Répétitions : '+(gymReps%5 || 5)+'/5 · Série '+(Math.floor((gymReps-1)/5)+1);
     if (fitness.reps % 5 === 0) {
       if (gymMode !== 'cardio' && fitness.strength < 20) fitness.strength++;
       if ((gymMode === 'cardio' || fitness.reps % 10 === 0) && fitness.endurance < 20) fitness.endurance++;
@@ -704,9 +705,12 @@ document.addEventListener('keydown', e => {
 function updateGymInteraction() {
   if (!inRoom || inRoom !== 'gym' || driving) { if (gymMode) gymStop(); else gymUI.style.display = 'none'; return; }
   if (gymMode) {
+    if (player.path.length || player.action !== 'gym_'+gymMode) { gymStop(); return; }
     gymUI.style.display = 'block';
-    const phase = ((player.t % 1.6) / 1.6) * 100;
-    gymTiming.querySelector('#gymtimingfill').style.width = phase + '%';
+    const phase = (((performance.now()-gymCue) % 1600) / 1600) * 100;
+    const bar = gymTiming.querySelector('#gymtimingfill');
+    bar.style.width = phase + '%';
+    bar.style.background = phase >= 40 && phase <= 78 ? '#65d9a0' : '#e58aa1';
     return;
   }
   const station=nearestGymStation();
