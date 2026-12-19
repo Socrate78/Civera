@@ -180,7 +180,11 @@
   "portraits": {
     "sofian": "assets/avatars/sofian/portrait.png"
   },
-  "furniture": {},
+  "atlases": {},
+  "furniture": {
+    "plant": { "image": "assets/interieur/plante_int.png", "height": 120 },
+    "lamp": { "image": "assets/interieur/lampadaire_int.png", "height": 145 }
+  },
   "bodies": {
     "m-curly": {
       "image": "assets/avatars/base/m-curly.png?v=9",

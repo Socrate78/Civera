@@ -1,3 +1,4 @@
+import {act,guns,loadout,lineClear} from './duel.js?v=41';
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
@@ -152,10 +153,11 @@ class Avatar {
     else if (p === 'walk' || p === 'run') frame = 'w0';
     else if (p === 'chaise') frame = 'sit';
     const flip = view === 'back' ? !this.flip : this.flip;
-    const key = lookKey(this.look) + '|' + view + '|' + frame + '|' + flip;
+    const sprite = { ...this.look, weapon:this.gear?.weapon, vest:this.gear?.vest };
+    const key = lookKey(sprite) + '|' + view + '|' + frame + '|' + flip;
     if (this.pose === key) return;
     this.pose = key;
-    this.mesh.material.uniforms.map.value = generatedAvatarTexture(this.look, view, frame);
+    this.mesh.material.uniforms.map.value = generatedAvatarTexture(sprite, view, frame);
     const lying = gymBench;
     this.mesh.scale.set((flip ? -1 : 1) * (lying ? 1.38 : .7), lying ? .77 : 1.6, 1);
     this.mesh.position.set(lying ? .69 : 0, lying ? -.385 : 0, 0);
@@ -364,10 +366,12 @@ function renderCareer() {
   document.getElementById('jobcash').textContent = '$' + career.cash.toLocaleString('fr-FR');
   document.getElementById('jobcount').textContent = career.completed + ' services';
   if (career.active) {
+    jobStatus.hidden=false;
     jobStatus.textContent = career.active.task + ' Destination : ' + career.active.place + '.';
     jobStart.textContent = 'Service en cours';
     jobStart.disabled = true;
   } else {
+    jobStatus.hidden=true;
     jobStatus.textContent = 'Aucun service en cours. Parle à un habitant pour travailler.';
     jobStart.textContent = 'Prendre un service';
     jobStart.disabled = false;
@@ -515,6 +519,11 @@ canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.client
 canvas.addEventListener('pointerup', e => {
   if (!down || pinch) { down = null; return; }
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10) {
+    if(!player.gear.hp){ down=null; return; }
+    if(player.gear.weapon && !inRoom){
+      const id=targetAt(e.clientX,e.clientY);
+      if(id!=null){ shoot(id); down=null; return; }
+    }
     const t = tileAt(e.clientX, e.clientY);
     const seat = t && inRoom ? inter.seatAt(t.x, t.y) : null;
     if (t && driving) driveTo(t.x, t.y);
@@ -555,8 +564,11 @@ const doorBtn = document.getElementById('doorbtn');
 let inRoom = null, doorAction = null;
 function setRoom(id) {
   inRoom = id;
+  for(const n of npcs) n.visible=!id;
+  for(const car of traffic.cars) car.spr.root.visible=!id;
   for (const o of outdoor) o.visible = !id;
   inter.show(id);
+  if(player.gear){player.gear.weapon=null; refreshGear();}
   scene.background.set(id ? '#0d0b14' : '#1b2140');
   document.getElementById('mmwrap').style.display = id ? 'none' : '';
 }
@@ -566,7 +578,7 @@ function warp(x, y, id) {
 }
 function updateRoom() {
   doorAction = null;
-  if (driving) { doorBtn.hidden = true; return; }
+  if (!player.gear.hp || driving) { doorBtn.hidden = true; return; }
   if (inRoom) {
     const R = ROOMS[inRoom];
     if (Math.hypot(player.x - R.exit.x - .5, player.y - R.exit.y - .5) < 2.2) {
@@ -579,7 +591,7 @@ function updateRoom() {
       const distance = Math.hypot(player.x - R.door.x - .5, player.y - R.door.y - .5);
       if (distance < nearestDistance) { nearest = { id, room: R }; nearestDistance = distance; }
     }
-    if (nearest && nearestDistance < 5.5) {
+    if (nearest && nearestDistance < 3) {
       const { id, room: R } = nearest;
       doorAction = () => warp(R.exit.x, R.exit.y + 1, id);
       doorBtn.textContent = '🚪 Entrer — ' + R.name;
@@ -625,13 +637,14 @@ function gymPressRep() {
   if (cycle === gymLastCue) { gymHint.textContent = 'Une seule tentative par répétition. Attends le prochain mouvement.'; return; }
   gymLastCue = cycle;
   if (elapsed >= .40 && elapsed <= .78) {
+    if(online) net.send({t:"rep"});
     gymReps++; fitness.reps = Math.min(1000000, (fitness.reps || 0) + 1);
     gymHint.textContent = 'Bien joué ! Répétition '+gymReps+'/5';
     gymStats.textContent = 'Répétitions : '+(gymReps%5 || 5)+'/5 · Série '+(Math.floor(gymReps/5)+1);
     if (fitness.reps % 5 === 0) {
       if (fitness.strength < 20) fitness.strength++;
       if (fitness.reps % 10 === 0 && fitness.endurance < 20) fitness.endurance++;
-      if (fitness.reps % 15 === 0 && fitness.health < 120) fitness.health = Math.min(120, fitness.health + 1);
+      if (fitness.reps % 15 === 0 && fitness.health < 120) { fitness.health++; player.gear.hp++; refreshGear(); }
       player.setLook({ ...player.look, physique: physiqueFor(fitness.strength) });
       save(); gymStats.textContent = gymStatsText();
       if (online && net) { net.send({ t:'look', look:player.look }); net.send({ t:'profile', birthDate, fitness }); }
@@ -722,7 +735,8 @@ const label = document.getElementById('district');
 let last = performance.now(), lastDist = '', mmT = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  keyboard();
+  if(player.gear.hp) keyboard();
+  else player.path=[];
   if (driving) { updateCar(dt); if (!myCar.path.length) marker.visible = false; }
   else { player.update(dt); sitTick(); if (!player.path.length) marker.visible = false; }
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
@@ -732,7 +746,7 @@ function frame(now) {
   updateShopInteraction();
   updateResidentInteraction();
   updateJobShift();
-  for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
+  if(!inRoom) for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
   updateRemotes(dt);
   netTick(dt);
   sea.material.uniforms.uScroll.value.set(now / 40000, now / 60000);
@@ -755,6 +769,84 @@ const serverUrl = new URLSearchParams(location.search).get('server') || SERVER_U
 let net = null, online = false, myId = 0, lastPathRef = null, sendT = 0, warpTo = null;
 const remotes = new Map();
 const $ = id => document.getElementById(id);
+// Les boutons restent utilisables au toucher, sans masquer le centre de la carte.
+const belt=document.createElement('section');
+belt.id='belt';
+belt.innerHTML=`<button id="vitals" aria-expanded="false"></button>
+<div hidden><small>Sortir une arme active le duel en ligne. Touche un adversaire armé pour tirer.</small>
+<button data-gun="chrome">Chrome</button><button data-gun="pulse">Pulse</button>
+<button id="holster">Ranger</button><button id="vest">Gilet</button></div>
+<span hidden><button id="fire">Tir</button><button id="reload">↻</button></span>`;
+document.body.appendChild(belt);
+const drawer=belt.querySelector('div'), trigger=belt.querySelector('span');
+function equipVisual(av,gear){
+  if(!av || !gear) return;
+  if(av.gear!==gear && av.gear && av.gear.weapon===gear.weapon && av.gear.vest===gear.vest){ av.gear=gear; return; }
+  av.gear=gear;
+  av.setPose(av.poseName||'normal');
+}
+function refreshGear(){
+  const g=player.gear;
+  $('vitals').textContent=g.hp ? '♥ '+g.hp+'/'+fitness.health+'  ◆ '+(g.vest?g.armor:0)+(g.weapon?'  ·  '+guns[g.weapon].name+' '+g.ammo[g.weapon]:'  +') : 'K.O. · Retour en ville…';
+  $('vest').textContent=(g.vest?'Retirer':'Gilet')+' · '+g.armor;
+  trigger.hidden=!g.weapon;
+  belt.hidden=!!inRoom || driving;
+  equipVisual(player,g);
+}
+function command(action,weapon=null,target=null){
+  if(inRoom || driving || !player.gear.hp || !$('creator').hidden || !$('login').hidden) return;
+  const m={t:'duel',action,weapon,target};
+  if(online){ net.send(m); return; }
+  if(act(player,m,null,map.nav,Date.now())){
+    refreshGear();
+    if(action==='fire') flash(player);
+  }
+}
+function flash(av){
+  const pos=new THREE.Vector3(av.x,1,av.y).project(camera);
+  const el=document.createElement('i');
+  el.className='shot';
+  el.style.left=(pos.x+1)*innerWidth/2+(av.mesh.scale.x<0?-1:1)*PPU*.34+'px';
+  el.style.top=(1-pos.y)*innerHeight/2+'px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),140);
+}
+function targetAt(x,y,nearest=false){
+  let best=nearest?Infinity:38, id=null;
+  for(const r of remotes.values()){
+    const a=r.av;
+    if(!a.visible || !a.gear?.weapon || r.room || r.car) continue;
+    const pos=new THREE.Vector3(a.x,.8,a.y).project(camera);
+    const dist=nearest ? Math.hypot(player.x-a.x,player.y-a.y) :
+      Math.hypot((pos.x+1)*innerWidth/2-x,(1-pos.y)*innerHeight/2-y);
+    if(dist<best && (!nearest || lineClear(map.nav,player,a))) {best=dist; id=r.id;}
+  }
+  return id;
+}
+function shoot(id=targetAt(0,0,true)){
+  const a=remotes.get(id)?.av;
+  if(a){ player.flip=a.x-a.y<player.x-player.y; player.setPose(player.poseName||'normal'); }
+  command('fire',null,id);
+}
+function toggleGear(){
+  drawer.hidden=!drawer.hidden;
+  $('vitals').setAttribute('aria-expanded',String(!drawer.hidden));
+}
+$('vitals').onclick=toggleGear;
+for(const button of drawer.querySelectorAll('[data-gun]')) button.onclick=()=>{command('equip',button.dataset.gun);toggleGear();};
+$('holster').onclick=()=>{command('equip');toggleGear();};
+$('vest').onclick=()=>command('vest');
+$('reload').onclick=()=>command('reload');
+$('fire').onclick=()=>shoot();
+addEventListener('keydown',e=>{
+  if(e.repeat || inRoom || e.target.matches('input,textarea') || !$('creator').hidden || !$('login').hidden) return;
+  if(e.code==='Space' && player.gear.weapon){e.preventDefault();shoot();}
+  if(e.code==='KeyR') command('reload');
+  if(['Digit1','Digit2','Digit0'].includes(e.code)) command('equip',[null,'chrome','pulse'][Number(e.code.slice(-1))]??null);
+});
+player.gear=loadout(fitness.health);
+refreshGear();
+
 function setNet(txt, ok) { $('net').textContent = txt; $('net').className = ok ? '' : 'off'; }
 function addRemote(p) {
   if (remotes.has(p.id)) return;
@@ -770,6 +862,7 @@ function removeRemote(id) {
   remotes.delete(id);
 }
 function applyPos(r, m) {
+  r.room=m.room||null; equipVisual(r.av,m.gear);
   if (m.car) {
     const key = (kit[m.car.type] || kit[m.car.type + '_ad']) ? m.car.type : 'cabrio4';
     if (!r.car || r.carKey !== key) { if (r.car) r.car.remove(); r.car = carSprite(key); r.carKey = key; r.cx = m.x; r.cy = m.y; }
@@ -791,13 +884,15 @@ function updateRemotes(dt) {
       const k = Math.min(1, dt * 8);
       r.cx += (r.tgt.x - r.cx) * k; r.cy += (r.tgt.y - r.cy) * k; r.car.set(r.cx, r.cy, r.tgt.rot);
     } else r.av.update(dt);
+    r.av.visible=!r.car && r.room===inRoom;
+    if(r.car) r.car.root.visible=r.room===inRoom;
   }
 }
 function netTick(dt) {
   if (!online) return;
   sendT += dt;
   const pathChanged = !driving && player.path !== lastPathRef && player.path.length;
-  if (pathChanged || sendT > (driving ? .2 : 1.5)) {
+  if (pathChanged || sendT > (driving || player.gear.weapon ? .15 : .45)) {
     lastPathRef = player.path; sendT = 0;
     net.send({ t: 'pos', x: driving ? myCar.x : player.x, y: driving ? myCar.y : player.y, path: driving ? [] : player.path.map(s => [s.x, s.y]),
       car: driving ? { type: myCar.type, color: myCar.color, rot: myCar.rot } : null, pose: driving ? null : player.action,
@@ -845,6 +940,17 @@ $('chatbar').addEventListener('submit', e => {
 });
 function onNet(m) {
   switch (m.t) {
+    case 'gear': {
+      const av=m.id===myId?player:remotes.get(m.id)?.av;
+      if(!av) break;
+      equipVisual(av,m.gear);
+      if(av===player) refreshGear();
+      if(m.shot && av.visible) flash(av);
+      if(m.hit===myId) $('vitals').animate([{background:'#d44952'},{background:'#171827'}],340);
+      if(m.hit && av===player) logLine('Touché !','sys');
+      break;
+    }
+    case 'fitness': fitness=m.fitness; player.gear=m.gear; refreshGear(); save(); break;
     case 'auth':
       if (!m.ok) { if (m.expired) { localStorage.removeItem('civora-token'); showLogin(); } else { showLogin(); $('lgerr').textContent = m.err; } return; }
       localStorage.setItem('civora-token', m.token);
@@ -857,6 +963,9 @@ function onNet(m) {
         reps: Math.max(0, Math.min(1000000, Number(m.profile.fitness.reps) || 0))
       };
       if (m.profile.look) player.setLook({ ...m.profile.look, physique: physiqueFor(fitness.strength) });
+      setRoom(m.profile.room || null);
+      player.gear=m.profile.gear||loadout(fitness.health);
+      refreshGear();
       if (walkable(m.profile.x, m.profile.y)) { player.x = m.profile.x + .5; player.y = m.profile.y + .5; player.path = []; player.place(); }
       if (m.profile.car && walkable(m.profile.car.x, m.profile.car.y)) { myCar.x = m.profile.car.x + .5; myCar.y = m.profile.car.y + .5; myCar.rot = m.profile.car.rot || 0; placeCar(); }
       save();
@@ -876,7 +985,7 @@ function onNet(m) {
     }
     case 'pm': logLine(m.mine ? `<b>→ ${esc(m.to)} :</b> ${esc(m.text)}` : `<b>✉ ${esc(m.from)} :</b> ${esc(m.text)}`, 'pm'); break;
     case 'sys': logLine(esc(m.text), 'sys'); break;
-    case 'correct': player.x = m.x; player.y = m.y; player.path = []; player.place(); break;
+    case 'correct': if((m.room||null)!==inRoom) setRoom(m.room||null); player.x = m.x; player.y = m.y; player.path = []; player.place(); break;
     case 'kicked': online = false; setNet('Déconnecté', false); logLine(esc(m.msg), 'sys'); break;
     case 'disconnected':
       if (!online) return;

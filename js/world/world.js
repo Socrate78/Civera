@@ -607,6 +607,14 @@ export function spawnWorldFurniture(world, f) {
   const { scene, manifest } = world;
   const def = FURNITURE[f.type]; if (!def) return null;
   const fp = footprint(f), item = { ...f, w: fp.w, d: fp.d, back: fp.back };
+  const art=manifest.furniture?.[f.type];
+  const texture=art?.atlas || 'furni:'+f.type;
+  let img;
+  if(art && scene.textures.exists(texture) && (!art.frame || scene.textures.get(texture).has(art.frame))){
+    const anchor=toScreen(f.x+fp.w/2,f.y+fp.d/2);
+    img=scene.add.image(anchor.x,anchor.y,texture,art.frame).setOrigin(art.originX??.5,art.originY??1);
+    img.setScale((art.height||def.height)/img.height);
+  } else {
   const key = 'furni-bake:' + f.type + ':' + fp.w + 'x' + fp.d + ':' + fp.back + ':' + (f.size || 1) + ':' + (f.model || '') + (f.color || '') + (f.dir || '');
   const bx = toScreen(f.x, f.y + fp.d).x - 40, by = toScreen(f.x, f.y).y - def.height - 40;
   const ex = toScreen(f.x + fp.w, f.y).x + 40, ey = toScreen(f.x + fp.w, f.y + fp.d).y + 16;
@@ -615,7 +623,8 @@ export function spawnWorldFurniture(world, f) {
     const b0 = { x: toScreen(0, fp.d).x - 40, y: toScreen(0, 0).y - def.height - 40 };
     bake(scene, key, { x: b0.x, y: b0.y, w: ex - bx, h: ey - by }, c => def.draw(c, o));
   }
-  const img = scene.add.image(bx, by, key).setOrigin(0);
+  img = scene.add.image(bx, by, key).setOrigin(0);
+  }
   img.setDepth(def.walkable ? -900000 + (f.x + f.y) : depthOf(f.x + fp.w - .5, f.y + fp.d - .5, 5));
   const obj = { ...item, def, img, src: f.src || f, bld: f.bld || null };
   world.objects.push(obj);

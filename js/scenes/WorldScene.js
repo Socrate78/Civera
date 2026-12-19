@@ -2,7 +2,7 @@
 // sans chargement : la façade s'efface et l'intérieur apparaît, comme une maquette (façon Habbo / Sims).
 import { toWorld, toScreen, depthOf, facingFromDelta } from '../core/iso.js';
 import { state, save, addXP, uid, PROPERTY_TYPES } from '../core/state.js';
-import { buildWorld, spawnWorldFurniture, removeWorldFurniture, rebuildWorldNav, buildingAt, isRoadTile, districtAt, BUILDINGS, INTERIORS, STREET_NPCS, W, H, OX, G, FLOOR_TO_G, frameOf } from '../world/world.js';
+import { buildWorld, spawnWorldFurniture, removeWorldFurniture, rebuildWorldNav, buildingAt, isRoadTile, districtAt, BUILDINGS, INTERIORS, STREET_NPCS, W, H, OX, G, FLOOR_TO_G, frameOf } from '../world/world.js?v=13';
 import { FURNITURE, footprint } from '../world/furniture.js';
 import { Avatar } from '../world/avatar.js';
 import { ensureWeaponTexture, WEAPONS } from '../world/weapons.js';

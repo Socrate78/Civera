@@ -2,8 +2,8 @@
 // Rendu en pleine définition sur les écrans Retina (iPhone, Mac) : le canvas est dessiné à la taille réelle
 // des pixels de l'écran (jusqu'à ×2), ce qui garde les visages et les détails nets.
 import { createHUD } from './ui/hud.js';
-import { BootScene } from './scenes/BootScene.js';
-import { WorldScene } from './scenes/WorldScene.js';
+import { BootScene } from './scenes/BootScene.js?v=13';
+import { WorldScene } from './scenes/WorldScene.js?v=13';
 
 const ui = createHUD();
 ui.refresh();

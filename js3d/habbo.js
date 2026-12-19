@@ -226,11 +226,32 @@ function drawFrame(out, look, view, frame) {
   else { add(arm(TX + TW - 2, sw, false)); add(leg(TX + 7, fStep, false)); add(leg(TX + 2, nStep, true)); }
   add(neck);
   add(torso);
+  if(L.vest && !bench && !lift) add(c=>{
+    const x=TX+2,y=TY+4,w=TW-4;
+    for(const i of [x,x+w-3]) R(c,i,y-4,3,6,'#394450');
+    R(c,x,y,w,11,'#232937');
+    R(c,x+1,y,w-2,1,'#667281');
+    for(let i=0;i<3;i++) {
+      R(c,x+1,y+2+i*3,w-2,2,'#414d59');
+      R(c,x+2,y+2+i*3,w-4,1,'#536070');
+    }
+    R(c,x+2,y+2,4,1,'#f4cb83');
+  });
   add(head);
   add(hairFront);
   if (capOn) add(hat);
   add(front ? arm(TX + TW - 2, sw, true) : arm(TX - 3, -sw, true));
 
+  if(L.weapon && !bench && !lift && !sit) add(c=>{
+    const pulse=L.weapon==='pulse', x=front?25:3, y=TY+9;
+    R(c,x+1,y+1,3,6,'#333446');
+    R(c,x,y,pulse?12:10,3,pulse?'#b75381':'#737f91');
+    R(c,x+1,y,8,1,pulse?'#78f3eb':'#e4edf4');
+    R(c,x+9,y+1,3,2,'#293244');
+    R(c,x+2,y+1,3,1,'#444a58');
+    if(pulse) R(c,x+6,y+3,2,4,'#383342');
+    R(c,x,y+4,3,2,skin);
+  });
   const o = out.getContext('2d');
   for (const p of parts) o.drawImage(p, 0, 0);
 
@@ -274,4 +295,4 @@ export function makeFrame(look, view = 'front', frame = 'idle') {
   const t = layer(); drawFrame(t, { ...DEFAULT_LOOK, ...look }, view, frame); return t;
 }
 
-export function lookKey(look) { const L = { ...DEFAULT_LOOK, ...look }; return Object.keys(DEFAULT_LOOK).map(k => L[k]).join('|'); }
+export function lookKey(look) { const L = { ...DEFAULT_LOOK, ...look }; return Object.keys(DEFAULT_LOOK).map(k => L[k]).join('|')+'|'+(look.weapon||'')+'|'+!!look.vest; }

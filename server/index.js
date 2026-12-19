@@ -9,10 +9,14 @@ import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { ROOMS } from '../js3d/rooms-data.js';
+import { ROOMS, roomAt } from '../js3d/rooms-data.js';
 import { cleanAvatar } from '../js3d/looks.js';
 import { SKIN, HAIR, CLOTH, HAIRSTYLES, TOPS, BOTTOMS, SHOES, HATS, BEARDS, EYES, DEFAULT_LOOK } from '../js3d/habbo.js';
 
+import {buildZone} from '../js3d/zone.js';
+import {act,loadout} from '../js3d/duel.js';
+import {readFileSync} from 'node:fs';
+const city=buildZone(JSON.parse(readFileSync(new URL('../assets/kit/kit.json',import.meta.url))));
 const PORT = +process.env.PORT || 8790;
 const DATA = process.env.DATA_DIR || new URL('./data/', import.meta.url).pathname;
 mkdirSync(DATA, { recursive: true });
@@ -68,21 +72,26 @@ function cleanText(t) {
 const players = new Map();    // id -> joueur connecté
 let nextId = 1;
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
-const pub = p => ({ id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, path: p.path, car: p.car, pose: p.pose });
+const pub = p => ({ id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, path: p.path, car: p.car, room:p.room, gear:p.gear, pose: p.pose });
 function broadcast(m, except) { const s = JSON.stringify(m); for (const p of players.values()) if (p !== except && p.ws.readyState === 1) p.ws.send(s); }
-function persist(p) { q.save.run(JSON.stringify({ look: p.look, birthDate: p.birthDate || '', fitness: p.fitness || { strength: 0, endurance: 0, health: 100 }, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
+function persist(p) { q.save.run(JSON.stringify({ look: p.look, room:p.room, hp:p.gear.hp, armor:p.gear.armor, birthDate: p.birthDate || '', fitness: p.fitness || { strength: 0, endurance: 0, health: 100 }, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
 
 function login(ws, conn, name) {
   const row = q.get.get(name);
   // une seule connexion par compte : l'ancienne est fermée
   for (const p of players.values()) if (p.name.toLowerCase() === row.name.toLowerCase()) { send(p.ws, { t: 'kicked', msg: 'Connecté depuis un autre appareil.' }); p.ws.close(); }
   const prof = JSON.parse(row.profile);
-  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 158.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 89.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look, birthDate: typeof prof.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prof.birthDate) ? prof.birthDate : '', fitness: { strength: Math.max(0, Math.min(20, Number(prof.fitness?.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(prof.fitness?.endurance) || 0)), health: Math.max(50, Math.min(120, Number(prof.fitness?.health) || 100)), reps: Math.max(0, Math.min(1000000, Number(prof.fitness?.reps) || 0)) } };
+  const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 42.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 39.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look, birthDate: typeof prof.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prof.birthDate) ? prof.birthDate : '', fitness: { strength: Math.max(0, Math.min(20, Number(prof.fitness?.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(prof.fitness?.endurance) || 0)), health: Math.max(50, Math.min(120, Number(prof.fitness?.health) || 100)), reps: Math.max(0, Math.min(1000000, Number(prof.fitness?.reps) || 0)) } };
+  p.room=prof.room && roomAt(p.x,p.y)===prof.room ? prof.room : null;
+  if(!p.room && city.nav.isStaticBlocked(Math.floor(p.x),Math.floor(p.y))) { p.x=42.5; p.y=39.5; }
+  p.gear=loadout(p.fitness.health);
+  if(prof.hp>0) p.gear.hp=Math.min(prof.hp,p.fitness.health);
+  if(prof.hp>0 && Number.isFinite(prof.armor)) p.gear.armor=prof.armor;
   conn.player = p;
   players.set(p.id, p);
   const token = randomBytes(24).toString('hex');
   q.sess.run(token, row.name, Date.now());
-  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { look: prof.look ? p.look : null, birthDate: p.birthDate, fitness: p.fitness, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
+  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { room:p.room, gear:p.gear, look: prof.look ? p.look : null, birthDate: p.birthDate, fitness: p.fitness, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
   send(ws, { t: 'snap', players: [...players.values()].filter(o => o !== p).map(pub) });
   broadcast({ t: 'join', p: pub(p) }, p);
   console.log(`+ ${p.name} (${players.size} en ligne)`);
@@ -118,23 +127,58 @@ function handle(ws, conn, m) {
   const now = Date.now();
   switch (m.t) {
     case 'look': p.look = cleanLook(m.look); p.hasLook = true; broadcast({ t: 'look', id: p.id, look: p.look }, p); persist(p); break;
-    case 'profile': { if (typeof m.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.birthDate) && Date.parse(m.birthDate) <= Date.now()) p.birthDate = m.birthDate; if (m.fitness && typeof m.fitness === 'object') p.fitness = { strength: Math.max(0, Math.min(20, Number(m.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(m.fitness.endurance) || 0)), health: Math.max(50, Math.min(120, Number(m.fitness.health) || 100)), reps: Math.max(0, Math.min(1000000, Number(m.fitness.reps) || 0)) }; persist(p); break; }
+    case 'profile':
+      if (typeof m.birthDate==='string' && /^\d{4}-\d{2}-\d{2}$/.test(m.birthDate) && Date.parse(m.birthDate)<=now) p.birthDate=m.birthDate;
+      persist(p);
+      break;
+    case 'rep': {
+      if(p.room!=='gym' || now-(p.lastRep||0)<1000 ||
+        Math.min(Math.hypot(p.x-181.5,p.y-92.5),Math.hypot(p.x-179.5,p.y-94.5))>1) return;
+      p.lastRep=now;
+      const f=p.fitness;
+      f.reps++;
+      if(!(f.reps%5)) f.strength=Math.min(20,f.strength+1);
+      if(!(f.reps%10)) f.endurance=Math.min(20,f.endurance+1);
+      if(!(f.reps%15) && f.health<120) { f.health++; p.gear.hp++; }
+      send(ws,{t:'fitness',fitness:f,gear:p.gear});
+      persist(p);
+      break;
+    }
+    case 'duel': {
+      const victim=players.get(m.target);
+      const result=act(p,m,victim,city.nav,now);
+      if(!result) return;
+      broadcast({t:'gear',id:p.id,gear:p.gear,shot:m.action==='fire',hit:result==='hit'?victim.id:null});
+      if(result==='hit'){
+        broadcast({t:'gear',id:victim.id,gear:victim.gear});
+        if(!victim.gear.hp) setTimeout(()=>{
+          if(!players.has(victim.id)) return;
+          victim.gear=loadout(victim.fitness.health);
+          victim.x=42.5; victim.y=39.5; victim.path=[];
+          send(victim.ws,{t:'correct',x:victim.x,y:victim.y,room:null});
+          broadcast({t:'gear',id:victim.id,gear:victim.gear});
+        },4000);
+      }
+      break;
+    }
     case 'pos': {
       if (!num(m.x, 0, MAP) || !num(m.y, 0, MAP)) return;
       // anti-téléportation : vitesse max (à pied 2,4 c/s, en voiture 6 c/s) avec marge
       const dt = Math.max(.05, (now - p.last) / 1000), maxD = (m.car ? 7 : 3.2) * dt + 2;
       // passage par une porte : de la rue devant la porte vers l'entrée de la pièce, ou l'inverse
-      const R = typeof m.warp === 'string' && ROOMS[m.warp], out = m.warp === 'out';
+      const R = !p.room && Object.hasOwn(ROOMS,m.warp) && ROOMS[m.warp], out = m.warp === 'out';
       const near = (a, b, c, d, r) => Math.hypot(a - c, b - d) < r;
       const warped = (R && near(p.x, p.y, R.door.x + .5, R.door.y + .5, 3) && near(m.x, m.y, R.exit.x + .5, R.exit.y + 1.5, 1.5)) ||
-        (out && Object.values(ROOMS).some(Q => near(p.x, p.y, Q.exit.x + .5, Q.exit.y + .5, 3) && near(m.x, m.y, Q.door.x + .5, Q.door.y + .5, 1.5)));
-      if (!warped && Math.hypot(m.x - p.x, m.y - p.y) > maxD && p.posInit) { send(ws, { t: 'correct', x: p.x, y: p.y }); p.last = now; return; }
+        (out && Object.values(ROOMS).some(Q => Q===ROOMS[p.room] && near(p.x, p.y, Q.exit.x + .5, Q.exit.y + .5, 3) && near(m.x, m.y, Q.door.x + .5, Q.door.y + .5, 1.5)));
+      if (!p.gear.hp || (!warped && (m.warp || Math.hypot(m.x-p.x,m.y-p.y)>maxD ||
+          (p.room ? roomAt(m.x,m.y)!==p.room : city.nav.isStaticBlocked(Math.floor(m.x),Math.floor(m.y)))))) { send(ws, { t: 'correct', room:p.room, x: p.x, y: p.y }); p.last = now; return; }
+      if(warped){ p.room=out?null:m.warp; p.gear.weapon=null; }
       p.x = m.x; p.y = m.y; p.last = now; p.posInit = true;
       p.path = cleanPath(m.path);
       p.car = m.car && CAR_TYPES.includes(m.car.type) ? { type: m.car.type, color: String(m.car.color || 'blanc').slice(0, 12), rot: num(m.car.rot, -20, 20) ? m.car.rot : 0 } : null;
       if (m.ownCar && CAR_TYPES.includes(m.ownCar.type) && num(m.ownCar.x, 0, MAP) && num(m.ownCar.y, 0, MAP)) p.ownCar = { type: m.ownCar.type, color: String(m.ownCar.color).slice(0, 12), x: Math.floor(m.ownCar.x), y: Math.floor(m.ownCar.y), rot: num(m.ownCar.rot, -20, 20) ? m.ownCar.rot : 0 };
       p.pose = POSES.includes(m.pose) ? m.pose : null;
-      broadcast({ t: 'pos', id: p.id, x: p.x, y: p.y, path: p.path, car: p.car, pose: p.pose }, p);
+      broadcast({ t: 'pos', id: p.id, x: p.x, y: p.y, path: p.path, car: p.car, room:p.room, gear:p.gear, pose: p.pose }, p);
       break;
     }
     case 'chat': {
@@ -146,7 +190,7 @@ function handle(ws, conn, m) {
       const scope = m.scope === 'global' ? 'global' : 'local';
       const msg = { t: 'chat', id: p.id, name: p.name, text, scope };
       if (scope === 'global') broadcast(msg);
-      else for (const o of players.values()) if (Math.hypot(o.x - p.x, o.y - p.y) < 16) send(o.ws, msg);
+      else for (const o of players.values()) if (o.room===p.room && Math.hypot(o.x - p.x, o.y - p.y) < 16) send(o.ws, msg);
       break;
     }
     case 'pm': {
