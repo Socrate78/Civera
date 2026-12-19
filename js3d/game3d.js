@@ -1,15 +1,16 @@
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
-import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=5';
-import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=5';
-import { openCreator } from './creator.js';
+import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=41';
+import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=41';
+import { openCreator } from './creator.js?v=41';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
-import { buildInteriors } from './interiors.js?v=4';
-import { ROOMS, roomAt } from './rooms-data.js?v=2';
-import { cleanAvatar } from './looks.js';
+import { buildInteriors } from './interiors.js?v=41';
+import { ROOMS, roomAt } from './rooms-data.js?v=41';
+import { cleanAvatar } from './looks.js?v=41';
+import { makeFrame, lookKey } from './habbo.js?v=41';
 const DEFAULT_LOOK = { gender: 'm', tenue: 'classique', coupe: 'chauve' };
 
 // ---------- Rendu ----------
@@ -101,6 +102,16 @@ const CHARS = await (await fetch('assets/chars/chars.json?v=2')).json();
 const MOD = await (await fetch('assets/chars/mod/mod.json?v=1')).json();
 Object.assign(CHARS, MOD);
 const texLoader = new THREE.TextureLoader(), texCache = {};
+const generatedAvatarCache = new Map();
+function generatedAvatarTexture(look, view, frame) {
+  const key = lookKey(look) + '|' + view + '|' + frame;
+  if (!generatedAvatarCache.has(key)) {
+    const texture = new THREE.CanvasTexture(makeFrame(look, view, frame));
+    texture.colorSpace = THREE.SRGBColorSpace; texture.magFilter = THREE.NearestFilter; texture.minFilter = THREE.NearestFilter; texture.generateMipmaps = false;
+    generatedAvatarCache.set(key, texture);
+  }
+  return generatedAvatarCache.get(key);
+}
 const charTex = new Proxy({}, { get(_, key) {
   if (!texCache[key]) {
     const t = texLoader.load('assets/chars/' + (MOD[key] ? 'mod/' + key + '.png?v=1' : key + '.png?v=2'));
@@ -129,24 +140,25 @@ class Avatar {
     this.place();
   }
   setLook(look) { this.look = cleanAvatar(look); this.pose = ''; this.setPose(this.poseName || 'normal'); }
-  get modular() { return this.look.tenue !== 'classique'; }
+  get modular() { return false; }
   // les sprites de face regardent vers la droite, ceux de dos vers la gauche : miroir selon la direction
   setPose(p) {
     this.poseName = p;
-    // certains sprites des planches regardent vers la gauche (dos, debout, salut…) : on les retourne pour garder la direction de marche
-    let key, flip;
-    if (this.modular) {   // planche modulaire : de face vers la droite, de dos vers la gauche
-      key = 'm_' + this.look.tenue + '_' + this.look.coupe + '_' + (MOD_FRAME[p] || 'debout');
-      flip = p.startsWith('dos') ? !this.flip : this.flip;
-    } else {
-      if (p.startsWith('face')) p = +p[4] % 2 ? 'walk' : 'normal';
-      key = this.look.gender + '_' + p; flip = (p.startsWith('dos') || FACE_LEFT.has(p)) ? !this.flip : this.flip;
-    }
-    if (this.pose === key + flip) return;
-    this.pose = key + flip;
-    const [w, h, ppu] = CHARS[key];
-    this.mesh.material.uniforms.map.value = charTex[key];
-    this.mesh.scale.set((flip ? -1 : 1) * w / ppu, h / ppu, 1);
+    let view = this.back ? 'back' : 'front', frame = 'idle';
+    const gymBench = p.startsWith('gym_bench'), gymLift = p.startsWith('gym_lift');
+    if (gymBench || gymLift) { frame = (gymBench ? 'bench' : 'lift') + p.slice(-1); view = 'front'; }
+    const moving = p.match(/^(face|dos)([1-4])$/);
+    if (moving) { view = moving[1] === 'dos' ? 'back' : 'front'; frame = 'w' + (Number(moving[2]) - 1); }
+    else if (p === 'walk' || p === 'run') frame = 'w0';
+    else if (p === 'chaise') frame = 'sit';
+    const flip = view === 'back' ? !this.flip : this.flip;
+    const key = lookKey(this.look) + '|' + view + '|' + frame + '|' + flip;
+    if (this.pose === key) return;
+    this.pose = key;
+    this.mesh.material.uniforms.map.value = generatedAvatarTexture(this.look, view, frame);
+    const lying = gymBench;
+    this.mesh.scale.set((flip ? -1 : 1) * (lying ? 1.38 : .7), lying ? .77 : 1.6, 1);
+    this.mesh.position.set(lying ? .69 : 0, lying ? -.385 : 0, 0);
   }
   get visible() { return this.root.visible; }
   set visible(v) { this.root.visible = v; this.shadow.visible = v; }
@@ -162,7 +174,8 @@ class Avatar {
     this.t += dt; let lift = 0;
     if (this.path.length) {
       this.action = null;
-      const sp = this.run ? SPEED * 1.75 : SPEED;
+      const boost = this === player && typeof fitness !== 'undefined' ? 1 + Math.min(.15, fitness.endurance * .01) : 1;
+      const sp = (this.run ? SPEED * 1.75 : SPEED) * boost;
       const t = this.path[0], tx = t.x + .5, ty = t.y + .5, vx = tx - this.x, vy = ty - this.y, d = Math.hypot(vx, vy), st = sp * dt;
       this.faceDelta(Math.sign(Math.round(vx * 10)), Math.sign(Math.round(vy * 10)));
       if (d <= st) { this.x = tx; this.y = ty; this.path.shift(); } else { this.x += vx / d * st; this.y += vy / d * st; }
@@ -171,7 +184,10 @@ class Avatar {
       else if (this.modular) this.setPose('face' + (1 + Math.floor(this.dist / (this.run ? .36 : .3)) % 4));   // 4 cadres de face
       else { const ph = Math.floor(this.dist / (this.run ? .5 : .42)) % 2; this.setPose(this.run ? (ph ? 'run' : 'walk') : (ph ? 'walk' : 'normal')); }
     } else if (this.action) {
-      this.setPose(this.action);
+      if (this.action === 'gym_bench' || this.action === 'gym_lift') {
+        const phase = Math.floor((this.t % 1.6) / .4);
+        this.setPose(this.action + phase);
+      } else this.setPose(this.action);
       if (this.action === 'saut') lift = Math.max(0, Math.sin(this.t * 6)) * .35;
       if (this.action === 'danse') lift = Math.abs(Math.sin(this.t * 7)) * .06;
     } else { this.setPose(this.back ? 'dos2' : 'normal'); this.dist = 0; }
@@ -189,9 +205,15 @@ class Avatar {
 const SAVE = 'civora3d-save';
 let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { /* rien */ }
 let birthDate = saved && saved.birthDate || '';
-const start = saved && saved.pos && map.nav.inside(saved.pos.x, saved.pos.y) && !map.nav.isStaticBlocked(saved.pos.x, saved.pos.y) ? saved.pos : map.spawn;
-const player = new Avatar(saved ? saved.look : DEFAULT_LOOK, start.x, start.y, saved ? saved.name : '');
-function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, birthDate, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); } catch (e) { /* stockage plein */ } }
+let fitness = saved && saved.fitness && typeof saved.fitness === 'object' ? { strength: Math.max(0, Math.min(20, Number(saved.fitness.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(saved.fitness.endurance) || 0)), health: Math.max(50, Math.min(120, Number(saved.fitness.health) || 100)), reps: Math.max(0, Math.min(1000000, Number(saved.fitness.reps) || 0)) } : { strength: 0, endurance: 0, health: 100, reps: 0 };
+const physiqueFor = n => n >= 10 ? 'muscle' : n >= 4 ? 'athletique' : 'normal';
+const pos = saved?.pos;
+const restored = pos && roomAt(pos.x,pos.y);
+const initialRoom = restored && (saved.room === undefined || saved.room === restored) && !inter.indoor.isStaticBlocked(pos.x,pos.y) ? restored : null;
+const start = initialRoom || (pos && map.nav.inside(pos.x,pos.y) && !map.nav.isStaticBlocked(pos.x,pos.y)) ? pos : map.spawn;
+const initialLook = { ...(saved ? saved.look : DEFAULT_LOOK), physique: physiqueFor(fitness.strength) };
+const player = new Avatar(initialLook, start.x, start.y, saved ? saved.name : '');
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player.look, name: player.name, birthDate, fitness, room: inRoom, pos: { x: Math.floor(player.x), y: Math.floor(player.y) }, car: typeof myCar === 'undefined' ? null : { type: myCar.type, color: myCar.color, x: Math.floor(myCar.x), y: Math.floor(myCar.y), rot: myCar.rot } })); } catch (e) { /* stockage plein */ } }
 setInterval(save, 5000); addEventListener('pagehide', save);
 function showName() { document.getElementById('pseudo').textContent = player.name ? '♛ ' + player.name : ''; }
 const WARDROBE_KEY = 'civora3d-wardrobe';
@@ -200,21 +222,29 @@ try {
   const owned = JSON.parse(localStorage.getItem(WARDROBE_KEY) || 'null');
   if (Array.isArray(owned)) wardrobe = [...new Set(['classique', ...owned.filter(k => ['bomber', 'cuir', 'torse'].includes(k))])];
 } catch (e) { /* vestiaire neuf */ }
-const editor = first => {
-  openCreator({ look: player.look, name: player.name, birthDate, first, unlocked: wardrobe, onBuy: (key, price) => {
-    if (wardrobe.includes(key)) return true;
-    if (career.cash < price) { document.getElementById('crnote').textContent = 'Solde insuffisant : il te faut ' + price + '.'; return false; }
-    career.cash -= price;
-    wardrobe = [...wardrobe, key];
-    try { localStorage.setItem(WARDROBE_KEY, JSON.stringify(wardrobe)); } catch (e) { /* stockage indisponible */ }
-    saveCareer();
-    document.getElementById('crnote').textContent = 'Tenue débloquée ! Elle est maintenant dans ton vestiaire.';
-    return true;
-  }, onDone: (look, name, dob) => {
-    player.setLook(look); if (!online) player.name = name; birthDate = dob || birthDate; showName(); save();
-    if (online) { net.send({ t: 'look', look }); net.send({ t: 'profile', birthDate }); }
-  } });
-  const inp = document.getElementById('crname'); inp.disabled = online; if (online) inp.value = player.name;
+const STYLE_KEY = 'civora3d-style-inventory';
+let styleInventory = [];
+try { const a = JSON.parse(localStorage.getItem(STYLE_KEY) || '[]'); if (Array.isArray(a)) styleInventory = [...new Set(a.filter(x => typeof x === 'string' && x.length < 50))]; } catch (e) { /* dressing neuf */ }
+const editor = (first, context = 'creator') => {
+  openCreator({
+    look: player.look, name: player.name, birthDate, first, context,
+    unlocked: wardrobe, unlockedItems: styleInventory,
+    onBuy: (id, price) => {
+      if (styleInventory.includes(id)) return true;
+      if (career.cash < price) { document.getElementById('crnote').textContent = 'Solde insuffisant : il te faut $' + price + '.'; return false; }
+      career.cash -= price; styleInventory.push(id);
+      try { localStorage.setItem(STYLE_KEY, JSON.stringify(styleInventory)); } catch (e) { /* stockage indisponible */ }
+      saveCareer(); return true;
+    },
+    onDone: (look, name, dob) => {
+      player.setLook(look);
+      if (context === 'creator') { if (!online) player.name = name; birthDate = dob || birthDate; }
+      showName(); save();
+      if (online) { net.send({ t: 'look', look }); net.send({ t: 'profile', birthDate, fitness }); }
+    }
+  });
+  const inp = document.getElementById('crname'); inp.disabled = online;
+  if (online && context === 'creator') inp.value = player.name;
 };
 document.getElementById('me').addEventListener('click', () => editor(false));
 // Actions (poses des planches de référence)
@@ -557,7 +587,98 @@ function updateRoom() {
   }
   doorBtn.hidden = !doorAction;
 }
+
 doorBtn.addEventListener('click', () => { if (doorAction) doorAction(); });
+// ---------- Vice Fitness : séances animées ----------
+const gymUI = document.createElement('section');
+gymUI.id = 'gympanel';
+gymUI.style.cssText = 'position:fixed;z-index:25;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:min(360px,calc(100vw - 24px));padding:14px;border:2px solid #e58aa1;border-radius:14px;background:rgba(18,16,25,.96);color:#fff;font:700 14px system-ui;display:none;text-align:center;box-shadow:0 8px 30px #0009';
+gymUI.innerHTML = '<div id="gymtitle" style="font-size:17px;margin-bottom:5px">VICE FITNESS</div><div id="gymhint" style="font-weight:500;margin-bottom:10px">Choisis ton exercice.</div><div id="gymstats" style="margin-bottom:10px;color:#f5c2d0"></div><button id="gympress" style="padding:11px 16px;border:0;border-radius:9px;background:#e58aa1;color:#17131a;font-weight:900;margin:3px">Commencer</button><button id="gymstop" style="padding:11px 16px;border:1px solid #888;border-radius:9px;background:#333;color:#fff;margin:3px">Terminer</button>';
+document.body.appendChild(gymUI);
+const gymHint = gymUI.querySelector('#gymhint'), gymStats = gymUI.querySelector('#gymstats'), gymPress = gymUI.querySelector('#gympress');
+const gymTiming = document.createElement('div');
+gymTiming.id = 'gymtiming'; gymTiming.style.cssText = 'height:8px;border-radius:8px;background:#383440;overflow:hidden;margin:8px 0';
+gymTiming.innerHTML = '<div id="gymtimingfill" style="height:100%;width:0;background:#e58aa1;transition:width .08s linear"></div>';
+gymHint.insertAdjacentElement('afterend', gymTiming);
+let gymMode = null, gymReps = 0, gymCue = 0, gymLastCue = -1;
+const gymStatsText = () => 'Force '+fitness.strength+'/20 · Endurance '+fitness.endurance+'/20 · Vie max '+fitness.health+'/120 · Répétitions '+fitness.reps;
+function gymStop() {
+  gymMode = null; player.action = null; player.setPose('normal'); player.mesh.position.set(0,0,0); player.mesh.scale.set(.7,1.6,1);
+  gymUI.style.display = 'none'; gymPress.textContent = 'Commencer'; gymTiming.style.display = 'none';
+  if (online && net) net.send({ t:'pos', x:player.x, y:player.y, path:[], pose:'normal', warp:null });
+  save();
+}
+gymUI.querySelector('#gymstop').onclick = gymStop;
+function gymPressRep() {
+  if (!gymMode) {
+    const dBench = Math.hypot(player.x - 181, player.y - 92.2), dLift = Math.hypot(player.x - 179, player.y - 94.2);
+    gymMode = dBench <= dLift ? 'bench' : 'lift'; gymReps = 0; gymCue = performance.now(); gymLastCue = -1;
+    const target = gymMode === 'bench' ? { x:181.5, y:92.5 } : { x:179.5, y:94.5 };
+    player.x = target.x; player.y = target.y; player.path = []; player.back = false; player.action = gymMode === 'bench' ? 'gym_bench' : 'gym_lift';
+    player.t = 0; player.place(); sendT = 99;
+    gymPress.textContent = 'APPUYER · ESPACE'; gymTiming.style.display = 'block';
+    gymHint.textContent = gymMode === 'bench' ? 'Développé couché : appuie quand la barre est en haut !' : 'Haltères : appuie quand les poids sont en haut !';
+    gymStats.textContent = 'Répétitions : 0/5 · Série 1'; return;
+  }
+  const elapsed = ((performance.now() - gymCue) % 1600) / 1600;
+  const cycle = Math.floor((performance.now() - gymCue) / 1600);
+  if (cycle === gymLastCue) { gymHint.textContent = 'Une seule tentative par répétition. Attends le prochain mouvement.'; return; }
+  gymLastCue = cycle;
+  if (elapsed >= .40 && elapsed <= .78) {
+    gymReps++; fitness.reps = Math.min(1000000, (fitness.reps || 0) + 1);
+    gymHint.textContent = 'Bien joué ! Répétition '+gymReps+'/5';
+    gymStats.textContent = 'Répétitions : '+(gymReps%5 || 5)+'/5 · Série '+(Math.floor(gymReps/5)+1);
+    if (fitness.reps % 5 === 0) {
+      if (fitness.strength < 20) fitness.strength++;
+      if (fitness.reps % 10 === 0 && fitness.endurance < 20) fitness.endurance++;
+      if (fitness.reps % 15 === 0 && fitness.health < 120) fitness.health = Math.min(120, fitness.health + 1);
+      player.setLook({ ...player.look, physique: physiqueFor(fitness.strength) });
+      save(); gymStats.textContent = gymStatsText();
+      if (online && net) { net.send({ t:'look', look:player.look }); net.send({ t:'profile', birthDate, fitness }); }
+      gymHint.textContent = 'Série terminée ! Force '+fitness.strength+'/20. Continue pour progresser.';
+    }
+  } else gymHint.textContent = 'Raté ! Appuie pendant la phase de poussée.';
+}
+gymPress.onclick = gymPressRep;
+document.addEventListener('keydown', e => {
+  if (gymUI.style.display === 'block' && gymMode && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); gymPressRep(); }
+});
+function updateGymInteraction() {
+  if (!inRoom || inRoom !== 'gym' || driving) { if (!gymMode) gymUI.style.display = 'none'; return; }
+  if (gymMode) {
+    gymUI.style.display = 'block';
+    const phase = ((player.t % 1.6) / 1.6) * 100;
+    gymTiming.querySelector('#gymtimingfill').style.width = phase + '%';
+    return;
+  }
+  const dBench = Math.hypot(player.x - 181, player.y - 92.2), dLift = Math.hypot(player.x - 179, player.y - 94.2);
+  if (Math.min(dBench,dLift) < 3.2) {
+    gymUI.style.display = 'block'; gymPress.textContent = 'Commencer la séance'; gymTiming.style.display = 'none';
+    gymHint.textContent = dBench <= dLift ? 'Développé couché · approche-toi du banc.' : 'Haltères · approche-toi des poids.';
+    gymStats.textContent = gymStatsText();
+  } else gymUI.style.display = 'none';
+}
+
+// ---------- Coiffeurs et boutique de vêtements ----------
+ const shopUI = document.createElement('section');
+ shopUI.id = 'shopservice';
+ shopUI.style.cssText = 'position:fixed;z-index:24;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:min(350px,calc(100vw - 24px));padding:14px;border:2px solid #8fc6ee;border-radius:14px;background:rgba(18,16,25,.96);color:#fff;font:700 14px system-ui;display:none;text-align:center;box-shadow:0 8px 30px #0009';
+ shopUI.innerHTML = '<div id="shopservicetitle" style="font-size:17px;margin-bottom:5px">CIVORA STYLE</div><div id="shopservicehint" style="font-weight:500;margin-bottom:10px">Choisis ton service.</div><button id="shopserviceopen" style="padding:11px 16px;border:0;border-radius:9px;background:#8fc6ee;color:#17131a;font-weight:900">Ouvrir le catalogue</button>';
+ document.body.appendChild(shopUI);
+ const shopTitle = shopUI.querySelector('#shopservicetitle'), shopHint = shopUI.querySelector('#shopservicehint');
+ shopUI.querySelector('#shopserviceopen').onclick = () => {
+   if (inRoom === 'barber_men' && player.look.gender !== 'm') { shopHint.textContent = 'Ce salon est réservé aux coupes homme. Va au Salon Élégance.'; return; }
+   if (inRoom === 'barber_women' && player.look.gender !== 'f') { shopHint.textContent = 'Ce salon est réservé aux coupes femme. Va au Barber Club.'; return; }
+   if (inRoom === 'barber_men' || inRoom === 'barber_women' || inRoom === 'clothing_store') editor(false, inRoom);
+ };
+ function updateShopInteraction() {
+   if (!inRoom || !['barber_men','barber_women','clothing_store'].includes(inRoom) || driving) { shopUI.style.display = 'none'; return; }
+   shopUI.style.display = 'block';
+   if (inRoom === 'barber_men') { shopTitle.textContent = 'BARBER CLUB'; shopHint.textContent = player.look.gender === 'm' ? 'Coiffures, couleurs et barbe. Les prestations sont payantes.' : 'Salon homme : utilise le Salon Élégance pour ton personnage.'; }
+   else if (inRoom === 'barber_women') { shopTitle.textContent = 'SALON ÉLÉGANCE'; shopHint.textContent = player.look.gender === 'f' ? 'Coiffures, couleurs et styles. Les prestations sont payantes.' : 'Salon femme : utilise le Barber Club pour ton personnage.'; }
+   else { shopTitle.textContent = 'VICE FASHION'; shopHint.textContent = 'Essaie des hauts, pantalons, chaussures et accessoires. Achète avec ton argent.'; }
+ }
+
 function goSit(seat) {
   if (player.seated) standUp();
   const ap = inter.approach(seat); if (!ap) return;
@@ -575,7 +696,7 @@ function sitTick() {
   if (Math.floor(player.x) !== ps.ap.x || Math.floor(player.y) !== ps.ap.y) return;
   player.x = ps.seat.x; player.y = ps.seat.y; player.seated = ps; player.flip = ps.seat.flip; player.back = false; player.doAction('chaise'); sendT = 99;
 }
-setRoom(roomAt(Math.floor(player.x), Math.floor(player.y)));
+setRoom(initialRoom);
 
 // ---------- Mini-carte ----------
 const mm = document.getElementById('mm'), mmx = mm.getContext('2d');
@@ -607,6 +728,8 @@ function frame(now) {
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
   carBtn.hidden = true;   // voitures = décor (achat et garage plus tard)
   updateRoom();
+  updateGymInteraction();
+  updateShopInteraction();
   updateResidentInteraction();
   updateJobShift();
   for (const n of npcs) { if (!n.path.length && R() < dt * .5) wander(n); n.update(dt); }
@@ -657,8 +780,10 @@ function applyPos(r, m) {
   if (r.car) { r.car.remove(); r.car = null; r.av.visible = true; }
   if (Math.hypot(r.av.x - m.x, r.av.y - m.y) > 3) { r.av.x = m.x; r.av.y = m.y; r.av.place(); }
   const path = (m.path || []).map(([x, y]) => ({ x, y }));
-  if (!path.length && m.pose && POSES[m.pose]) { r.av.doAction(m.pose); return; }
+  if (!path.length && (m.pose === null || m.pose === 'normal')) { r.av.action = null; r.av.setPose('normal'); return; }
+  if (!path.length && m.pose && (POSES[m.pose] || m.pose === 'gym_bench' || m.pose === 'gym_lift')) { r.av.doAction(m.pose); return; }
   r.av.path = path.length ? path : (Math.hypot(r.av.x - m.x, r.av.y - m.y) > .6 ? [{ x: Math.floor(m.x), y: Math.floor(m.y) }] : []);
+  if (!r.av.path.length) r.av.action = null;
 }
 function updateRemotes(dt) {
   for (const r of remotes.values()) {
@@ -724,13 +849,18 @@ function onNet(m) {
       if (!m.ok) { if (m.expired) { localStorage.removeItem('civora-token'); showLogin(); } else { showLogin(); $('lgerr').textContent = m.err; } return; }
       localStorage.setItem('civora-token', m.token);
       online = true; myId = m.id; player.name = m.name; showName(); $('login').hidden = true; setNet('● En ligne', true);
-      if (m.profile.look) {
-        birthDate = m.profile.birthDate || birthDate;
-        player.setLook(m.profile.look);
-        if (walkable(m.profile.x, m.profile.y)) { player.x = m.profile.x + .5; player.y = m.profile.y + .5; player.path = []; player.place(); }
-        if (m.profile.car && walkable(m.profile.car.x, m.profile.car.y)) { myCar.x = m.profile.car.x + .5; myCar.y = m.profile.car.y + .5; myCar.rot = m.profile.car.rot || 0; placeCar(); }
-        save();
-      } else editor(true);
+      birthDate = m.profile.birthDate || birthDate;
+      if (m.profile.fitness) fitness = {
+        strength: Math.max(0, Math.min(20, Number(m.profile.fitness.strength) || 0)),
+        endurance: Math.max(0, Math.min(20, Number(m.profile.fitness.endurance) || 0)),
+        health: Math.max(50, Math.min(120, Number(m.profile.fitness.health) || 100)),
+        reps: Math.max(0, Math.min(1000000, Number(m.profile.fitness.reps) || 0))
+      };
+      if (m.profile.look) player.setLook({ ...m.profile.look, physique: physiqueFor(fitness.strength) });
+      if (walkable(m.profile.x, m.profile.y)) { player.x = m.profile.x + .5; player.y = m.profile.y + .5; player.path = []; player.place(); }
+      if (m.profile.car && walkable(m.profile.car.x, m.profile.car.y)) { myCar.x = m.profile.car.x + .5; myCar.y = m.profile.car.y + .5; myCar.rot = m.profile.car.rot || 0; placeCar(); }
+      save();
+      if (!m.profile.look) editor(true);
       sendT = 99;
       break;
     case 'snap': for (const p of m.players) addRemote(p); break;

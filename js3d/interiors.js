@@ -3,8 +3,8 @@
 // Les pièces sont construites à l'écart de la ville ; quand on est dedans, la ville est masquée (comme une pièce Habbo).
 import * as THREE from 'three';
 import { NavGrid } from '../js/core/pathfinding.js';
-import { billboard, flatMesh, makeProjector } from './kit3d.js?v=5';
-import { ROOMS, roomAt } from './rooms-data.js';
+import { billboard, flatMesh, makeProjector } from './kit3d.js?v=41';
+import { ROOMS, roomAt } from './rooms-data.js?v=41';
 
 const DIR = '../interieur/';                 // kitTex lit 'assets/kit/' + clé → assets/interieur/…
 const WALL_H = 2.5;                          // un pan de mur de la planche = 2 cases de large, 2,5 de haut
@@ -34,6 +34,8 @@ const LAYOUT = {
     items: [['comptoir', 12.8, 2.4], ['fauteuil', 3.0, 3.0], ['fauteuil', 5.2, 3.0], ['table_basse', 4.2, 3.2], ['plante_int', 1.0, 2.0], ['plante_int', 12.0, 8.8], ['lampadaire_int', 2.0, 9.0], ['table_chaises', 8.0, 8.5]] },
   motel: { floor: 'parquet', rep: 2, wall: 'mur_brique', door: 'mur_brique_porte', windows: [['x', 4], ['z', 4]],
     items: [['lit', 3.0, 3.0], ['lit', 9.0, 3.0], ['tv', 6.0, 8.8], ['table_basse', 6.0, 7.0], ['fauteuil', 10.5, 8.5], ['armoire', 1.0, 8.5], ['plante_int', 12.0, 2.0], ['lampadaire_int', 1.2, 2.0]] },
+  gym: { floor: 'damier', rep: 3, wall: 'mur_brique', door: 'mur_brique_porte', windows: [['x', 4]],
+    items: [['comptoir', 12.5, 2.0], ['tabouret', 2.0, 8.8], ['tabouret', 4.0, 8.8], ['tabouret', 6.0, 8.8], ['table_chaises', 8.8, 8.0], ['armoire', 1.0, 1.0], ['lampadaire_int', 12.0, 9.5]] },
   appart: { floor: 'parquet', rep: 2, wall: 'mur_appart', door: 'mur_porte', windows: [['x', 1], ['z', 2]],
     items: [['tapis_salon', 5.6, 5.4], ['lit', 2.9, 3.0], ['armoire', 4.6, 1.0], ['bibliotheque', 1.0, 6.2], ['canape', 7.9, 5.6],
       ['table_basse', 5.2, 5.0], ['tv', 4.2, 6.9], ['fauteuil', 7.8, 2.6], ['plante_int', 7.9, 1.0], ['lampadaire_int', 1.0, 4.4]] }
@@ -54,8 +56,7 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U) {
   // grille de déplacement élargie : la ville (72 cases) + les pièces ; tout est bloqué sauf le sol des pièces
   const old = map.nav, NW = Math.max(200, old.w), nav = new NavGrid(NW, old.h);
   nav.blocked.fill(1);
-  for (let y = 0; y < old.h; y++) for (let x = 0; x < old.w; x++) nav.blocked[y * NW + x] = old.blocked[y * old.w + x];
-  map.nav = nav;
+
   const groups = {};
   const seats = new Map(), objects = [];
   for (const [id, R] of Object.entries(ROOMS)) {
@@ -94,13 +95,30 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U) {
       }
       objects.push({ key, fx, fz, w, d, room: id });
     }
+    if (id === 'gym') {
+      const equipment = (kind, lx, lz) => {
+        const c = document.createElement('canvas'); c.width = 32; c.height = 24; const q = c.getContext('2d');
+        q.imageSmoothingEnabled = false; const px = (x,y,w,h,col) => { q.fillStyle=col; q.fillRect(x,y,w,h); };
+        if (kind === 'dumbbell') {
+          px(3,10,26,4,'#17151c'); px(1,7,5,10,'#17151c'); px(26,7,5,10,'#17151c');
+          px(2,8,3,8,'#6f7482'); px(27,8,3,8,'#6f7482'); px(6,11,20,2,'#c7cbd4'); px(3,8,2,2,'#aeb4c2'); px(27,8,2,2,'#aeb4c2');
+        } else {
+          px(3,18,26,3,'#17151c'); px(6,15,20,3,'#292b35'); px(8,12,16,3,'#555b69'); px(5,10,4,8,'#17151c'); px(23,10,4,8,'#17151c'); px(8,9,16,3,'#9b536d'); px(9,8,14,2,'#e58aa1');
+        }
+        const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+        const root = new THREE.Object3D(); root.quaternion.copy(CAM_Q);
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(kind === 'dumbbell' ? .85 : 1.25, kind === 'dumbbell' ? .62 : .9), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+        root.add(mesh); root.position.set(R.ox + lx, .04, R.oz + lz); group.add(root);
+      };
+      equipment('bench', 5.0, 4.2); equipment('dumbbell', 3.0, 6.2); equipment('dumbbell', 7.0, 6.2); equipment('dumbbell', 10.0, 5.0);
+    }
     // La case de sortie et la case d'arrivée (un pas devant la porte) restent libres.
     for (const [ex, ey] of [[R.exit.x, R.exit.y], [R.exit.x, R.exit.y + 1]])
       if (nav.inside(ex, ey)) nav.blocked[ey * NW + ex] = 0;
   }
   return {
     groups, seats, objects,
-    show(id) { for (const [k, g] of Object.entries(groups)) g.visible = k === id; },
+    indoor: nav, show(id) { map.nav = id ? nav : old; for (const [k, g] of Object.entries(groups)) g.visible = k === id; },
     seatAt: (x, y) => seats.get(x + ',' + y) || null,
     // case libre voisine d'un siège (pour y marcher avant de s'asseoir)
     approach(seat) {

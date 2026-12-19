@@ -3,7 +3,7 @@
 // - Objets : panneau face à la caméra, posé sur sa pointe avant.
 // - Ambiance : teinte nuit bleutée côté Mafia, lumière chaude côté Miami (dégradé au boulevard).
 import * as THREE from 'three';
-import { W, H, T, MAFIA_X } from './zone.js?v=5';
+import { W, H, T, MAFIA_X } from './zone.js?v=41';
 
 export const shared = {
   uPlayer: { value: new THREE.Vector3() }, uRadius: { value: 2.4 },
@@ -135,9 +135,20 @@ export function groundMaterial(map) {
 // Choix de la tuile pour chaque case + coordonnées de texture (taille de répétition, sens de la route)
 export function buildGround(scene, zone) {
   const groups = new Map();
+  let last;
   const add = (key, x, z, rep, swap, ox = 0, oz = 0) => {
     if (!groups.has(key)) groups.set(key, { p: [], u: [] });
     const gq = groups.get(key);
+    // Fusionner les cases contiguës avec les mêmes UV.
+    if(last && last.x===x && last.z===z && last.gq===gq && last.swap===swap && last.ox===ox && last.oz===oz && last.rep===rep){
+      last.x++;
+      for(const i of [1,2,4]) {
+        gq.p[gq.p.length-18+i*3]=x+1;
+        gq.u[gq.u.length-12+i*2+(swap?1:0)]=(x+1-ox)/rep;
+      }
+      return;
+    }
+    last={x:x+1,z,gq,swap,ox,oz,rep};
     const corners = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z], [x + 1, z + 1], [x, z + 1]];
     for (const [cx, cz] of corners) { gq.p.push(cx, 0, cz); const a = (cx - ox) / rep, b = (cz - oz) / rep; gq.u.push(swap ? b : a, swap ? a : b); }
   };
@@ -145,11 +156,17 @@ export function buildGround(scene, zone) {
   const hash = (x, z) => ((x * 73856093) ^ (z * 19349663)) >>> 0;
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const t = at(x, z), mafia = x < MAFIA_X;
-    const vRoad = x >= MAFIA_X && x <= MAFIA_X + 3, hRoad = z >= 30 && z <= 33;
     if (t === T.ROAD) {
-      if (vRoad && hRoad) add('asphalte', x, z, 4, false, MAFIA_X, 30);
-      else if (vRoad) add((z >= 26 && z <= 29) || (z >= 34 && z <= 37) ? 'zebra' : 'route_double', x, z, 4, false, MAFIA_X, 0);
-      else add((x >= MAFIA_X - 4 && x < MAFIA_X) || (x >= MAFIA_X + 4 && x < MAFIA_X + 8) ? 'zebra' : mafia ? 'route_centrale' : 'route_double', x, z, 4, true, 0, 30);
+      const a=zone.roadX(x,z), b=zone.roadZ(x,z);
+      if(a!=null && b!=null) add('asphalte',x,z,4,false,a,b);
+      else {
+        const vertical=a!=null, along=vertical?z:x;
+        const cross=pos=>vertical?zone.roadZ(x,pos):zone.roadX(pos,z);
+        const before=cross(along-4), after=cross(along+4);
+        const start=before!=null?before+4:after!=null?after-4:null;
+        const texture=start!=null?'zebra':mafia || (a??b)%3===0?'route_centrale':'route_double';
+        add(texture,x,z,4,!vertical,a??start??0,b??start??0);
+      }
     } else if (t === T.SIDEWALK) add(hash(x >> 1, z >> 1) % 5 === 0 ? 'dalles_grises' : 'trottoir_fissure', x, z, 2, false);
     else if (t === T.TERRACE) add('dalles_claires', x, z, 3, false);
     else if (t === T.GRASS) add('paves_deco', x, z, 3, false);

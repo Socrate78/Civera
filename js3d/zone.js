@@ -85,7 +85,11 @@ export function buildZone(kit) {
   function put(key, fx, fz, opts = {}) {
     if (!kit[key]) return false;
     const { w, d, s } = fp(key);
-    const x0 = Math.floor(fx - w + .3), x1 = Math.ceil(fx - .3) - 1, z0 = Math.floor(fz - d + .3), z1 = Math.ceil(fz - .3) - 1;
+    let x0 = Math.floor(fx - w + .3), x1 = Math.ceil(fx - .3) - 1, z0 = Math.floor(fz - d + .3), z1 = Math.ceil(fz - .3) - 1;
+    if (/^(palmier|arbre|lampadaire|reverbere)/.test(key)) {
+      x0 = x1 = Math.floor(fx - .1);
+      z0 = z1 = Math.floor(fz - .1);
+    }
     if (!opts.force) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (x < 0 || z < 0 || x >= W || z >= H || occ[z * W + x] || at(x, z) === T.ROAD && !opts.onRoad) return false;
     const walk = WALKABLE.has(key) || (FLAT.has(key) && key !== 'piscine' && key !== 'bassin') || opts.walk;
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { if (x < 0 || z < 0 || x >= W || z >= H) continue; if (!opts.noOcc) occ[z * W + x] = 1; if (!walk) nav.block(x, z); }
@@ -94,11 +98,21 @@ export function buildZone(kit) {
   }
 
   // pose une rangée de bâtiments côte à côte, façades alignées sur fz
-  function row(keys, x0, fz, gap = 1) { let x = x0; for (const k of keys) { const { w } = fp(k); if (put(k, x + w, fz, { force: true })) x += w + gap; } return x; }
+  function row(keys, x, fz, gap = 1, end = W) {
+    for (const k of keys) {
+      const { w } = fp(k);
+      if (x + w > end || !put(k, x + w, fz)) continue;
+      // Réserver le trottoir au joueur, sans y ajouter de collision.
+      for (let z = Math.floor(fz); z < Math.floor(fz)+2; z++)
+        for (let i = Math.floor(x); i < x+w; i++) occ[z*W+i] = 1;
+      x += w + gap;
+    }
+  }
 
   // ================= QUARTIER MAFIA =================
   row(['tenement2', 'dons_bar', 'billards', 'pawn_shop', 'club_notte'], 0, 27.2, .3);
-  row(['entrepot', 'motel', 'maison_quartier'], 0, 12.5, 1);
+  row(['entrepot', 'maison_quartier'], 0, 13);
+  row(['motel'], 21, 13);
   row(['commerce', 'tenement', 'facade_escalier', 'porte_garage'], 1, 70.5, .5);
   row(['club_notte', 'pawn_shop', 'tenement2'], 2, 54, .5);
   const mafiaProps = [
@@ -154,16 +168,16 @@ export function buildZone(kit) {
   fill(0, 102, 143, 105, T.ROAD);
   fill(0, 138, 143, 141, T.ROAD);
   // Westside : immeubles populaires, commerces de proximité et ruelles.
-  row(['tenement2', 'commerce', 'motel', 'maison_quartier'], 0, 94.5, .7);
+  row(['tenement2', 'commerce', 'motel', 'maison_quartier'], 0, 94, .7);
   row(['entrepot', 'tenement', 'commerce'], 0, 130.5, 1);
   // Little Havana : maisons pastel, petits commerces et places plantées.
-  row(['maison_pastel', 'maison_quartier', 'commerce', 'motel'], 37, 94.5, .8);
+  row(['maison_pastel', 'maison_quartier', 'commerce', 'motel'], 37, 94, .8);
   row(['maison_pastel', 'tenement', 'maison_quartier'], 37, 130.5, 1);
   // Downtown : façades plus denses, hôtel et bâtiments de bureaux.
-  row(['tenement2', 'vice_hotel', 'commerce'], 77, 94.5, .8);
+  row(['tenement2', 'vice_hotel', 'commerce'], 77, 94, .8);
   row(['entrepot', 'motel', 'tenement'], 77, 130.5, 1);
   // South Beach : villas, boutiques et résidences Art déco.
-  row(['villa_moderne', 'boutique', 'maison_pastel'], 117, 94.5, .7);
+  row(['villa_moderne', 'boutique', 'maison_pastel'], 117, 94, .7);
   row(['villa_luxe', 'maison_quartier'], 117, 130.5, .8);
   const southProps = [
     ['palmier2', 8, 84], ['lampadaire_rue', 18, 88], ['banc', 25, 89], ['poubelle', 28, 96],
@@ -177,55 +191,45 @@ export function buildZone(kit) {
   ];
   for (const [k, x, y] of southProps) put(k, x, y);
 
-  // ================= GRANDE EXTENSION URBAINE : 7 × 7 KM =================
-  // Le quartier historique reste intact. Un pont relie la côte de Vice Beach
-  // à une vaste métropole générée en blocs, avec avenues, parcs et quartiers distincts.
-  fill(144, 0, W - 1, H - 1, T.SIDEWALK);
-  fill(68, 52, 143, 55, T.DECK);
-  fill(144, 52, 155, 55, T.ROAD);
-  for (let x = 144; x < W; x += 40) fill(x, 0, Math.min(W - 1, x + 3), H - 1, T.ROAD);
-  for (let y = 0; y < H; y += 40) fill(144, y, W - 1, Math.min(H - 1, y + 3), T.ROAD);
-  // Boulevard de liaison avec le quartier historique.
-  fill(144, 102, W - 1, 105, T.ROAD);
-  const cityBlocks = [
-    ['maison_pastel', 'commerce'],
-    ['villa_deco', 'boutique'],
-    ['tenement2', 'commerce', 'maison_quartier'],
-    ['villa_moderne', 'boutique'],
-    ['vice_hotel', 'boutique', 'tenement'],
-    ['entrepot', 'boutique', 'tenement2']
-  ];
-  for (let by = 0, rowIndex = 0; by <= 640; by += 40, rowIndex++) {
-    for (let bx = 150, colIndex = 0; bx <= 630; bx += 40, colIndex++) {
-      const park = (rowIndex * 3 + colIndex * 5) % 13 === 0;
-      if (park) {
-        fill(bx + 3, by + 7, bx + 36, by + 35, T.GRASS);
-        put('palmier2', bx + 10, by + 31);
-        put('palmier_royal', bx + 25, by + 30);
-        put('banc', bx + 17, by + 34);
-      } else {
-        const style = cityBlocks[(rowIndex + colIndex) % cityBlocks.length];
-        row(style, bx + 1, by + 35, .5);
-        put('palmier_pot', bx + 3, by + 37);
-        put('lampadaire_rue', bx + 34, by + 37);
-        if ((rowIndex + colIndex) % 3 === 0) put('poubelle', bx + 29, by + 37);
-      }
-    }
-  }
+  // Les axes sont aussi utilisés pour orienter les textures et les traversées.
+  const avenues = [32,72,112], streets = [102];
+  for (let x=144; x+3<W; x+=40) avenues.push(x);
+  for (let z=138; z+3<H; z+=40) streets.push(z);
+  fill(68,52,143,55,T.DECK);
+  fill(144,0,W-1,H-1,T.SIDEWALK);
+  for (const x of avenues) fill(x,x===32 || x>=144 ? 0 : 72,x+3,H-1,T.ROAD);
+  for (const z of streets) fill(0,z,W-1,z+3,T.ROAD);
+  for (const z of [0,40,80]) fill(144,z,W-1,z+3,T.ROAD);
+  const roadX = (x,z) => avenues.find(a=>x>=a && x<a+4 && (a===32 || a>=144 || z>=72));
+  const roadZ = (x,z) => (z<102 ? x<60 ? [30] : x>=144 ? [0,40,80] : [] : streets).find(a=>z>=a && z<a+4);
 
-  // Collisions solides : la grille initiale suit l'emprise au sol calculée des sprites.
-  // On ajoute une petite marge pour empêcher le joueur de couper les façades en diagonale.
-  for (const o of objects) {
-    if (!o.solid) continue;
-    const x0 = Math.floor(o.fx - o.w - .55);
-    const x1 = Math.ceil(o.fx + .15);
-    const z0 = Math.floor(o.fz - o.d - .55);
-    const z1 = Math.ceil(o.fz + .15);
-    nav.block(x0, z0, x1 - x0, z1 - z0);
-  }
-  // Ouvertures des portes existantes : une case libre devant chaque entrée.
-  for (const [x, y] of [[8, 27], [3, 27], [17, 27], [42, 94], [84, 94], [124, 94], [47, 27], [40, 27], [28, 13]]) {
-    if (nav.inside(x, y)) nav.blocked[y * W + x] = 0;
+  row(['commerce'],148,114);
+  put('neon_miami',151,116,{force:true});
+  let seed = 73817;
+  const roll = n => ((seed = Math.imul(seed,1664525)+1013904223 >>> 0) % n);
+  const gardens = ['villa_deco','villa_moderne','maison_pastel','villa_luxe','boutique'];
+  const brick = ['tenement2','commerce','maison_quartier','billards','tenement','entrepot'];
+  const port = ['entrepot','commerce','motel','porte_garage','tenement'];
+  const centre = ['vice_hotel','boutique','tenement2','maison_pastel','commerce'];
+  const bounds = [-4,...avenues,W], lanes = [0,40,80,...streets,H];
+  for(let i=1;i<bounds.length;i++) for(let j=1;j<lanes.length;j++){
+    const x=bounds[i-1]+4, right=bounds[i], z=lanes[j-1]+4, bottom=lanes[j];
+    if(x<144 && z<142 || bottom-z<14) continue;
+    const pool = z>=480 && x>=360 ? port : z<160 || z>=480 ? gardens : x<360 ? brick : centre;
+    const park = roll(9)===0 && !(x===148 && z===106);
+    if(park || pool===gardens) fill(x+2,z+2,right-3,bottom-3,park?T.GRASS:T.TERRACE);
+    if(park){
+      for(let k=x+6;k<right-3;k+=7) put(roll(2)?'palmier_royal':'arbre_grille',k,bottom-7);
+      put('fontaine',x+14,z+10);
+      put('banc',right-6,bottom-4);
+    } else {
+      const face = y=>row(Array.from({length:5},()=>pool[roll(pool.length)]),x+1+roll(3),y,1+roll(3),right-1);
+      if(bottom-z>28 && roll(4)) face(z+12);
+      face(bottom-5-roll(3));
+      put(pool===port?'caisses2':pool===brick?'conteneur':'palmier_pot',x+5,bottom-2);
+      put(['banc','bouche','poubelle','arbuste_fleurs'][roll(4)],right-6,bottom-2);
+    }
+    if(roll(3)===0) put('lampadaire_rue',right-2,bottom-2);
   }
 
   // eau : non marchable, sauf ponton
@@ -234,5 +238,5 @@ export function buildZone(kit) {
 
   const lamps = objects.filter(o => o.key === 'lampadaire_borne' || o.key === 'reverbere_double' || o.key === 'lampadaire_rue').map(o => ({ x: o.fx - .4, y: o.fz - .4, key: o.key }));
   const spawn = { x: 42, y: 39 };
-  return { W, H, ground: g, at, nav, objects, lamps, spawn, palms: [], props: [], buildings: [] };
+  return { W, H, ground: g, at, roadX, roadZ, nav, objects, lamps, spawn, palms: [], props: [], buildings: [] };
 }
