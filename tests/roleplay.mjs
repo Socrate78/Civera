@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {nearBed,canFinish,localLine} from '../js3d/roleplay.js';
+import {ROOMS} from '../js3d/rooms-data.js';
+const w=ROOMS.ward;
+for(const dx of [4,8,12])assert(nearBed('ward',w.ox+dx,w.oz+5,w));
+assert(!nearBed('hospital',690,305,w));
+assert(!nearBed('ward',687,301,w));
+const start={x:690,y:305,time:1000};
+assert(canFinish(start,5000,690,305));
+assert(!canFinish(start,4999,690,305));
+assert(!canFinish(start,5000,691,305));
+assert(!canFinish(null,5000,690,305));
+assert(!canFinish(start,16000,690,305));
+assert.deepEqual(localLine('Sam','/me sourit'),['✦ Sam','sourit','express']);
+assert.deepEqual(localLine('Sam','/do Il pleut'),['Scène · Sam','Il pleut',null]);
+assert.deepEqual(localLine('Sam','Salut'),['Sam','Salut','talk']);

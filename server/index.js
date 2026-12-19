@@ -1,3 +1,4 @@
+import {nearBed,canFinish} from '../js3d/roleplay.js';
 // Serveur multijoueur de CIVORA.
 // - Comptes : pseudo unique + mot de passe (haché avec scrypt), jeton de session.
 // - Monde : positions, trajets, véhicules et looks des joueurs connectés, diffusés aux autres.
@@ -145,6 +146,18 @@ function handle(ws, conn, m) {
     case 'purchase':
       if(p.gear.hp && Number.isInteger(m.price) && m.price>0 && m.price<=p.cash) p.cash-=m.price;
       send(ws,{t:'wallet',cash:p.cash}); persist(p); break;
+    case 'care': {
+      const start=p.care;p.care=null;
+      if(!p.gear.hp||!nearBed(p.room,p.x,p.y,ROOMS.ward))break;
+      if(m.step==='begin')p.care={time:now,x:p.x,y:p.y};
+      if(m.step==='finish'){
+        if(!canFinish(start,now,p.x,p.y))return send(ws,{t:'sys',text:'Soins interrompus. Recommence près du lit.'});
+        p.gear.hp=p.fitness.health;persist(p);
+        broadcast({t:'gear',id:p.id,gear:p.gear});
+        send(ws,{t:'sys',text:'Bilan terminé · Santé '+p.gear.hp});
+      }
+      break;
+    }
     case 'service':
       if(!p.room && p.gear.hp && now-(p.lastService||0)>10000 &&
         [[8,27],[50,34],[17,27],[3,27]].some(([x,y])=>Math.hypot(p.x-x-.5,p.y-y-.5)<4)){
@@ -202,6 +215,7 @@ function handle(ws, conn, m) {
       if (!p.gear.hp || (!warped && (m.warp || Math.hypot(m.x-p.x,m.y-p.y)>maxD ||
           (p.room ? roomAt(m.x,m.y)!==p.room : city.nav.isStaticBlocked(Math.floor(m.x),Math.floor(m.y)))))) { send(ws, { t: 'correct', room:p.room, x: p.x, y: p.y }); p.last = now; return; }
       if(warped){ p.room=out?(ROOMS[p.room]?.parent||null):m.warp; p.gear.weapon=null; }
+      if(p.care && (warped || Math.hypot(m.x-p.care.x,m.y-p.care.y)>=.2))p.care=null;
       p.x = m.x; p.y = m.y; p.last = now; p.posInit = true;
       p.path = cleanPath(m.path);
       p.car = m.car && CAR_TYPES.includes(m.car.type) ? { type: m.car.type, color: String(m.car.color || 'blanc').slice(0, 12), rot: num(m.car.rot, -20, 20) ? m.car.rot : 0 } : null;

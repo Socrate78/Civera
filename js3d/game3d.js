@@ -1,3 +1,4 @@
+import {CARE_MS,nearBed,localLine} from './roleplay.js';
 import {installGuide} from './places.js?v=41';
 import {act,guns,loadout,lineClear} from './duel.js?v=41';
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
@@ -248,11 +249,13 @@ class Avatar {
     this.mesh.position.set(0,0,0);this.mesh.rotation.z=0;
     if(this.motion){
       const {kind,start}=this.motion;
-      const t=(performance.now()-start)/({fire:180,reload:1250,hit:360,meal:1000,door:390,vest:580}[kind]||440);
+      const t=(performance.now()-start)/({care:CARE_MS,talk:840,express:1100,sit:400,rise:400,fire:180,reload:1250,hit:360,meal:1000,door:390,vest:580}[kind]||440);
       if(t>=1||this.path.length)this.motion=null;
       else {
         const pulse=Math.sin(Math.PI*t),side=this.mesh.scale.x<0?-1:1;
         const [dx,dy,angle]=({fire:[-.085,.02,.065],hit:[-.12,-.06,.12],reload:[0,-.08,-.09],
+          talk:[0,.025*Math.sin(t*4*Math.PI),.025],express:[.045,.07,-.075],
+          care:[0,-.055+.018*Math.cos(8*Math.PI*t),-.055],sit:[0,-.075,-.04],rise:[0,.07,.035],
           equip:[.03,.04,-.055],holster:[0,-.045,.06],vest:[0,-.05,-.03],meal:[0,.03,.05*Math.cos(4*Math.PI*t)],door:[.055,.065,0]})[kind]||[0,0,0];
         this.mesh.position.set(dx*pulse*side,dy*pulse,0);this.mesh.rotation.z=angle*pulse*side;
       }
@@ -642,6 +645,34 @@ function warp(x, y, id, protocol = id || 'out') {
   standUp(); player.x = x + .5; player.y = y + .5; player.path = []; player.action = null; player.place();
   player.gesture('door'); setRoom(id); warpTo = protocol; sendT = 99; save();
 }
+let care=null;
+function updateCare(){
+  const atBed=nearBed(inRoom,player.x,player.y,ROOMS.ward);
+  if(care && (!atBed||player.path.length||!player.gear.hp||online!==care.online||
+     Math.hypot(player.x-care.x,player.y-care.y)>=.2)){
+    care=null;player.motion=null;
+    if(online)net.send({t:'care',step:'cancel'});
+  }
+  if(!atBed||!player.gear.hp||player.path.length||doorAction)return;
+  if(care){
+    const left=CARE_MS-(performance.now()-care.time);
+    doorBtn.textContent='Soins · '+Math.max(0,Math.ceil(left/1000))+' s';
+    doorBtn.hidden=false;
+    if(left<=0){
+      care=null;
+      if(online)net.send({t:'care',step:'finish'});
+      else {player.gear.hp=fitness.health;refreshGear();logLine('Bilan terminé · Santé '+fitness.health,'sys');}
+    }
+    return;
+  }
+  doorBtn.hidden=false;doorBtn.textContent='Bilan et soins · 4 s';
+  doorAction=()=>{
+    if(care)return;
+    care={x:player.x,y:player.y,time:performance.now(),online};
+    player.gesture('care');
+    if(online){sendT=99;netTick(0);net.send({t:'care',step:'begin'});}
+  };
+}
 function updateRoom() {
   doorAction = null;
   if (!player.gear.hp || driving) { doorBtn.hidden = true; return; }
@@ -780,14 +811,14 @@ function goSit(seat) {
 }
 function standUp() {
   if (!player.seated) return;
-  const { ap } = player.seated; player.seated = null; player.action = null;
+  const { ap } = player.seated; player.seated = null; player.action = null; player.gesture('rise');
   player.x = ap.x + .5; player.y = ap.y + .5; player.place();
 }
 function sitTick() {
   const ps = player.pendingSeat; if (!ps || player.path.length) return;
   player.pendingSeat = null;
   if (Math.floor(player.x) !== ps.ap.x || Math.floor(player.y) !== ps.ap.y) return;
-  player.x = ps.seat.x; player.y = ps.seat.y; player.seated = ps; player.flip = ps.seat.flip; player.back = false; player.doAction('chaise'); sendT = 99;
+  player.x = ps.seat.x; player.y = ps.seat.y; player.seated = ps; player.flip = ps.seat.flip; player.back = false; player.doAction('chaise'); player.gesture('sit'); sendT = 99;
 }
 setRoom(initialRoom);
 
@@ -850,6 +881,7 @@ function frame(now) {
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
   carBtn.hidden = true;   // voitures = décor (achat et garage plus tard)
   updateRoom();
+  updateCare();
   updateGymInteraction();
   updateShopInteraction();
   updateResidentInteraction();
@@ -1019,6 +1051,9 @@ function netTick(dt) {
 // --- chat : bulles façon Habbo (elles montent quand un nouveau message arrive) ---
 const bubbles = [], hv = new THREE.Vector3();
 function bubble(actor, name, text, me) {
+  const [label,body,gesture]=localLine(name,text);
+  name=label;text=body;
+  if(gesture&&!actor.motion)actor.gesture(gesture);
   for (const b of bubbles) b.up += 1;
   const el = document.createElement('div'); el.className = 'bub' + (me ? ' me' : '');
   const bn = document.createElement('b'); bn.textContent = name + ' :'; el.append(bn, document.createTextNode(' ' + text));
