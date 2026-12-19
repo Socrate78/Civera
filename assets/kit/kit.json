@@ -1,902 +1,962 @@
 {
-"palmier_elance": {
-"sheet": "arbres",
-"w": 138,
-"h": 212,
-"fx": 0.4312
-},
-"palmier_double": {
-"sheet": "arbres",
-"w": 178,
-"h": 206,
-"fx": 0.4635
-},
-"palmier_main_pot": {
-"sheet": "arbres",
-"w": 114,
-"h": 148,
-"fx": 0.4868
-},
-"palmier_royal": {
-"sheet": "arbres",
-"w": 139,
-"h": 227,
-"fx": 0.4892
-},
-"bananier": {
-"sheet": "arbres",
-"w": 148,
-"h": 196,
-"fx": 0.4831
-},
-"palmier_vente": {
-"sheet": "arbres",
-"w": 129,
-"h": 195,
-"fx": 0.1628
-},
-"bambou": {
-"sheet": "arbres",
-"w": 122,
-"h": 200,
-"fx": 0.3149
-},
-"arbuste_fleurs": {
-"sheet": "arbres",
-"w": 120,
-"h": 111,
-"fx": 0.4958
-},
-"haie": {
-"sheet": "arbres",
-"w": 138,
-"h": 110,
-"fx": 0.2536
-},
-"chene": {
-"sheet": "arbres",
-"w": 214,
-"h": 244,
-"fx": 0.479
-},
-"marronnier": {
-"sheet": "arbres",
-"w": 142,
-"h": 207,
-"fx": 0.4916
-},
-"bouleau": {
-"sheet": "arbres",
-"w": 117,
-"h": 229,
-"fx": 0.482
-},
-"arbre_grille": {
-"sheet": "arbres",
-"w": 121,
-"h": 221,
-"fx": 0.5083
-},
-"sapin": {
-"sheet": "arbres",
-"w": 108,
-"h": 172,
-"fx": 0.4769
-},
-"arbre_mort": {
-"sheet": "arbres",
-"w": 147,
-"h": 197,
-"fx": 0.5442
-},
-"lierre_mur": {
-"sheet": "arbres",
-"w": 137,
-"h": 220,
-"fx": 0.1569
-},
-"buissons": {
-"sheet": "arbres",
-"w": 135,
-"h": 99,
-"fx": 0.5074
-},
-"arme_00": {
-"sheet": "armes",
-"w": 145,
-"h": 86,
-"fx": 0.0552
-},
-"arme_01": {
-"sheet": "armes",
-"w": 137,
-"h": 87,
-"fx": 0.1569
-},
-"arme_02": {
-"sheet": "armes",
-"w": 120,
-"h": 85,
-"fx": 0.2583
-},
-"arme_03": {
-"sheet": "armes",
-"w": 87,
-"h": 57,
-"fx": 0.4253
-},
-"arme_04": {
-"sheet": "armes",
-"w": 103,
-"h": 85,
-"fx": 0.0825
-},
-"arme_05": {
-"sheet": "armes",
-"w": 114,
-"h": 86,
-"fx": 0.0614
-},
-"arme_06": {
-"sheet": "armes",
-"w": 149,
-"h": 85,
-"fx": 0.0403
-},
-"arme_07": {
-"sheet": "armes",
-"w": 124,
-"h": 88,
-"fx": 0.0766
-},
-"arme_08": {
-"sheet": "armes",
-"w": 141,
-"h": 67,
-"fx": 0.1348
-},
-"arme_09": {
-"sheet": "armes",
-"w": 125,
-"h": 70,
-"fx": 0.108
-},
-"arme_10": {
-"sheet": "armes",
-"w": 130,
-"h": 65,
-"fx": 0.1192
-},
-"arme_11": {
-"sheet": "armes",
-"w": 111,
-"h": 71,
-"fx": 0.491
-},
-"arme_12": {
-"sheet": "armes",
-"w": 121,
-"h": 74,
-"fx": 0.4256
-},
-"arme_13": {
-"sheet": "armes",
-"w": 155,
-"h": 83,
-"fx": 0.6774
-},
-"arme_14": {
-"sheet": "armes",
-"w": 127,
-"h": 77,
-"fx": 0.2756
-},
-"arme_15": {
-"sheet": "armes",
-"w": 83,
-"h": 75,
-"fx": 0.3735
-},
-"arme_16": {
-"sheet": "armes",
-"w": 199,
-"h": 55,
-"fx": 0.0402
-},
-"arme_17": {
-"sheet": "armes",
-"w": 235,
-"h": 56,
-"fx": 0.2187
-},
-"arme_18": {
-"sheet": "armes",
-"w": 220,
-"h": 71,
-"fx": 0.4477
-},
-"arme_19": {
-"sheet": "armes",
-"w": 210,
-"h": 66,
-"fx": 0.5429
-},
-"arme_20": {
-"sheet": "armes",
-"w": 240,
-"h": 71,
-"fx": 0.6937
-},
-"arme_21": {
-"sheet": "armes",
-"w": 227,
-"h": 71,
-"fx": 0.4515
-},
-"arme_22": {
-"sheet": "armes",
-"w": 177,
-"h": 73,
-"fx": 0.5936
-},
-"arme_23": {
-"sheet": "armes",
-"w": 45,
-"h": 65,
-"fx": 0.4111
-},
-"arme_24": {
-"sheet": "armes",
-"w": 84,
-"h": 68,
-"fx": 0.2024
-},
-"arme_25": {
-"sheet": "armes",
-"w": 90,
-"h": 70,
-"fx": 0.3556
-},
-"cabriolet_rouge": {
-"sheet": "vehicules",
-"w": 253,
-"h": 153,
-"fx": 0.2925
-},
-"sport_blanche": {
-"sheet": "vehicules",
-"w": 260,
-"h": 154,
-"fx": 0.2865
-},
-"pickup": {
-"sheet": "vehicules",
-"w": 247,
-"h": 175,
-"fx": 0.3138
-},
-"van_surf": {
-"sheet": "vehicules",
-"w": 224,
-"h": 188,
-"fx": 0.2991
-},
-"limousine": {
-"sheet": "vehicules",
-"w": 285,
-"h": 152,
-"fx": 0.2702
-},
-"jetski": {
-"sheet": "vehicules",
-"w": 207,
-"h": 109,
-"fx": 0.2126
-},
-"berline_noire": {
-"sheet": "vehicules",
-"w": 275,
-"h": 163,
-"fx": 0.3036
-},
-"break": {
-"sheet": "vehicules",
-"w": 264,
-"h": 167,
-"fx": 0.2992
-},
-"fourgon_blinde": {
-"sheet": "vehicules",
-"w": 230,
-"h": 189,
-"fx": 0.3261
-},
-"police": {
-"sheet": "vehicules",
-"w": 266,
-"h": 147,
-"fx": 0.2914
-},
-"chopper": {
-"sheet": "vehicules",
-"w": 152,
-"h": 137,
-"fx": 0.0987
-},
-"scooter_livraison": {
-"sheet": "vehicules",
-"w": 117,
-"h": 127,
-"fx": 0.1239
-},
-"van_noir": {
-"sheet": "vehicules",
-"w": 224,
-"h": 178,
-"fx": 0.3125
-},
-"villa_deco": {
-"sheet": "batiments",
-"w": 375,
-"h": 226,
-"fx": 0.4813
-},
-"bungalow": {
-"sheet": "batiments",
-"w": 249,
-"h": 202,
-"fx": 0.4639
-},
-"villa_moderne": {
-"sheet": "batiments",
-"w": 346,
-"h": 234,
-"fx": 0.5087
-},
-"maison_pastel": {
-"sheet": "batiments",
-"w": 218,
-"h": 234,
-"fx": 0.4977
-},
-"tenement": {
-"sheet": "batiments",
-"w": 225,
-"h": 267,
-"fx": 0.4889
-},
-"commerce": {
-"sheet": "batiments",
-"w": 233,
-"h": 261,
-"fx": 0.5129
-},
-"entrepot": {
-"sheet": "batiments",
-"w": 273,
-"h": 236,
-"fx": 0.4747
-},
-"maison_quartier": {
-"sheet": "batiments",
-"w": 205,
-"h": 229,
-"fx": 0.4293
-},
-"motel": {
-"sheet": "batiments",
-"w": 285,
-"h": 220,
-"fx": 0.493
-},
-"bateau": {
-"sheet": "decor2",
-"w": 178,
-"h": 108,
-"fx": 0.2051
-},
-"hamac": {
-"sheet": "decor2",
-"w": 181,
-"h": 121,
-"fx": 0.4915
-},
-"table_terrasse": {
-"sheet": "decor2",
-"w": 111,
-"h": 125,
-"fx": 0.4823
-},
-"douche": {
-"sheet": "decor2",
-"w": 101,
-"h": 137,
-"fx": 0.5
-},
-"cabane_sauveteur": {
-"sheet": "decor2",
-"w": 168,
-"h": 206,
-"fx": 0.4821
-},
-"stand_surf": {
-"sheet": "decor2",
-"w": 212,
-"h": 198,
-"fx": 0.4811
-},
-"dj_booth": {
-"sheet": "decor2",
-"w": 185,
-"h": 206,
-"fx": 0.227
-},
-"kayak": {
-"sheet": "decor2",
-"w": 139,
-"h": 76,
-"fx": 0.464
-},
-"rack_planches": {
-"sheet": "decor2",
-"w": 87,
-"h": 102,
-"fx": 0.3218
-},
-"glaciere": {
-"sheet": "decor2",
-"w": 95,
-"h": 101,
-"fx": 0.7421
-},
-"panneau": {
-"sheet": "decor2",
-"w": 57,
-"h": 97,
-"fx": 0.4737
-},
-"police_epave": {
-"sheet": "decor2",
-"w": 186,
-"h": 107,
-"fx": 0.293
-},
-"poste_garde": {
-"sheet": "decor2",
-"w": 145,
-"h": 125,
-"fx": 0.3862
-},
-"tonneaux": {
-"sheet": "decor2",
-"w": 131,
-"h": 100,
-"fx": 0.3435
-},
-"rack_armes": {
-"sheet": "decor2",
-"w": 147,
-"h": 123,
-"fx": 0.7687
-},
-"cabine_tel": {
-"sheet": "decor2",
-"w": 104,
-"h": 181,
-"fx": 0.4808
-},
-"porte_garage": {
-"sheet": "decor2",
-"w": 175,
-"h": 234,
-"fx": 0.1086
-},
-"echafaudage": {
-"sheet": "decor2",
-"w": 139,
-"h": 247,
-"fx": 0.3165
-},
-"coffre": {
-"sheet": "decor2",
-"w": 138,
-"h": 104,
-"fx": 0.7138
-},
-"distributeur": {
-"sheet": "decor2",
-"w": 68,
-"h": 111,
-"fx": 0.3824
-},
-"barriere_beton": {
-"sheet": "decor2",
-"w": 110,
-"h": 104,
-"fx": 0.2227
-},
-"arcade": {
-"sheet": "decor2",
-"w": 79,
-"h": 113,
-"fx": 0.8228
-},
-"reverbere_double": {
-"sheet": "decor2",
-"w": 127,
-"h": 260,
-"fx": 0.5157
-},
-"pneus": {
-"sheet": "decor2",
-"w": 139,
-"h": 92,
-"fx": 0.615
-},
-"divan": {
-"sheet": "decor1",
-"w": 151,
-"h": 89,
-"fx": 0.5084
-},
-"piscine": {
-"sheet": "decor1",
-"w": 175,
-"h": 95,
-"fx": 0.4914
-},
-"neon_miami": {
-"sheet": "decor1",
-"w": 136,
-"h": 93,
-"fx": 0.9154
-},
-"palmier_plage": {
-"sheet": "decor1",
-"w": 138,
-"h": 212,
-"fx": 0.4312
-},
-"bar_tiki": {
-"sheet": "decor1",
-"w": 202,
-"h": 223,
-"fx": 0.4633
-},
-"cabana": {
-"sheet": "decor1",
-"w": 157,
-"h": 195,
-"fx": 0.5032
-},
-"palmier_pot": {
-"sheet": "decor1",
-"w": 101,
-"h": 150,
-"fx": 0.495
-},
-"transat": {
-"sheet": "decor1",
-"w": 120,
-"h": 159,
-"fx": 0.6125
-},
-"plantes_tropicales": {
-"sheet": "decor1",
-"w": 142,
-"h": 105,
-"fx": 0.489
-},
-"ponton": {
-"sheet": "decor1",
-"w": 154,
-"h": 117,
-"fx": 0.3961
-},
-"fontaine": {
-"sheet": "decor1",
-"w": 132,
-"h": 126,
-"fx": 0.5016
-},
-"benne": {
-"sheet": "decor1",
-"w": 126,
-"h": 112,
-"fx": 0.3095
-},
-"baril_feu": {
-"sheet": "decor1",
-"w": 159,
-"h": 132,
-"fx": 0.6981
-},
-"table_jeu": {
-"sheet": "decor1",
-"w": 132,
-"h": 121,
-"fx": 0.455
-},
-"lampadaire_borne": {
-"sheet": "decor1",
-"w": 79,
-"h": 139,
-"fx": 0.5473
-},
-"facade_escalier": {
-"sheet": "decor1",
-"w": 208,
-"h": 263,
-"fx": 0.4062
-},
-"cloture": {
-"sheet": "decor1",
-"w": 103,
-"h": 134,
-"fx": 0.0485
-},
-"clim": {
-"sheet": "decor1",
-"w": 85,
-"h": 90,
-"fx": 0.4176
-},
-"ventilation": {
-"sheet": "decor1",
-"w": 76,
-"h": 96,
-"fx": 0.3026
-},
-"plaque_egout": {
-"sheet": "decor1",
-"w": 199,
-"h": 109,
-"fx": 0.495
-},
-"porte_club": {
-"sheet": "decor1",
-"w": 235,
-"h": 262,
-"fx": 0.383
-},
-"caisses": {
-"sheet": "decor1",
-"w": 144,
-"h": 115,
-"fx": 0.5069
-},
-"chaises_bar": {
-"sheet": "decor2",
-"w": 84,
-"h": 76,
-"fx": 0.5014
-},
-"berline4_ad": {
-"sheet": "vehang",
-"w": 534,
-"h": 316,
-"fx": 0.6948
-},
-"berline4_ag": {
-"sheet": "vehang",
-"w": 537,
-"h": 316,
-"fx": 0.3026
-},
-"berline4_ard": {
-"sheet": "vehang",
-"w": 523,
-"h": 314,
-"fx": 0.2954
-},
-"berline4_arg": {
-"sheet": "vehang",
-"w": 523,
-"h": 315,
-"fx": 0.6969
-},
-"cabrio4_ad": {
-"sheet": "vehang",
-"w": 522,
-"h": 327,
-"fx": 0.7098
-},
-"cabrio4_ag": {
-"sheet": "vehang",
-"w": 523,
-"h": 328,
-"fx": 0.2868
-},
-"cabrio4_ard": {
-"sheet": "vehang",
-"w": 518,
-"h": 306,
-"fx": 0.3311
-},
-"cabrio4_arg": {
-"sheet": "vehang",
-"w": 516,
-"h": 307,
-"fx": 0.3372
-},
-"yacht4_ad": {
-"sheet": "vehang",
-"w": 565,
-"h": 439,
-"fx": 0.6142
-},
-"yacht4_ag": {
-"sheet": "vehang",
-"w": 564,
-"h": 439,
-"fx": 0.3848
-},
-"yacht4_ard": {
-"sheet": "vehang",
-"w": 563,
-"h": 377,
-"fx": 0.3837
-},
-"yacht4_arg": {
-"sheet": "vehang",
-"w": 563,
-"h": 376,
-"fx": 0.6146
-},
-"dons_bar": {
-"sheet": "bmafia",
-"w": 575,
-"h": 584,
-"fx": 0.353
-},
-"billards": {
-"sheet": "bmafia",
-"w": 593,
-"h": 567,
-"fx": 0.6231
-},
-"tenement2": {
-"sheet": "bmafia",
-"w": 724,
-"h": 1024,
-"fx": 0.5822
-},
-"pawn_shop": {
-"sheet": "bmafia",
-"w": 587,
-"h": 559,
-"fx": 0.6133
-},
-"club_notte": {
-"sheet": "bmafia",
-"w": 587,
-"h": 556,
-"fx": 0.638
-},
-"vice_hotel": {
-"sheet": "bmiami",
-"w": 966,
-"h": 608,
-"fx": 0.367
-},
-"miami_club": {
-"sheet": "bmiami",
-"w": 758,
-"h": 618,
-"fx": 0.4466
-},
-"boutique": {
-"sheet": "bmiami",
-"w": 663,
-"h": 506,
-"fx": 0.4977
-},
-"villa_luxe": {
-"sheet": "bmiami",
-"w": 1017,
-"h": 570,
-"fx": 0.471
-},
-"marina": {
-"sheet": "bmiami",
-"w": 779,
-"h": 526,
-"fx": 0.5058
-},
-"bar_plage": {
-"sheet": "bmiami",
-"w": 626,
-"h": 419,
-"fx": 0.5024
-},
-"palmier2": {
-"sheet": "mobilier",
-"w": 331,
-"h": 492,
-"fx": 0.4366
-},
-"transat2": {
-"sheet": "mobilier",
-"w": 286,
-"h": 241,
-"fx": 0.6818
-},
-"parasol": {
-"sheet": "mobilier",
-"w": 282,
-"h": 348,
-"fx": 0.5124
-},
-"bassin": {
-"sheet": "mobilier",
-"w": 668,
-"h": 347,
-"fx": 0.4858
-},
-"bar_tiki2": {
-"sheet": "mobilier",
-"w": 459,
-"h": 504,
-"fx": 0.5404
-},
-"lampadaire_rue": {
-"sheet": "mobilier",
-"w": 140,
-"h": 315,
-"fx": 0.2163
-},
-"poubelle": {
-"sheet": "mobilier",
-"w": 235,
-"h": 216,
-"fx": 0.6064
-},
-"baril2": {
-"sheet": "mobilier",
-"w": 149,
-"h": 273,
-"fx": 0.47
-},
-"conteneur": {
-"sheet": "mobilier",
-"w": 323,
-"h": 282,
-"fx": 0.3066
-},
-"caisses2": {
-"sheet": "mobilier",
-"w": 324,
-"h": 282,
-"fx": 0.659
-},
-"grillage": {
-"sheet": "mobilier",
-"w": 236,
-"h": 301,
-"fx": 0.0381
-},
-"bouche": {
-"sheet": "mobilier",
-"w": 101,
-"h": 201,
-"fx": 0.495
-},
-"poker": {
-"sheet": "mobilier",
-"w": 320,
-"h": 236,
-"fx": 0.5284
-},
-"banc": {
-"sheet": "mobilier",
-"w": 270,
-"h": 252,
-"fx": 0.3037
-},
-"distrib": {
-"sheet": "mobilier",
-"w": 181,
-"h": 286,
-"fx": 0.393
-}
+  "palmier_elance": {
+    "sheet": "arbres",
+    "w": 138,
+    "h": 212,
+    "fx": 0.4312
+  },
+  "palmier_double": {
+    "sheet": "arbres",
+    "w": 178,
+    "h": 206,
+    "fx": 0.4635
+  },
+  "palmier_main_pot": {
+    "sheet": "arbres",
+    "w": 114,
+    "h": 148,
+    "fx": 0.4868
+  },
+  "palmier_royal": {
+    "sheet": "arbres",
+    "w": 139,
+    "h": 227,
+    "fx": 0.4892
+  },
+  "bananier": {
+    "sheet": "arbres",
+    "w": 148,
+    "h": 196,
+    "fx": 0.4831
+  },
+  "palmier_vente": {
+    "sheet": "arbres",
+    "w": 129,
+    "h": 195,
+    "fx": 0.1628
+  },
+  "bambou": {
+    "sheet": "arbres",
+    "w": 122,
+    "h": 200,
+    "fx": 0.3149
+  },
+  "arbuste_fleurs": {
+    "sheet": "arbres",
+    "w": 120,
+    "h": 111,
+    "fx": 0.4958
+  },
+  "haie": {
+    "sheet": "arbres",
+    "w": 138,
+    "h": 110,
+    "fx": 0.2536
+  },
+  "chene": {
+    "sheet": "arbres",
+    "w": 214,
+    "h": 244,
+    "fx": 0.479
+  },
+  "marronnier": {
+    "sheet": "arbres",
+    "w": 142,
+    "h": 207,
+    "fx": 0.4916
+  },
+  "bouleau": {
+    "sheet": "arbres",
+    "w": 117,
+    "h": 229,
+    "fx": 0.482
+  },
+  "arbre_grille": {
+    "sheet": "arbres",
+    "w": 121,
+    "h": 221,
+    "fx": 0.5083
+  },
+  "sapin": {
+    "sheet": "arbres",
+    "w": 108,
+    "h": 172,
+    "fx": 0.4769
+  },
+  "arbre_mort": {
+    "sheet": "arbres",
+    "w": 147,
+    "h": 197,
+    "fx": 0.5442
+  },
+  "lierre_mur": {
+    "sheet": "arbres",
+    "w": 137,
+    "h": 220,
+    "fx": 0.1569
+  },
+  "buissons": {
+    "sheet": "arbres",
+    "w": 135,
+    "h": 99,
+    "fx": 0.5074
+  },
+  "arme_00": {
+    "sheet": "armes",
+    "w": 145,
+    "h": 86,
+    "fx": 0.0552
+  },
+  "arme_01": {
+    "sheet": "armes",
+    "w": 137,
+    "h": 87,
+    "fx": 0.1569
+  },
+  "arme_02": {
+    "sheet": "armes",
+    "w": 120,
+    "h": 85,
+    "fx": 0.2583
+  },
+  "arme_03": {
+    "sheet": "armes",
+    "w": 87,
+    "h": 57,
+    "fx": 0.4253
+  },
+  "arme_04": {
+    "sheet": "armes",
+    "w": 103,
+    "h": 85,
+    "fx": 0.0825
+  },
+  "arme_05": {
+    "sheet": "armes",
+    "w": 114,
+    "h": 86,
+    "fx": 0.0614
+  },
+  "arme_06": {
+    "sheet": "armes",
+    "w": 149,
+    "h": 85,
+    "fx": 0.0403
+  },
+  "arme_07": {
+    "sheet": "armes",
+    "w": 124,
+    "h": 88,
+    "fx": 0.0766
+  },
+  "arme_08": {
+    "sheet": "armes",
+    "w": 141,
+    "h": 67,
+    "fx": 0.1348
+  },
+  "arme_09": {
+    "sheet": "armes",
+    "w": 125,
+    "h": 70,
+    "fx": 0.108
+  },
+  "arme_10": {
+    "sheet": "armes",
+    "w": 130,
+    "h": 65,
+    "fx": 0.1192
+  },
+  "arme_11": {
+    "sheet": "armes",
+    "w": 111,
+    "h": 71,
+    "fx": 0.491
+  },
+  "arme_12": {
+    "sheet": "armes",
+    "w": 121,
+    "h": 74,
+    "fx": 0.4256
+  },
+  "arme_13": {
+    "sheet": "armes",
+    "w": 155,
+    "h": 83,
+    "fx": 0.6774
+  },
+  "arme_14": {
+    "sheet": "armes",
+    "w": 127,
+    "h": 77,
+    "fx": 0.2756
+  },
+  "arme_15": {
+    "sheet": "armes",
+    "w": 83,
+    "h": 75,
+    "fx": 0.3735
+  },
+  "arme_16": {
+    "sheet": "armes",
+    "w": 199,
+    "h": 55,
+    "fx": 0.0402
+  },
+  "arme_17": {
+    "sheet": "armes",
+    "w": 235,
+    "h": 56,
+    "fx": 0.2187
+  },
+  "arme_18": {
+    "sheet": "armes",
+    "w": 220,
+    "h": 71,
+    "fx": 0.4477
+  },
+  "arme_19": {
+    "sheet": "armes",
+    "w": 210,
+    "h": 66,
+    "fx": 0.5429
+  },
+  "arme_20": {
+    "sheet": "armes",
+    "w": 240,
+    "h": 71,
+    "fx": 0.6937
+  },
+  "arme_21": {
+    "sheet": "armes",
+    "w": 227,
+    "h": 71,
+    "fx": 0.4515
+  },
+  "arme_22": {
+    "sheet": "armes",
+    "w": 177,
+    "h": 73,
+    "fx": 0.5936
+  },
+  "arme_23": {
+    "sheet": "armes",
+    "w": 45,
+    "h": 65,
+    "fx": 0.4111
+  },
+  "arme_24": {
+    "sheet": "armes",
+    "w": 84,
+    "h": 68,
+    "fx": 0.2024
+  },
+  "arme_25": {
+    "sheet": "armes",
+    "w": 90,
+    "h": 70,
+    "fx": 0.3556
+  },
+  "cabriolet_rouge": {
+    "sheet": "vehicules",
+    "w": 253,
+    "h": 153,
+    "fx": 0.2925
+  },
+  "sport_blanche": {
+    "sheet": "vehicules",
+    "w": 260,
+    "h": 154,
+    "fx": 0.2865
+  },
+  "pickup": {
+    "sheet": "vehicules",
+    "w": 247,
+    "h": 175,
+    "fx": 0.3138
+  },
+  "van_surf": {
+    "sheet": "vehicules",
+    "w": 224,
+    "h": 188,
+    "fx": 0.2991
+  },
+  "limousine": {
+    "sheet": "vehicules",
+    "w": 285,
+    "h": 152,
+    "fx": 0.2702
+  },
+  "jetski": {
+    "sheet": "vehicules",
+    "w": 207,
+    "h": 109,
+    "fx": 0.2126
+  },
+  "berline_noire": {
+    "sheet": "vehicules",
+    "w": 275,
+    "h": 163,
+    "fx": 0.3036
+  },
+  "break": {
+    "sheet": "vehicules",
+    "w": 264,
+    "h": 167,
+    "fx": 0.2992
+  },
+  "fourgon_blinde": {
+    "sheet": "vehicules",
+    "w": 230,
+    "h": 189,
+    "fx": 0.3261
+  },
+  "police": {
+    "sheet": "vehicules",
+    "w": 266,
+    "h": 147,
+    "fx": 0.2914
+  },
+  "chopper": {
+    "sheet": "vehicules",
+    "w": 152,
+    "h": 137,
+    "fx": 0.0987
+  },
+  "scooter_livraison": {
+    "sheet": "vehicules",
+    "w": 117,
+    "h": 127,
+    "fx": 0.1239
+  },
+  "van_noir": {
+    "sheet": "vehicules",
+    "w": 224,
+    "h": 178,
+    "fx": 0.3125
+  },
+  "villa_deco": {
+    "sheet": "batiments",
+    "w": 375,
+    "h": 226,
+    "fx": 0.4813
+  },
+  "bungalow": {
+    "sheet": "batiments",
+    "w": 249,
+    "h": 202,
+    "fx": 0.4639
+  },
+  "villa_moderne": {
+    "sheet": "batiments",
+    "w": 346,
+    "h": 234,
+    "fx": 0.5087
+  },
+  "maison_pastel": {
+    "sheet": "batiments",
+    "w": 218,
+    "h": 234,
+    "fx": 0.4977
+  },
+  "tenement": {
+    "sheet": "batiments",
+    "w": 225,
+    "h": 267,
+    "fx": 0.4889
+  },
+  "commerce": {
+    "sheet": "batiments",
+    "w": 233,
+    "h": 261,
+    "fx": 0.5129
+  },
+  "entrepot": {
+    "sheet": "batiments",
+    "w": 273,
+    "h": 236,
+    "fx": 0.4747
+  },
+  "maison_quartier": {
+    "sheet": "batiments",
+    "w": 205,
+    "h": 229,
+    "fx": 0.4293
+  },
+  "motel": {
+    "sheet": "batiments",
+    "w": 285,
+    "h": 220,
+    "fx": 0.493
+  },
+  "bateau": {
+    "sheet": "decor2",
+    "w": 178,
+    "h": 108,
+    "fx": 0.2051
+  },
+  "hamac": {
+    "sheet": "decor2",
+    "w": 181,
+    "h": 121,
+    "fx": 0.4915
+  },
+  "table_terrasse": {
+    "sheet": "decor2",
+    "w": 111,
+    "h": 125,
+    "fx": 0.4823
+  },
+  "douche": {
+    "sheet": "decor2",
+    "w": 101,
+    "h": 137,
+    "fx": 0.5
+  },
+  "cabane_sauveteur": {
+    "sheet": "decor2",
+    "w": 168,
+    "h": 206,
+    "fx": 0.4821
+  },
+  "stand_surf": {
+    "sheet": "decor2",
+    "w": 212,
+    "h": 198,
+    "fx": 0.4811
+  },
+  "dj_booth": {
+    "sheet": "decor2",
+    "w": 185,
+    "h": 206,
+    "fx": 0.227
+  },
+  "kayak": {
+    "sheet": "decor2",
+    "w": 139,
+    "h": 76,
+    "fx": 0.464
+  },
+  "rack_planches": {
+    "sheet": "decor2",
+    "w": 87,
+    "h": 102,
+    "fx": 0.3218
+  },
+  "glaciere": {
+    "sheet": "decor2",
+    "w": 95,
+    "h": 101,
+    "fx": 0.7421
+  },
+  "panneau": {
+    "sheet": "decor2",
+    "w": 57,
+    "h": 97,
+    "fx": 0.4737
+  },
+  "police_epave": {
+    "sheet": "decor2",
+    "w": 186,
+    "h": 107,
+    "fx": 0.293
+  },
+  "poste_garde": {
+    "sheet": "decor2",
+    "w": 145,
+    "h": 125,
+    "fx": 0.3862
+  },
+  "tonneaux": {
+    "sheet": "decor2",
+    "w": 131,
+    "h": 100,
+    "fx": 0.3435
+  },
+  "rack_armes": {
+    "sheet": "decor2",
+    "w": 147,
+    "h": 123,
+    "fx": 0.7687
+  },
+  "cabine_tel": {
+    "sheet": "decor2",
+    "w": 104,
+    "h": 181,
+    "fx": 0.4808
+  },
+  "porte_garage": {
+    "sheet": "decor2",
+    "w": 175,
+    "h": 234,
+    "fx": 0.1086
+  },
+  "echafaudage": {
+    "sheet": "decor2",
+    "w": 139,
+    "h": 247,
+    "fx": 0.3165
+  },
+  "coffre": {
+    "sheet": "decor2",
+    "w": 138,
+    "h": 104,
+    "fx": 0.7138
+  },
+  "distributeur": {
+    "sheet": "decor2",
+    "w": 68,
+    "h": 111,
+    "fx": 0.3824
+  },
+  "barriere_beton": {
+    "sheet": "decor2",
+    "w": 110,
+    "h": 104,
+    "fx": 0.2227
+  },
+  "arcade": {
+    "sheet": "decor2",
+    "w": 79,
+    "h": 113,
+    "fx": 0.8228
+  },
+  "reverbere_double": {
+    "sheet": "decor2",
+    "w": 127,
+    "h": 260,
+    "fx": 0.5157
+  },
+  "pneus": {
+    "sheet": "decor2",
+    "w": 139,
+    "h": 92,
+    "fx": 0.615
+  },
+  "divan": {
+    "sheet": "decor1",
+    "w": 151,
+    "h": 89,
+    "fx": 0.5084
+  },
+  "piscine": {
+    "sheet": "decor1",
+    "w": 175,
+    "h": 95,
+    "fx": 0.4914
+  },
+  "neon_miami": {
+    "sheet": "decor1",
+    "w": 136,
+    "h": 93,
+    "fx": 0.9154
+  },
+  "palmier_plage": {
+    "sheet": "decor1",
+    "w": 138,
+    "h": 212,
+    "fx": 0.4312
+  },
+  "bar_tiki": {
+    "sheet": "decor1",
+    "w": 202,
+    "h": 223,
+    "fx": 0.4633
+  },
+  "cabana": {
+    "sheet": "decor1",
+    "w": 157,
+    "h": 195,
+    "fx": 0.5032
+  },
+  "palmier_pot": {
+    "sheet": "decor1",
+    "w": 101,
+    "h": 150,
+    "fx": 0.495
+  },
+  "transat": {
+    "sheet": "decor1",
+    "w": 120,
+    "h": 159,
+    "fx": 0.6125
+  },
+  "plantes_tropicales": {
+    "sheet": "decor1",
+    "w": 142,
+    "h": 105,
+    "fx": 0.489
+  },
+  "ponton": {
+    "sheet": "decor1",
+    "w": 154,
+    "h": 117,
+    "fx": 0.3961
+  },
+  "fontaine": {
+    "sheet": "decor1",
+    "w": 132,
+    "h": 126,
+    "fx": 0.5016
+  },
+  "benne": {
+    "sheet": "decor1",
+    "w": 126,
+    "h": 112,
+    "fx": 0.3095
+  },
+  "baril_feu": {
+    "sheet": "decor1",
+    "w": 159,
+    "h": 132,
+    "fx": 0.6981
+  },
+  "table_jeu": {
+    "sheet": "decor1",
+    "w": 132,
+    "h": 121,
+    "fx": 0.455
+  },
+  "lampadaire_borne": {
+    "sheet": "decor1",
+    "w": 79,
+    "h": 139,
+    "fx": 0.5473
+  },
+  "facade_escalier": {
+    "sheet": "decor1",
+    "w": 208,
+    "h": 263,
+    "fx": 0.4062
+  },
+  "cloture": {
+    "sheet": "decor1",
+    "w": 103,
+    "h": 134,
+    "fx": 0.0485
+  },
+  "clim": {
+    "sheet": "decor1",
+    "w": 85,
+    "h": 90,
+    "fx": 0.4176
+  },
+  "ventilation": {
+    "sheet": "decor1",
+    "w": 76,
+    "h": 96,
+    "fx": 0.3026
+  },
+  "plaque_egout": {
+    "sheet": "decor1",
+    "w": 199,
+    "h": 109,
+    "fx": 0.495
+  },
+  "porte_club": {
+    "sheet": "decor1",
+    "w": 235,
+    "h": 262,
+    "fx": 0.383
+  },
+  "caisses": {
+    "sheet": "decor1",
+    "w": 144,
+    "h": 115,
+    "fx": 0.5069
+  },
+  "chaises_bar": {
+    "sheet": "decor2",
+    "w": 84,
+    "h": 76,
+    "fx": 0.5014
+  },
+  "berline4_ad": {
+    "sheet": "vehang",
+    "w": 534,
+    "h": 316,
+    "fx": 0.6948
+  },
+  "berline4_ag": {
+    "sheet": "vehang",
+    "w": 537,
+    "h": 316,
+    "fx": 0.3026
+  },
+  "berline4_ard": {
+    "sheet": "vehang",
+    "w": 523,
+    "h": 314,
+    "fx": 0.2954
+  },
+  "berline4_arg": {
+    "sheet": "vehang",
+    "w": 523,
+    "h": 315,
+    "fx": 0.6969
+  },
+  "cabrio4_ad": {
+    "sheet": "vehang",
+    "w": 522,
+    "h": 327,
+    "fx": 0.7098
+  },
+  "cabrio4_ag": {
+    "sheet": "vehang",
+    "w": 523,
+    "h": 328,
+    "fx": 0.2868
+  },
+  "cabrio4_ard": {
+    "sheet": "vehang",
+    "w": 518,
+    "h": 306,
+    "fx": 0.3311
+  },
+  "cabrio4_arg": {
+    "sheet": "vehang",
+    "w": 516,
+    "h": 307,
+    "fx": 0.3372
+  },
+  "yacht4_ad": {
+    "sheet": "vehang",
+    "w": 565,
+    "h": 439,
+    "fx": 0.6142
+  },
+  "yacht4_ag": {
+    "sheet": "vehang",
+    "w": 564,
+    "h": 439,
+    "fx": 0.3848
+  },
+  "yacht4_ard": {
+    "sheet": "vehang",
+    "w": 563,
+    "h": 377,
+    "fx": 0.3837
+  },
+  "yacht4_arg": {
+    "sheet": "vehang",
+    "w": 563,
+    "h": 376,
+    "fx": 0.6146
+  },
+  "dons_bar": {
+    "sheet": "bmafia",
+    "w": 575,
+    "h": 584,
+    "fx": 0.353
+  },
+  "billards": {
+    "sheet": "bmafia",
+    "w": 593,
+    "h": 567,
+    "fx": 0.6231
+  },
+  "tenement2": {
+    "sheet": "bmafia",
+    "w": 724,
+    "h": 1024,
+    "fx": 0.5822
+  },
+  "pawn_shop": {
+    "sheet": "bmafia",
+    "w": 587,
+    "h": 559,
+    "fx": 0.6133
+  },
+  "club_notte": {
+    "sheet": "bmafia",
+    "w": 587,
+    "h": 556,
+    "fx": 0.638
+  },
+  "vice_hotel": {
+    "sheet": "bmiami",
+    "w": 966,
+    "h": 608,
+    "fx": 0.367
+  },
+  "miami_club": {
+    "sheet": "bmiami",
+    "w": 758,
+    "h": 618,
+    "fx": 0.4466
+  },
+  "boutique": {
+    "sheet": "bmiami",
+    "w": 663,
+    "h": 506,
+    "fx": 0.4977
+  },
+  "villa_luxe": {
+    "sheet": "bmiami",
+    "w": 1017,
+    "h": 570,
+    "fx": 0.471
+  },
+  "marina": {
+    "sheet": "bmiami",
+    "w": 779,
+    "h": 526,
+    "fx": 0.5058
+  },
+  "bar_plage": {
+    "sheet": "bmiami",
+    "w": 626,
+    "h": 419,
+    "fx": 0.5024
+  },
+  "palmier2": {
+    "sheet": "mobilier",
+    "w": 331,
+    "h": 492,
+    "fx": 0.4366
+  },
+  "transat2": {
+    "sheet": "mobilier",
+    "w": 286,
+    "h": 241,
+    "fx": 0.6818
+  },
+  "parasol": {
+    "sheet": "mobilier",
+    "w": 282,
+    "h": 348,
+    "fx": 0.5124
+  },
+  "bassin": {
+    "sheet": "mobilier",
+    "w": 668,
+    "h": 347,
+    "fx": 0.4858
+  },
+  "bar_tiki2": {
+    "sheet": "mobilier",
+    "w": 459,
+    "h": 504,
+    "fx": 0.5404
+  },
+  "lampadaire_rue": {
+    "sheet": "mobilier",
+    "w": 140,
+    "h": 315,
+    "fx": 0.2163
+  },
+  "poubelle": {
+    "sheet": "mobilier",
+    "w": 235,
+    "h": 216,
+    "fx": 0.6064
+  },
+  "baril2": {
+    "sheet": "mobilier",
+    "w": 149,
+    "h": 273,
+    "fx": 0.47
+  },
+  "conteneur": {
+    "sheet": "mobilier",
+    "w": 323,
+    "h": 282,
+    "fx": 0.3066
+  },
+  "caisses2": {
+    "sheet": "mobilier",
+    "w": 324,
+    "h": 282,
+    "fx": 0.659
+  },
+  "grillage": {
+    "sheet": "mobilier",
+    "w": 236,
+    "h": 301,
+    "fx": 0.0381
+  },
+  "bouche": {
+    "sheet": "mobilier",
+    "w": 101,
+    "h": 201,
+    "fx": 0.495
+  },
+  "poker": {
+    "sheet": "mobilier",
+    "w": 320,
+    "h": 236,
+    "fx": 0.5284
+  },
+  "banc": {
+    "sheet": "mobilier",
+    "w": 270,
+    "h": 252,
+    "fx": 0.3037
+  },
+  "distrib": {
+    "sheet": "mobilier",
+    "w": 181,
+    "h": 286,
+    "fx": 0.393
+  },
+  "catalog_bar": {
+    "sheet": "catalog",
+    "w": 246,
+    "h": 265,
+    "fx": 0.56
+  },
+  "catalog_brick": {
+    "sheet": "catalog",
+    "w": 234,
+    "h": 318,
+    "fx": 0.53
+  },
+  "catalog_club": {
+    "sheet": "catalog",
+    "w": 249,
+    "h": 255,
+    "fx": 0.5
+  },
+  "catalog_diner": {
+    "sheet": "catalog",
+    "w": 266,
+    "h": 206,
+    "fx": 0.52
+  },
+  "catalog_garage": {
+    "sheet": "catalog",
+    "w": 318,
+    "h": 238,
+    "fx": 0.53
+  },
+  "catalog_hotel": {
+    "sheet": "catalog",
+    "w": 320,
+    "h": 311,
+    "fx": 0.49
+  },
+  "catalog_motel": {
+    "sheet": "catalog",
+    "w": 283,
+    "h": 243,
+    "fx": 0.33
+  },
+  "catalog_pawn": {
+    "sheet": "catalog",
+    "w": 217,
+    "h": 221,
+    "fx": 0.56
+  },
+  "catalog_police": {
+    "sheet": "catalog",
+    "w": 273,
+    "h": 270,
+    "fx": 0.57
+  },
+  "catalog_villa": {
+    "sheet": "catalog",
+    "w": 293,
+    "h": 224,
+    "fx": 0.53
+  }
 }

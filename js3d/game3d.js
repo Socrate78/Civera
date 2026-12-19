@@ -3,8 +3,8 @@ import {act,guns,loadout,lineClear} from './duel.js?v=41';
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
 import * as THREE from 'three';
-import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=45';
-import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=41';
+import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=46';
+import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=46';
 import { openCreator } from './creator.js?v=42';
 import { NavGrid } from '../js/core/pathfinding.js';
 import { SERVER_URL } from './config.js';
@@ -59,7 +59,7 @@ sun.shadow.bias = -0.002;
 scene.add(sun, sun.target);
 
 // ---------- Carte : première zone, faite des éléments des planches de référence ----------
-const kit = await (await fetch('assets/kit/kit.json?v=1')).json();
+const kit = await (await fetch('assets/kit/kit.json?v=46')).json();
 const map = buildZone(kit);
 
 // sol et mer faits des tuiles de référence
@@ -769,7 +769,19 @@ const mmBase = document.createElement('canvas'); mmBase.width = W; mmBase.height
   for (let i = 0; i < W * H; i++) { const c = C[map.ground[i]] || [200, 192, 180]; img.data.set([...c, 255], i * 4); }
   x.putImageData(img, 0, 0);
 }
-installGuide(mm,ROOMS,player,({x,y})=>{
+const catalogNames = {
+  catalog_brick:'Résidence en briques', catalog_bar:'The Don’s Bar (annexe)',
+  catalog_police:'Commissariat', catalog_pawn:'Prêteur sur gages (annexe)',
+  catalog_garage:'Garage & atelier', catalog_diner:'Burger Diner',
+  catalog_hotel:'Hôtel Art déco', catalog_club:'Club Notte',
+  catalog_motel:'Miami Motel', catalog_villa:'Villa côtière'
+};
+const destinations = {...ROOMS};
+for (const o of map.objects) if (catalogNames[o.key]) {
+  const door = {x:Math.floor(o.fx-o.w/2),y:Math.floor(o.fz+1)};
+  if (walkable(door.x,door.y)) destinations[o.key] = {name:catalogNames[o.key]+' · Extérieur',door};
+}
+installGuide(mm,destinations,player,({x,y})=>{
   if(inRoom || !player.gear.hp || driving) return false;
   standUp();
   if(Math.floor(player.x)===x && Math.floor(player.y)===y){player.path=[];return true;}
@@ -783,7 +795,7 @@ function drawMinimap() {
   mmx.translate(s / 2, s / 2); mmx.rotate(Math.PI / 4); mmx.scale(z, z); mmx.translate(-cx, -cy);
   mmx.imageSmoothingEnabled = false; mmx.drawImage(mmBase, 0, 0);
   mmx.fillStyle='#ffcb70';
-  for(const {door} of Object.values(ROOMS)) mmx.fillRect(door.x-1,door.y-1,2.7,2.7);
+  for(const {door} of Object.values(destinations)) mmx.fillRect(door.x-1,door.y-1,2.7,2.7);
   if(player.path.length){
     mmx.beginPath();mmx.moveTo(cx,cy);
     for(const p of player.path) mmx.lineTo(p.x+.5,p.y+.5);

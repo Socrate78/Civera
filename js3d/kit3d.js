@@ -3,7 +3,7 @@
 // - Objets : panneau face à la caméra, posé sur sa pointe avant.
 // - Ambiance : teinte nuit bleutée côté Mafia, lumière chaude côté Miami (dégradé au boulevard).
 import * as THREE from 'three';
-import { W, H, T, MAFIA_X } from './zone.js?v=41';
+import { W, H, T, MAFIA_X } from './zone.js?v=46';
 
 export const shared = {
   uPlayer: { value: new THREE.Vector3() }, uRadius: { value: 2.4 },
@@ -168,7 +168,12 @@ export function buildGround(scene, zone) {
         add(texture,x,z,4,!vertical,a??start??0,b??start??0);
       }
     } else if (t === T.SIDEWALK) add(hash(x >> 1, z >> 1) % 5 === 0 ? 'dalles_grises' : 'trottoir_fissure', x, z, 2, false);
-    else if (t === T.TERRACE) add('dalles_claires', x, z, 3, false);
+    else if (t === T.TERRACE || t === T.PLAZA) add('dalles_claires', x, z, 3, false);
+    else if (t === T.PATH) add('paves_brique', x, z, 2, false);
+    else if (t === T.LOT) add('asphalte', x, z, 4, false);
+    else if (t === T.BRIDGE) add('asphalte', x, z, 4, false);
+    else if (t === T.DOCK) add('quai', x, z, 2, false);
+    else if (t === T.POOL) add('piscine_eau', x, z, 3, false);
     else if (t === T.GRASS) add('paves_deco', x, z, 3, false);
     else if (t === T.DECK) add(x >= 66 ? 'bois_use' : 'ponton', x, z, 2, true);
     else if (t === T.SAND) { const v = hash(Math.floor(x / 3), Math.floor(z / 3)) % 7; add(v === 0 ? 'sable_coquillages' : v === 1 ? 'sable_pas' : 'sable', x, z, 3, false); }

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>CIVORA 3D — Miami (prototype)</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#141a33;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -187,6 +188,6 @@
   (function(){ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) civoraFail('WebGL n’est pas disponible sur cet appareil ou ce navigateur.'); })();
   setTimeout(function(){ var l=document.getElementById('loader'); if(!l.hidden && l.textContent.indexOf('Impossible')<0) civoraFail('le moteur 3D ne s’est pas chargé (connexion ?).'); }, 15000);
 </script>
-<script type="module" src="js3d/game3d.js?v=45"></script>
+<script type="module" src="js3d/game3d.js?v=46"></script>
 </body>
 </html>

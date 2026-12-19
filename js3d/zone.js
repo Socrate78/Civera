@@ -21,13 +21,14 @@ export const SCALE = {
 // Hauteur à l'écran (en cases) mesurée sur les scènes de référence ; le personnage debout = 1,6.
 // Prioritaire sur SCALE : les planches ne dessinent pas tous les objets à la même échelle.
 export const TARGET = {
+  catalog_bar: 6.4, catalog_brick: 10.5, catalog_club: 6.7, catalog_diner: 5.1, catalog_garage: 5.8, catalog_hotel: 9.5, catalog_motel: 6.2, catalog_pawn: 5.3, catalog_police: 7.5, catalog_villa: 6.2,
   tenement2: 11, dons_bar: 6.4, billards: 5.2, pawn_shop: 5.2, club_notte: 5.2,
   vice_hotel: 7.5, miami_club: 9, boutique: 4.8, villa_luxe: 7.5, marina: 7.5, bar_plage: 4.6,
   poubelle: .95, bouche: .8, baril2: 1.3, conteneur: 1.6, caisses2: 1.7, grillage: 2.3, poker: 1.4, banc: 1.05, distrib: 2.1,
   lampadaire_rue: 4.6, palmier2: 5.6, transat2: 1.45, parasol: 2.4, bar_tiki2: 3.8, bassin: 3.2
 };
 // Éléments « pleins » (bâtiments, murs) : posés sur leurs deux façades visibles pour un bon ordre d'affichage.
-export const SOLID = new Set(['tenement2', 'dons_bar', 'billards', 'pawn_shop', 'club_notte', 'vice_hotel', 'miami_club', 'boutique', 'villa_luxe', 'marina', 'bar_plage', 'conteneur', 'distrib', 'villa_deco', 'bungalow', 'villa_moderne', 'maison_pastel', 'tenement', 'commerce', 'motel', 'entrepot', 'maison_quartier',
+export const SOLID = new Set(['catalog_bar', 'catalog_brick', 'catalog_club', 'catalog_diner', 'catalog_garage', 'catalog_hotel', 'catalog_motel', 'catalog_pawn', 'catalog_police', 'catalog_villa', 'tenement2', 'dons_bar', 'billards', 'pawn_shop', 'club_notte', 'vice_hotel', 'miami_club', 'boutique', 'villa_luxe', 'marina', 'bar_plage', 'conteneur', 'distrib', 'villa_deco', 'bungalow', 'villa_moderne', 'maison_pastel', 'tenement', 'commerce', 'motel', 'entrepot', 'maison_quartier',
   'facade_escalier', 'porte_club', 'porte_garage', 'lierre_mur', 'haie', 'cabana', 'bar_tiki', 'stand_surf', 'cabane_sauveteur', 'poste_garde', 'cabine_tel', 'benne', 'dj_booth', 'echafaudage']);
 // Éléments posés à plat sur le sol (on marche dessus / autour)
 export const FLAT = new Set(['piscine', 'bassin', 'plaque_egout', 'ponton']);
@@ -100,11 +101,12 @@ export function buildZone(kit) {
   // pose une rangée de bâtiments côte à côte, façades alignées sur fz
   function row(keys, x, fz, gap = 1, end = W) {
     for (const k of keys) {
+      if (!kit[k]) continue;
       const { w } = fp(k);
       if (x + w > end || !put(k, x + w, fz)) continue;
       // Réserver le trottoir au joueur, sans y ajouter de collision.
       for (let z = Math.floor(fz); z < Math.floor(fz)+2; z++)
-        for (let i = Math.floor(x); i < x+w; i++) occ[z*W+i] = 1;
+        for (let i = Math.floor(x); i < x+w; i++) if (i>=0 && i<W && z>=0 && z<H) occ[z*W+i] = 1;
       x += w + gap;
     }
   }
@@ -224,6 +226,25 @@ export function buildZone(kit) {
   for(let i=1;i<bounds.length;i++) for(let j=1;j<lanes.length;j++){
     const x=bounds[i-1]+4, right=bounds[i], z=lanes[j-1]+4, bottom=lanes[j];
     if(x<144 && z<142 || bottom-z<14) continue;
+    // Quartier catalogue : dix nouvelles façades, avec parvis libres et trottoirs.
+    // Les commerces historiques et leurs portes n'ont pas bougé.
+    const catalogBlocks = {
+      0: ['catalog_brick','catalog_bar'],
+      36: ['catalog_police','catalog_pawn'],
+      76: ['catalog_garage','catalog_diner'],
+      116: ['catalog_hotel','catalog_club'],
+      148: ['catalog_motel','catalog_villa']
+    };
+    if (z===142 && catalogBlocks[x] && catalogBlocks[x].every(k=>kit[k])) {
+      fill(x+1,z+1,right-2,bottom-2,T.TERRACE);
+      row([catalogBlocks[x][0]],x+3,z+13,3,right-2);
+      row([catalogBlocks[x][1]],x+13,bottom-8,3,right-2);
+      fill(x+1,z+15,right-2,z+17,T.PATH);
+      put('lampadaire_rue',x+2,z+15);
+      put('palmier_pot',right-3,z+19);
+      put('banc',x+5,bottom-4);
+      continue;
+    }
     const pool = z>=480 && x>=360 ? port : z<160 || z>=480 ? gardens : x<360 ? brick : centre;
     const park = roll(9)===0 && !(x===148 && z===106);
     if(park || pool===gardens) fill(x+2,z+2,right-3,bottom-3,park?T.GRASS:T.TERRACE);
