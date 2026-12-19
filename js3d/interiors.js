@@ -112,6 +112,41 @@ export async function buildInteriors(scene, map, CAM_Q, SCR_R, SCR_U) {
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(kind === 'dumbbell' ? .85 : 1.25, kind === 'dumbbell' ? .62 : .9), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
         root.add(mesh); root.position.set(R.ox + lx, .04, R.oz + lz); group.add(root);
       };
+      // Mobilier fitness en volumes, palette pixel art assortie aux sprites.
+      const block = (x,y,z,w,h,d,color) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color}));
+        m.position.set(R.ox+x,y,R.oz+z); group.add(m); return m;
+      };
+      const steel='#515968', dark='#252832', pink='#b65d79';
+      // Zone cardio : deux tapis de course, consoles et poignées.
+      for (const x of [3,5]) {
+        block(x,.10,2.1,1.05,.20,1.8,steel);
+        block(x,.22,2.1,.78,.08,1.48,dark);
+        for(const dx of [-.42,.42]) block(x+dx,.65,1.45,.09,1.1,.09,steel);
+        block(x,1.18,1.45,1.02,.12,.26,dark);
+        block(x,1.26,1.45,.48,.06,.18,'#66c9bc');
+      }
+      // Rack de poids et tapis d'exercice.
+      block(8,.42,1.0,2.3,.12,.55,steel);
+      for(const x of [7.2,7.6,8,8.4,8.8]) {
+        block(x,.57,1,.29,.12,.12,'#bfc4ce');
+        for(const dx of [-.14,.14]) block(x+dx,.57,1,.12,.27,.29,dark);
+      }
+      for(const x of [8,10]) {
+        block(x,.025,3.0,1.15,.05,1.9,pink);
+        block(x,.055,2.25,1.05,.01,.12,'#e58aa1');
+      }
+      // Miroirs stylisés sur le mur du fond (sans reflet dynamique).
+      for(const x of [7,9,11]) {
+        block(x,1.45,.035,1.75,1.55,.07,steel);
+        block(x,1.45,.08,1.59,1.39,.03,'#a4b9c9');
+        block(x-.55,1.45,.105,.07,1.32,.02,'#d7e5ed');
+      }
+      // Les machines fixes bloquent la marche, les tapis restent accessibles.
+      for(const [x,z] of [[3,1],[3,2],[5,1],[5,2],[7,1],[8,1],[9,1]]) {
+        const gx=R.ox+x,gz=R.oz+z;
+        if(roomAt(gx,gz)==='gym') nav.blocked[gz*NW+gx]=1;
+      }
       equipment('bench', 5.0, 4.2); equipment('dumbbell', 3.0, 6.2); equipment('dumbbell', 7.0, 6.2); equipment('dumbbell', 10.0, 5.0);
     }
     // La case de sortie et la case d'arrivée (un pas devant la porte) restent libres.
