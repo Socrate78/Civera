@@ -155,6 +155,15 @@ export function buildZone(kit) {
   // la marina est construite sur l'eau : on peut marcher sur son ponton
   for (const o of objects) if (o.key === 'marina') for (let z = Math.floor(o.fz - o.d); z < Math.ceil(o.fz); z++) for (let x = 66; x < Math.ceil(o.fx); x++) if (x < W && z >= 0 && z < H) set(x, z, T.DOCK);
 
+  // Salon de plage et terrasse. Les transats et les tables laissent un axe vers le bassin.
+  for(const [key,x,z] of [
+    ['arbuste_fleurs',38.5,35.8],['arbuste_fleurs',46,35.8],['palmier_main_pot',52,36],
+    ['table_terrasse',52,43],['parasol',54,43],['table_terrasse',52,48],
+    ['bananier',55,52],['arbuste_fleurs',48,55],['bambou',41,60],
+    ['transat',65,55],['parasol',62,55],['transat',64,47],['glaciere',63,48],
+    ['banc',54,59],['scooter_livraison',39,17],['palmier_pot',51,28]
+  ]) put(key,x,z);
+
   // ================= EXTENSION SUD : QUATRE NOUVEAUX QUARTIERS =================
   // Trame urbaine cohérente : mêmes cases, façades et proportions que la zone d'origine.
   fill(0, 72, W - 1, H - 1, T.SIDEWALK);
@@ -222,9 +231,29 @@ export function buildZone(kit) {
       for(let k=x+6;k<right-3;k+=7) put(roll(2)?'palmier_royal':'arbre_grille',k,bottom-7);
       put('fontaine',x+14,z+10);
       put('banc',right-6,bottom-4);
+      put('chene',x+8,bottom-12);
+      put('arbuste_fleurs',x+6,z+6);
+      put('marronnier',right-5,z+8);
+      put('table_terrasse',x+17,bottom-10);
     } else {
       const face = y=>row(Array.from({length:5},()=>pool[roll(pool.length)]),x+1+roll(3),y,1+roll(3),right-1);
-      if(bottom-z>28 && roll(4)) face(z+12);
+      if(bottom-z>28){
+        // Cours adaptées au quartier, avec les mêmes planches que le centre historique.
+        if(roll(3)) face(z+12);
+        else if(pool===gardens){
+          put('bassin',x+15,z+12);put('palmier_double',x+7,z+7);
+          put('transat2',x+20,z+12);put('parasol',x+23,z+10);
+        } else if(pool===port){
+          put('entrepot',x+12,z+12);put('fourgon_blinde',x+20,z+12);
+          put('tonneaux',x+26,z+9);put('caisses2',x+24,z+11);
+        } else if(pool===brick){
+          put('grillage',x+8,z+8);put('poker',x+14,z+11);
+          put('chopper',x+20,z+11);put('benne',x+25,z+9);
+        } else {
+          put('fontaine',x+12,z+11);put('palmier_royal',x+6,z+9);
+          put('banc',x+17,z+10);put('table_terrasse',x+22,z+10);
+        }
+      }
       face(bottom-5-roll(3));
       put(pool===port?'caisses2':pool===brick?'conteneur':'palmier_pot',x+5,bottom-2);
       put(['banc','bouche','poubelle','arbuste_fleurs'][roll(4)],right-6,bottom-2);

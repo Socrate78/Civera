@@ -108,6 +108,19 @@
 #jobstatus{top:calc(138px + env(safe-area-inset-top));pointer-events:none}
 #doorbtn:not([hidden])~#jobstatus,#talkbtn:not([hidden])~#jobstatus{display:none}
 @media(max-width:640px){#mmwrap{width:98px;height:98px}#mm{width:100%;height:100%}#belt{font-size:12px}#belt button{padding:6px}#top b{font-size:12px}#back{font-size:12px}#doorbtn{top:calc(140px + env(safe-area-inset-top))}}
+#mmwrap{cursor:pointer}
+#places{width:min(330px,84vw);max-height:65dvh;background:#171728f7;color:#fff;border:1px solid #6c597e;border-radius:16px;padding:14px;font:700 14px system-ui}
+#places::backdrop{background:#100d213d}
+#places header,#places button{display:flex;align-items:center;justify-content:space-between}
+#places header{color:#ffbdcb;letter-spacing:1px}
+#places button{color:inherit;background:#302d43;border:none;border-radius:8px;min-height:44px;padding:8px 12px;font:inherit;cursor:pointer}
+#places section button{margin-top:5px;width:100%;text-align:left}
+#places button:hover{background:#514267}#places small{color:#86e1d8;white-space:nowrap}
+#crprev{object-fit:contain;image-rendering:pixelated}
+#crmod .pill{min-height:36px}
+#crmod .pill i{display:inline-block;width:17px;height:17px;border-radius:50%;border:1px solid #222;vertical-align:middle}
+@media(min-width:641px){.crside{position:sticky;top:0;align-self:start}}
+@media(max-width:640px){#crrows{max-height:34dvh;overflow:auto}#crprev{height:17dvh}#crname,#crbirth{font-size:16px!important}}
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }</script>
 </head>
@@ -142,7 +155,7 @@
       <div class="crside">
         <canvas id="crprev" width="460" height="560"></canvas>
         <div class="crbtns"><button class="pill" id="crrotl">⟲</button><button class="pill" id="crwalk">Marcher</button><button class="pill" id="crrotr">⟳</button></div>
-        <div class="crbtns"><button class="pill" data-gender="m">Homme</button><button class="pill" data-gender="f">Femme</button></div>
+
         <div class="crbtns"><button class="pill" id="crglasses">Lunettes</button><button class="pill" id="crchain">Chaîne</button><button class="pill" id="crrandom">Au hasard</button></div>
         <input id="crname" maxlength="16" placeholder="Ton pseudo" autocomplete="off">
         <div id="crerr"></div>

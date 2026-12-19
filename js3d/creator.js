@@ -21,12 +21,44 @@ export function openCreator({ look, name, birthDate = '', first, onDone, unlocke
   birth.value = birthDate || ''; birth.disabled = context !== 'creator';
   $('#crbirthwrap').hidden = context !== 'creator';
   $('#crclose').hidden = !!first;
-  for (const id of ['#crglasses','#crchain','#crrandom']) $(id).hidden = true;
+  for (const id of ['#crglasses','#crchain','#crrandom']) $(id).hidden = context!=='creator';
+  for(const part of ['glasses','chain']) $('#cr'+part).onclick=()=>{L[part]=!L[part];build();};
+  $('#crrandom').onclick=()=>{
+    for(const k of ['skin','hair','hairStyle','eyes','top','topColor','bottom','bottomColor','shoes','shoesColor']){
+      const keys=Object.keys(options(k)); L[k]=keys[Math.floor(Math.random()*keys.length)];
+    }
+    L.uniform='civil'; build();
+  };
   const rows = $('#crrows');
   rows.innerHTML = '<div class="crpick"><button data-pick="m"><b>Homme</b></button><button data-pick="f"><b>Femme</b></button></div><div id="crmod"></div><div class="crposes" id="crposes"></div><p class="crnote" id="crnote"></p>';
   rows.querySelector('.crpick').hidden = context !== 'creator';
   const prev = $('#crprev'), px = prev.getContext('2d');
   const note = $('#crnote');
+  if(context==='creator'){
+    const outfits=document.createElement('div'); outfits.className='crposes';
+    rows.prepend(outfits);
+    const key='civora:tenues:'; const slot=i=>key+(document.getElementById('crname').value.trim()||name)+':'+i;
+    const parts=['uniform','protection','top','topColor','bottom','bottomColor','shoes','shoesColor','hat','hatColor','chain','glasses'];
+    for(let i=1;i<=3;i++){
+      const load=document.createElement('button'),store=document.createElement('button');
+      load.className=store.className='pill';load.textContent='Tenue '+i;store.textContent='＋';
+      store.title='Enregistrer la tenue '+i;
+      store.onclick=()=>{
+        try{localStorage.setItem(slot(i),JSON.stringify(Object.fromEntries(parts.map(k=>[k,L[k]]))));note.textContent='Tenue '+i+' enregistrée sur cet appareil.';}
+        catch{note.textContent='Stockage indisponible.';}
+      };
+      load.onclick=()=>{
+        try{
+          const data=JSON.parse(localStorage.getItem(slot(i)));
+          if(!data){note.textContent='Utilise ＋ pour garder cette tenue.';return;}
+          const restored=cleanAvatar({...L,...data});
+          for(const k of parts) L[k]=restored[k];
+          build();
+        }catch{note.textContent='Tenue indisponible.';}
+      };
+      outfits.append(load,store);
+    }
+  }
   function draw() {
     px.clearRect(0,0,prev.width,prev.height); px.imageSmoothingEnabled = false;
     px.fillStyle = 'rgba(0,0,0,.18)'; px.beginPath(); px.ellipse(prev.width/2,prev.height-16,50,12,0,0,Math.PI*2); px.fill();
@@ -48,11 +80,13 @@ export function openCreator({ look, name, birthDate = '', first, onDone, unlocke
   }
   function build() {
     rows.querySelectorAll('[data-pick]').forEach(b=>b.classList.toggle('on',b.dataset.pick===L.gender));
+    for(const part of ['glasses','chain']) $('#cr'+part).classList.toggle('on',L[part]);
     const mod=$('#crmod');
     mod.innerHTML=fields().map(field=>{
       const opts=options(field), entries=Object.entries(opts||{});
       return '<div class="crlabel">'+TITLES[field]+'</div><div class="crposes">'+entries.map(([value,label])=>{
         const id=field+':'+value, selected=L[field]===value, locked=context!=='creator'&&!owned.has(id)&&value!==DEFAULT_LOOK[field]&&!selected;
+        if(label.startsWith('#')) label='<i style="background:'+label+'"></i> '+value;
         const price=PRICE[field]||25;
         return '<button class="pill'+(selected?' on':'')+'" data-field="'+field+'" data-value="'+value+'">'+label+(locked?' · $'+price:'')+'</button>';
       }).join('')+'</div>';

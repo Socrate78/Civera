@@ -1,3 +1,4 @@
+import {installGuide} from './places.js?v=41';
 import {act,guns,loadout,lineClear} from './duel.js?v=41';
 // CIVORA 3D — ville de Miami en 3D, rendu pixel art (rendu basse résolution agrandi sans lissage).
 // Caméra isométrique fixe (comme Habbo), avatars pixel art dessinés par code (habbo.js).
@@ -734,11 +735,26 @@ const mmBase = document.createElement('canvas'); mmBase.width = W; mmBase.height
   for (let i = 0; i < W * H; i++) { const c = C[map.ground[i]] || [200, 192, 180]; img.data.set([...c, 255], i * 4); }
   x.putImageData(img, 0, 0);
 }
+installGuide(mm,ROOMS,player,({x,y})=>{
+  if(inRoom || !player.gear.hp || driving) return false;
+  standUp();
+  if(Math.floor(player.x)===x && Math.floor(player.y)===y){player.path=[];return true;}
+  if(!player.walkTo(x,y)) return false;
+  marker.position.set(x+.5,.04,y+.5);marker.visible=true;
+  return true;
+});
 function drawMinimap() {
   const s = mm.width, z = 3, cx = player.x, cy = player.y;
   mmx.save(); mmx.clearRect(0, 0, s, s);
   mmx.translate(s / 2, s / 2); mmx.rotate(Math.PI / 4); mmx.scale(z, z); mmx.translate(-cx, -cy);
   mmx.imageSmoothingEnabled = false; mmx.drawImage(mmBase, 0, 0);
+  mmx.fillStyle='#ffcb70';
+  for(const {door} of Object.values(ROOMS)) mmx.fillRect(door.x-1,door.y-1,2.7,2.7);
+  if(player.path.length){
+    mmx.beginPath();mmx.moveTo(cx,cy);
+    for(const p of player.path) mmx.lineTo(p.x+.5,p.y+.5);
+    mmx.strokeStyle='#ff67ad';mmx.lineWidth=1.6;mmx.stroke();
+  }
   mmx.restore();
   mmx.fillStyle = '#ffffff'; mmx.strokeStyle = '#7a4cff'; mmx.lineWidth = 3;
   mmx.beginPath(); mmx.arc(s / 2, s / 2, 6, 0, 7); mmx.fill(); mmx.stroke();
@@ -749,8 +765,8 @@ const label = document.getElementById('district');
 let last = performance.now(), lastDist = '', mmT = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if(player.gear.hp) keyboard();
-  else player.path=[];
+  if(player.gear.hp && !document.getElementById('places').open) keyboard();
+  else if(!player.gear.hp) player.path=[];
   if (driving) { updateCar(dt); if (!myCar.path.length) marker.visible = false; }
   else { player.update(dt); sitTick(); if (!player.path.length) marker.visible = false; }
   const near = !driving && Math.hypot(myCar.x - player.x, myCar.y - player.y) < 2.2;
@@ -860,7 +876,7 @@ $('vest').onclick=()=>command('vest');
 $('reload').onclick=()=>command('reload');
 $('fire').onclick=()=>shoot();
 addEventListener('keydown',e=>{
-  if(e.repeat || inRoom || e.target.matches('input,textarea') || !$('creator').hidden || !$('login').hidden) return;
+  if(document.getElementById('places').open || e.repeat || inRoom || e.target.matches('input,textarea') || !$('creator').hidden || !$('login').hidden) return;
   if(e.code==='Space' && player.gear.weapon){e.preventDefault();shoot();}
   if(e.code==='KeyR') command('reload');
   if(['Digit1','Digit2','Digit0'].includes(e.code)) command('equip',[null,'chrome','pulse'][Number(e.code.slice(-1))]??null);
