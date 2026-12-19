@@ -27,9 +27,9 @@ function spriteKey(L, anim, t) {
 }
 const srcOf = key => key.includes('_') && key.split('_').length > 3 ? 'assets/chars/mod/' + key + '.png?v=1' : 'assets/chars/' + key + '.png?v=2';
 
-export function openCreator({ look, name, birthDate = '', first, context = 'creator', onDone, unlockedItems=[], unlocked = ['classique'], onBuy = () => false }) {
+export function openCreator({ look, name, birthDate = '', first, context = 'creator', onDone, unlockedItems=[], unlocked = ['classique'], online=false, onBuy = () => false }) {
   const L = cleanAvatar(look);
-  let flip = false, anim = 'debout', t = 0, raf = 0;
+  let flip = false, anim = 'debout', t = 0, raf = 0, busy=false, closed=false;
   const root = $('#creator');
   root.hidden = false;
   $('#crname').value = name || '';
@@ -73,7 +73,20 @@ export function openCreator({ look, name, birthDate = '', first, context = 'crea
     px.save(); px.translate(prev.width / 2, prev.height - 14 - h); if (f) px.scale(-1, 1);
     px.drawImage(im, -w / 2, 0, w, h); px.restore();
   }
+  async function buyAndSelect(id,price,select){
+    if(busy||closed)return;
+    busy=true;
+    const buttons=[...root.querySelectorAll('button')].map(b=>[b,b.disabled]);
+    for(const [b] of buttons)b.disabled=true;
+    $('#crnote').textContent='Achat en cours…';
+    let ok=false;
+    try{ok=await onBuy(id,price);}catch{$('#crnote').textContent='Achat non confirmé. Réessaie.';}
+    busy=false;
+    for(const [b,wasDisabled] of buttons)b.disabled=wasDisabled;
+    if(ok&&!closed){select();build();}
+  }
   function build() {
+    if(closed||busy)return;
     rows.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('on', b.dataset.pick === L.gender));
     document.querySelectorAll('[data-gender]').forEach(b => b.classList.toggle('on', b.dataset.gender === L.gender));
     const mod = $('#crmod');
@@ -83,23 +96,27 @@ export function openCreator({ look, name, birthDate = '', first, context = 'crea
         `<div class="crlabel">Boutique · Débloquer</div><div class="crposes">${Object.entries(TENUES).filter(([k]) => context==='clothing_store' && k !== 'classique' && k!=='bomber' && !unlocked.includes(k)).map(([k, n]) => `<button class="pill" data-buy="${k}">${n} · ${prices[k]}</button>`).join('') || '<small>Toutes les tenues sont débloquées.</small>'}</div>` +
         (L.tenue !== 'classique' ? `<div class="crlabel">Coiffure</div><div class="crposes">${Object.entries(COUPES).filter(([k])=>k==='chauve'||L.coupe===k||context==='barber_men'||unlockedItems.includes('cut_afro')).map(([k, n]) => `<button class="pill${L.coupe === k ? ' on' : ''}" data-coupe="${k}">${n}</button>`).join('')}</div>` : '');
       mod.querySelectorAll('[data-tenue]').forEach(b => b.onclick = () => { L.sheet=''; L.tenue = b.dataset.tenue; build(); });
-      mod.querySelectorAll('[data-coupe]').forEach(b => b.onclick = () => { if(b.dataset.coupe==='afro' && L.coupe!=='afro' && !unlockedItems.includes('cut_afro') && !onBuy('cut_afro',65))return; L.coupe = b.dataset.coupe; build(); });
+      mod.querySelectorAll('[data-coupe]').forEach(b => b.onclick = () => {
+        const select=()=>{L.coupe=b.dataset.coupe;};
+        if(b.dataset.coupe==='afro'&&!unlockedItems.includes('cut_afro')&&L.coupe!=='afro')return buyAndSelect('cut_afro',65,select);
+        select();build();
+      });
       mod.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
         const key = b.dataset.buy;
-        if (onBuy(key, prices[key])) { unlocked.push(key); L.sheet=''; L.tenue = key; build(); }
+        buyAndSelect(key,prices[key],()=>{if(!unlocked.includes(key))unlocked.push(key);L.sheet='';L.tenue=key;});
       });
     } else mod.innerHTML = '';
     const list=document.createElement('div');list.className='crposes';
     for(const [id,[gender,label,shop,price]] of Object.entries({original:[L.gender,'Original'],...styles})){
       const owned=!shop||unlockedItems.includes(id)||L.sheet===id;
       if(gender!==L.gender||(!owned&&shop!==context))continue;
-      const b=document.createElement('button');b.className='pill'+(L.sheet===id?' on':'');
+      const b=document.createElement('button');b.className='pill'+((L.sheet===id||(id==='original'&&!L.sheet&&L.tenue==='classique'))?' on':'');
       b.textContent=label+(owned?'':' · $'+price);
-      b.onclick=()=>{if(!owned&&!onBuy(id,price))return;L.sheet=id==='original'?'':id;L.tenue='classique';build()};
+      b.onclick=()=>{const select=()=>{L.sheet=id==='original'?'':id;L.tenue='classique';};if(!owned)return buyAndSelect(id,price,select);select();build();};
       list.append(b);
     }
     mod.prepend(list);
-    $('#crnote').textContent=context==='barber_men'?'Afro dégradé · 65 $ sur les tenues modulaires.':'Looks complets · Achats conservés sur cet appareil.';
+    $('#crnote').textContent=(context==='barber_men'?'Afro dégradé · 65 $ sur les tenues modulaires. ':'')+(online?'Achats conservés sur ton compte.':'Mode solo · Achats conservés sur cet appareil.');
     $('#crposes').innerHTML = [['debout', 'Debout'], ['marche', 'Marche'], ['dos', 'De dos'], ['assis', 'Assis']].map(([a, n]) => `<button class="pill${a === anim ? ' on' : ''}" data-anim="${a}">${n}</button>`).join('');
     $('#crposes').querySelectorAll('[data-anim]').forEach(b => b.onclick = () => { anim = b.dataset.anim; build(); });
     // précharge les images de l'apparence choisie
@@ -113,7 +130,7 @@ export function openCreator({ look, name, birthDate = '', first, context = 'crea
   const loop = now => { t = now / 1000; draw(); raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
   metaReady.then(build);
-  const close = () => { root.hidden = true; cancelAnimationFrame(raf); };
+  const close = () => { closed=true;root.hidden = true; cancelAnimationFrame(raf); };
   $('#crclose').onclick = close;
   $('#crgo').onclick = () => {
     const n = $('#crname').value.trim();

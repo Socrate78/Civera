@@ -1,4 +1,5 @@
 import {keysFor,buy,atLift} from '../js3d/housing.js';
+import {styleKeys,checkOwnedLook,purchaseStyle} from '../js3d/wardrobe.js';
 import {nearBed,canFinish} from '../js3d/roleplay.js';
 // Serveur multijoueur de CIVORA.
 // - Comptes : pseudo unique + mot de passe (haché avec scrypt), jeton de session.
@@ -85,7 +86,7 @@ let nextId = 1;
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const pub = p => ({ id: p.id, name: p.name, look: p.look, x: ROOMS[p.room]?.private?0:p.x, y: ROOMS[p.room]?.private?0:p.y, path: ROOMS[p.room]?.private?[]:p.path, car: p.car, room:ROOMS[p.room]?.private?'private':p.room, gear:p.gear, pose: p.pose });
 function broadcast(m, except) { const s = JSON.stringify(m); for (const p of players.values()) if (p !== except && p.ws.readyState === 1) p.ws.send(s); }
-function persist(p) { q.save.run(JSON.stringify({ look: p.look, cash:p.cash, homes:p.homes, room:p.room, hp:p.gear.hp, armor:p.gear.armor, birthDate: p.birthDate || '', fitness: p.fitness || { strength: 0, endurance: 0, health: 100 }, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
+function persist(p) { q.save.run(JSON.stringify({ look: p.look, cash:p.cash, styles:p.styles, homes:p.homes, room:p.room, hp:p.gear.hp, armor:p.gear.armor, birthDate: p.birthDate || '', fitness: p.fitness || { strength: 0, endurance: 0, health: 100 }, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar }), Date.now(), p.name); }
 
 function login(ws, conn, name) {
   const row = q.get.get(name);
@@ -93,6 +94,8 @@ function login(ws, conn, name) {
   for (const p of players.values()) if (p.name.toLowerCase() === row.name.toLowerCase()) { send(p.ws, { t: 'kicked', msg: 'Connecté depuis un autre appareil.' }); p.ws.close(); }
   const prof = JSON.parse(row.profile);
   const p = { id: nextId++, ws, name: row.name, look: cleanLook(prof.look), x: num(prof.x, 0, MAP) ? prof.x + .5 : 42.5, y: num(prof.y, 0, MAP) ? prof.y + .5 : 39.5, path: [], car: null, ownCar: prof.car || null, last: Date.now(), chatAt: 0, chatBurst: 0, hasLook: !!prof.look, birthDate: typeof prof.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prof.birthDate) ? prof.birthDate : '', fitness: { strength: Math.max(0, Math.min(20, Number(prof.fitness?.strength) || 0)), endurance: Math.max(0, Math.min(20, Number(prof.fitness?.endurance) || 0)), health: Math.max(50, Math.min(120, Number(prof.fitness?.health) || 100)), reps: Math.max(0, Math.min(1000000, Number(prof.fitness?.reps) || 0)) } };
+  p.styles=styleKeys(prof.styles,prof.look);
+  p.look=checkOwnedLook(p.look,p.styles);
   p.homes=keysFor(prof.homes);
   p.room=prof.room && roomAt(p.x,p.y)===prof.room ? prof.room : null;
   if(ROOMS[p.room]?.private&&!p.homes.includes(p.room))p.room=null;
@@ -107,7 +110,7 @@ function login(ws, conn, name) {
   players.set(p.id, p);
   const token = randomBytes(24).toString('hex');
   q.sess.run(token, row.name, Date.now());
-  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { cash:p.cash, homes:p.homes, room:p.room, gear:p.gear, look: prof.look ? p.look : null, birthDate: p.birthDate, fitness: p.fitness, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
+  send(ws, { t: 'auth', ok: true, token, id: p.id, name: p.name, profile: { cash:p.cash, styles:p.styles, homes:p.homes, room:p.room, gear:p.gear, look: prof.look ? p.look : null, birthDate: p.birthDate, fitness: p.fitness, x: Math.floor(p.x), y: Math.floor(p.y), car: p.ownCar } });
   send(ws, { t: 'snap', players: [...players.values()].filter(o => o !== p).map(pub) });
   broadcast({ t: 'join', p: pub(p) }, p);
   console.log(`+ ${p.name} (${players.size} en ligne)`);
@@ -142,14 +145,16 @@ function handle(ws, conn, m) {
   }
   const now = Date.now();
   switch (m.t) {
-    case 'look': p.look = cleanLook(m.look); p.hasLook = true; broadcast({ t: 'look', id: p.id, look: p.look }, p); persist(p); break;
+    case 'look': p.look = cleanLook(checkOwnedLook(cleanLook(m.look),p.styles)); p.hasLook = true; broadcast({ t: 'look', id: p.id, look: p.look }); persist(p); break;
     case 'profile':
       if (typeof m.birthDate==='string' && /^\d{4}-\d{2}-\d{2}$/.test(m.birthDate) && Date.parse(m.birthDate)<=now) p.birthDate=m.birthDate;
       persist(p);
       break;
-    case 'purchase':
-      if(p.gear.hp && Number.isInteger(m.price) && m.price>0 && m.price<=p.cash) p.cash-=m.price;
-      send(ws,{t:'wallet',cash:p.cash}); persist(p); break;
+    case 'purchase': {
+      const error=purchaseStyle(p,m.id,p.room);
+      if(!error)persist(p);
+      send(ws,{t:'stylePurchase',rid:m.rid,id:m.id,ok:!error,error,cash:p.cash,styles:p.styles});break;
+    }
     case 'buyHome': {
       const r=Object.hasOwn(ROOMS,m.id)&&ROOMS[m.id];
       if(r?.private&&p.gear.hp&&atLift(p.room,p.x,p.y,r)&&buy(p,m.id))persist(p);

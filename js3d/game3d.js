@@ -1,4 +1,5 @@
 import {properties,keysFor,buy} from './housing.js';
+import {styleKeys,ownedTenues,purchaseStyle,paidStyles} from './wardrobe.js';
 import {CARE_MS,nearBed,localLine} from './roleplay.js';
 import {installGuide} from './places.js?v=41';
 import {act,guns,loadout,lineClear} from './duel.js?v=41';
@@ -8,7 +9,7 @@ import * as THREE from 'three';
 import { buildZone, districtAt, T, W, H, MAFIA_X } from './zone.js?v=50';
 import { buildKitScene, buildGround, billboard, spriteMaterial, shared, kitTex } from './kit3d.js?v=50';
 import {frameIndex} from './styles.js';
-import { openCreator } from './creator.js?v=51';
+import { openCreator } from './creator.js?v=55';
 import { NavGrid } from '../js/core/pathfinding.js?v=47';
 import { SERVER_URL } from './config.js';
 import { Net } from './net.js';
@@ -292,29 +293,44 @@ function save() { try { localStorage.setItem(SAVE, JSON.stringify({ look: player
 setInterval(save, 5000); addEventListener('pagehide', save);
 function showName() { document.getElementById('pseudo').textContent = player.name ? '♛ ' + player.name : ''; }
 const WARDROBE_KEY = 'civora3d-wardrobe';
-let wardrobe = ['classique'];
-try {
-  const owned = JSON.parse(localStorage.getItem(WARDROBE_KEY) || 'null');
-  if (Array.isArray(owned)) wardrobe = [...new Set(['classique', ...owned.filter(k => ['bomber', 'cuir', 'torse'].includes(k))])];
-} catch (e) { /* vestiaire neuf */ }
 const STYLE_KEY = 'civora3d-style-inventory';
-let styleInventory = [];
-try { const a = JSON.parse(localStorage.getItem(STYLE_KEY) || '[]'); if (Array.isArray(a)) styleInventory = [...new Set(a.filter(x => typeof x === 'string' && x.length < 50))]; } catch (e) { /* dressing neuf */ }
+function readStyleList(key){
+  try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[];}catch{return [];}
+}
+// Existing offline purchases migrate into the shared catalogue without resetting them.
+const soloStyles=styleKeys([...readStyleList(WARDROBE_KEY),...readStyleList(STYLE_KEY)],saved?.look);
+const styleInventory=[...soloStyles];
+let pendingStyle=null,styleRequest=0;
+function replaceStyleInventory(ids){styleInventory.splice(0,styleInventory.length,...styleKeys(ids));}
+function styleNote(message){const note=document.getElementById('crnote');if(note)note.textContent=message;}
+function finishStylePurchase(ok,error){
+  if(!pendingStyle)return;
+  const p=pendingStyle;pendingStyle=null;clearTimeout(p.timer);
+  if(!ok)styleNote(error||'Achat non confirmé.');
+  p.resolve(ok);
+}
 const editor = (first, context = 'creator') => {
   openCreator({
     look: player.look, name: player.name, birthDate, first, context,
-    unlocked: wardrobe, unlockedItems: styleInventory,
-    onBuy: (id, price) => {
-      if (styleInventory.includes(id)) return true;
-      if (career.cash < price) { document.getElementById('crnote').textContent = 'Solde insuffisant : il te faut $' + price + '.'; return false; }
-      if(online) net.send({t:'purchase',price});
-      career.cash -= price; styleInventory.push(id);
-      try { localStorage.setItem(STYLE_KEY, JSON.stringify(styleInventory)); } catch (e) { /* stockage indisponible */ }
-      if (['bomber','cuir','torse'].includes(id)) {
-        try { localStorage.setItem(WARDROBE_KEY, JSON.stringify([...new Set([...wardrobe,id])]));
-        } catch { /* session seulement */ }
+    unlocked: ownedTenues(styleInventory), unlockedItems: styleInventory, online,
+    onBuy: async id => {
+      if(styleInventory.includes(id))return true;
+      if(!Object.hasOwn(paidStyles,id))return false;
+      if(net&&!online){styleNote('Reconnexion en cours. Réessaie dans un instant.');return false;}
+      if(online){
+        if(pendingStyle)return false;
+        const rid=++styleRequest;
+        return new Promise(resolve=>{
+          pendingStyle={rid,resolve,timer:setTimeout(()=>finishStylePurchase(false,'Achat non confirmé. Tu peux réessayer sans double paiement.'),7000)};
+          sendT=99;netTick(0);net.send({t:'purchase',id,rid});
+        });
       }
-      saveCareer(); return true;
+      const state={cash:career.cash,styles:styleInventory,look:player.look,gear:player.gear};
+      const err=purchaseStyle(state,id,inRoom);
+      if(err){styleNote(err);return false;}
+      career.cash=state.cash;soloStyles.splice(0,soloStyles.length,...styleInventory);
+      try{localStorage.setItem(STYLE_KEY,JSON.stringify(soloStyles));}catch{}
+      saveCareer();return true;
     },
     onDone: (look, name, dob) => {
       player.setLook(look); refreshGear();
@@ -1124,6 +1140,12 @@ function onNet(m) {
   switch (m.t) {
     case 'home':
       homes=keysFor(m.homes);career.cash=m.cash;saveCareer();save();break;
+    case 'stylePurchase':
+      if(!online)break;
+      if(Array.isArray(m.styles))replaceStyleInventory(m.styles);
+      if(Number.isFinite(m.cash)){career.cash=m.cash;saveCareer();}
+      if(pendingStyle?.rid===m.rid)finishStylePurchase(m.ok,m.error);
+      break;
     case 'wallet':
       career.cash=m.cash; saveCareer();
       if(m.fee!=null) logLine('Vice Medical · Soins : −'+m.fee+' $','sys');
@@ -1154,7 +1176,7 @@ function onNet(m) {
       };
       if (m.profile.look) player.setLook({ ...m.profile.look, physique: physiqueFor(fitness.strength) });
       if(Number.isFinite(m.profile.cash)){career.cash=m.profile.cash;renderCareer();}
-      homes=keysFor(m.profile.homes);setRoom(m.profile.room || null);
+      homes=keysFor(m.profile.homes);replaceStyleInventory(styleKeys(m.profile.styles,m.profile.look));setRoom(m.profile.room || null);
       player.gear=m.profile.gear||loadout(fitness.health);
       refreshGear();
       if (walkable(m.profile.x, m.profile.y)) { player.x = m.profile.x + .5; player.y = m.profile.y + .5; player.path = []; player.place(); }
@@ -1167,7 +1189,7 @@ function onNet(m) {
     case 'join': addRemote(m.p); break;
     case 'leave': removeRemote(m.id); break;
     case 'pos': { const r = remotes.get(m.id); if (r) applyPos(r, m); break; }
-    case 'look': { const r = remotes.get(m.id); if (r) r.av.setLook(m.look); break; }
+    case 'look': { if(m.id===myId){player.setLook(m.look);refreshGear();save();}else{const r=remotes.get(m.id);if(r)r.av.setLook(m.look);}break; }
     case 'chat': {
       const a = m.id === myId ? player : remotes.get(m.id)?.av;
       if (m.scope === 'global') logLine(`<b>[Global] ${esc(m.name)} :</b> ${esc(m.text)}`, 'g');
@@ -1177,9 +1199,10 @@ function onNet(m) {
     case 'pm': logLine(m.mine ? `<b>→ ${esc(m.to)} :</b> ${esc(m.text)}` : `<b>✉ ${esc(m.from)} :</b> ${esc(m.text)}`, 'pm'); break;
     case 'sys': logLine(esc(m.text), 'sys'); break;
     case 'correct': if((m.room||null)!==inRoom) setRoom(m.room||null); player.x = m.x; player.y = m.y; player.path = []; player.place(); break;
-    case 'kicked': online = false; setNet('Déconnecté', false); logLine(esc(m.msg), 'sys'); break;
+    case 'kicked': finishStylePurchase(false,'Connexion interrompue.');online = false; setNet('Déconnecté', false); logLine(esc(m.msg), 'sys'); break;
     case 'disconnected':
       if (!online) return;
+      finishStylePurchase(false,'Connexion interrompue.');
       online = false; setNet('Reconnexion…', false);
       for (const id of [...remotes.keys()]) removeRemote(id);
       setTimeout(async function retry() {
@@ -1196,7 +1219,7 @@ function showLogin() {
   $('lglogin').onclick = () => go('login');
   $('lgreg').onclick = () => go('register');
   $('lgpass').onkeydown = e => { if (e.key === 'Enter') go('login'); };
-  $('lgsolo').onclick = () => { $('login').hidden = true; net.closedByUs = true; try { net.ws.close(); } catch (e) { /* */ } net = null; setNet('Solo', false); if (!saved || !saved.name) editor(true); };
+  $('lgsolo').onclick = () => { $('login').hidden = true; net.closedByUs = true; try { net.ws.close(); } catch (e) { /* */ } net = null; replaceStyleInventory(soloStyles);setNet('Solo', false); if (!saved || !saved.name) editor(true); };
 }
 async function startSession() {
   if (serverUrl) {
